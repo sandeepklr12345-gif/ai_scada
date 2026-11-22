@@ -1,0 +1,1082 @@
+{
+  "shape": {
+    "rows": 5674,
+    "columns": 78,
+    "numeric_tags": 77
+  },
+  "time": {
+    "rows": 5674,
+    "unparsed": 0,
+    "first_label": "9/1  0:00:00",
+    "last_label": "9/8  21:06:00",
+    "has_year": false,
+    "has_time_zone": false,
+    "note": "The file stores month/day/time text only; elapsed time is analysed.",
+    "monotonic": true,
+    "step_seconds": {
+      "120": 5673
+    },
+    "irregular_steps": 0,
+    "irregular_at_rows": [],
+    "span_hours": 189.1
+  },
+  "missing_cells": 0,
+  "duplicate_rows": 0,
+  "constant_tags": [],
+  "no_unit_tags": [],
+  "units": [
+    "%",
+    "MPa",
+    "MW",
+    "g/kWh",
+    "kJ/kWh",
+    "t/h",
+    "℃"
+  ],
+  "exact_duplicate_groups": [
+    [
+      "A-side primary desuperheater water flow rate",
+      "B-side primary desuperheater water flow rate"
+    ],
+    [
+      "A-side secondary desuperheater water flow rate",
+      "B-side secondary desuperheater water flow rate"
+    ],
+    [
+      "A-side continuous blowdown flow rate",
+      "B-side continuous blowdown flow rate"
+    ],
+    [
+      "A-side air preheater outlet secondary air temperature",
+      "Air preheater outlet secondary air temperature 2"
+    ],
+    [
+      "A-side air preheater outlet primary air temperature",
+      "A-side air preheater outlet primary air temperature 2"
+    ],
+    [
+      "B-side air preheater outlet primary air temperature",
+      "B-side air preheater outlet primary air temperature 2"
+    ],
+    [
+      "A-side air preheater outlet flue gas temperature 1",
+      "A-side secondary air preheater outlet flue gas temperature"
+    ],
+    [
+      "A-side air preheater outlet flue gas temperature 2",
+      "A-side air preheater outlet flue gas temperature"
+    ],
+    [
+      "B-side air preheater outlet flue gas temperature 1",
+      "B-side secondary air preheater outlet flue gas temperature"
+    ],
+    [
+      "B-side air preheater outlet flue gas temperature 3",
+      "B-side air preheater outlet flue gas temperature"
+    ]
+  ],
+  "near_duplicate_pairs": [
+    {
+      "a": "A-side primary desuperheater water flow rate",
+      "b": "B-side primary desuperheater water flow rate",
+      "unit_a": "t/h",
+      "unit_b": "t/h",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "A-side secondary desuperheater water flow rate",
+      "b": "B-side secondary desuperheater water flow rate",
+      "unit_a": "t/h",
+      "unit_b": "t/h",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "A-side continuous blowdown flow rate",
+      "b": "B-side continuous blowdown flow rate",
+      "unit_a": "t/h",
+      "unit_b": "t/h",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "A-side air preheater outlet primary air temperature",
+      "b": "A-side air preheater outlet primary air temperature 2",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "A-side air preheater outlet flue gas temperature 1",
+      "b": "A-side secondary air preheater outlet flue gas temperature",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "A-side air preheater outlet flue gas temperature 2",
+      "b": "A-side air preheater outlet flue gas temperature",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "B-side air preheater outlet flue gas temperature 1",
+      "b": "B-side secondary air preheater outlet flue gas temperature",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "B-side air preheater outlet flue gas temperature 3",
+      "b": "B-side air preheater outlet flue gas temperature",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 1.0,
+      "exact": true
+    },
+    {
+      "a": "A-side air preheater outlet secondary air temperature",
+      "b": "Air preheater outlet secondary air temperature 2",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 0.9999999999999998,
+      "exact": true
+    },
+    {
+      "a": "B-side air preheater outlet primary air temperature",
+      "b": "B-side air preheater outlet primary air temperature 2",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 0.9999999999999998,
+      "exact": true
+    },
+    {
+      "a": "B-side air preheater outlet primary air temperature 1",
+      "b": "B-side air preheater outlet primary air temperature 3",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 0.9999118053740239,
+      "exact": false
+    },
+    {
+      "a": "B-side air preheater outlet primary air temperature",
+      "b": "B-side air preheater outlet primary air temperature 1",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 0.999904972777724,
+      "exact": false
+    },
+    {
+      "a": "B-side air preheater outlet primary air temperature 1",
+      "b": "B-side air preheater outlet primary air temperature 2",
+      "unit_a": "℃",
+      "unit_b": "℃",
+      "r": 0.999904972777724,
+      "exact": false
+    }
+  ],
+  "same_name_different_column": [],
+  "flat_runs_over_1h": [
+    {
+      "tag": "Reheater spray water flow rate",
+      "samples": 354,
+      "value": -0.46386998891830444
+    },
+    {
+      "tag": "#2 coal mill A-side output",
+      "samples": 31,
+      "value": 0.08545000106096268
+    },
+    {
+      "tag": "#4 coal mill A-side output",
+      "samples": 33,
+      "value": 27.7343692779541
+    },
+    {
+      "tag": "#5 coal mill B-side output",
+      "samples": 435,
+      "value": -0.06713999807834625
+    },
+    {
+      "tag": "#6 coal mill A-side output",
+      "samples": 240,
+      "value": 0.024410000070929527
+    },
+    {
+      "tag": "#6 coal mill B-side output",
+      "samples": 480,
+      "value": 0.05493000149726868
+    },
+    {
+      "tag": "Boiler efficiency",
+      "samples": 359,
+      "value": 93.5
+    }
+  ],
+  "tags": [
+    {
+      "name": "Power output",
+      "unit": "MW",
+      "min": 291.2788391113281,
+      "max": 611.3528442382812,
+      "mean": 428.55498052576206,
+      "std": 90.05677236349094,
+      "n_unique": 5505,
+      "longest_flat_samples": 21,
+      "missing": 0
+    },
+    {
+      "name": "Feed water flow rate",
+      "unit": "t/h",
+      "min": 540.7716674804688,
+      "max": 1872.643798828125,
+      "mean": 1185.318443451627,
+      "std": 314.5477108985988,
+      "n_unique": 5671,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Plant auxiliary power",
+      "unit": "MW",
+      "min": 0.18031688034534454,
+      "max": 23.99906349182129,
+      "mean": 19.817005888583545,
+      "std": 3.868235696504133,
+      "n_unique": 5645,
+      "longest_flat_samples": 12,
+      "missing": 0
+    },
+    {
+      "name": "Net power output",
+      "unit": "MW",
+      "min": 190.66168212890625,
+      "max": 559.1792602539062,
+      "mean": 393.6541935137808,
+      "std": 89.36285867071776,
+      "n_unique": 5648,
+      "longest_flat_samples": 15,
+      "missing": 0
+    },
+    {
+      "name": "Feedwater pressure",
+      "unit": "MPa",
+      "min": 9.73431396484375,
+      "max": 18.515945434570312,
+      "mean": 13.671835363016273,
+      "std": 2.7467224805417225,
+      "n_unique": 5670,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Feedwater temperature",
+      "unit": "℃",
+      "min": 217.4285888671875,
+      "max": 273.2790832519531,
+      "mean": 252.06813034525547,
+      "std": 12.644038150402134,
+      "n_unique": 5614,
+      "longest_flat_samples": 7,
+      "missing": 0
+    },
+    {
+      "name": "Fresh steam pressure",
+      "unit": "MPa",
+      "min": 9.501891136169434,
+      "max": 17.9458065032959,
+      "mean": 13.24141100573212,
+      "std": 2.6452281539790055,
+      "n_unique": 5670,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Drum pressure",
+      "unit": "MPa",
+      "min": 9.501408576965332,
+      "max": 17.897974014282227,
+      "mean": 13.232270096572806,
+      "std": 2.6386994816376355,
+      "n_unique": 5672,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "A-side superheated steam pressure",
+      "unit": "MPa",
+      "min": 9.006831169128418,
+      "max": 16.349687576293945,
+      "mean": 12.401843693880787,
+      "std": 2.37216846391906,
+      "n_unique": 5672,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "B-side superheated steam pressure",
+      "unit": "MPa",
+      "min": 9.074075698852539,
+      "max": 16.50796890258789,
+      "mean": 12.496470119569098,
+      "std": 2.3913876654013824,
+      "n_unique": 5674,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "A-side SH steam temperature",
+      "unit": "℃",
+      "min": 516.7354125976562,
+      "max": 545.6578979492188,
+      "mean": 537.9289880805676,
+      "std": 3.6376848769653845,
+      "n_unique": 5575,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "B-side SH steam temperature",
+      "unit": "℃",
+      "min": 516.8349609375,
+      "max": 545.43359375,
+      "mean": 537.8971872796968,
+      "std": 3.6307373277102504,
+      "n_unique": 5578,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "A-side reheater outlet steam temperature",
+      "unit": "℃",
+      "min": 516.3010864257812,
+      "max": 543.0376586914062,
+      "mean": 535.239631424246,
+      "std": 3.9872783756268455,
+      "n_unique": 5538,
+      "longest_flat_samples": 8,
+      "missing": 0
+    },
+    {
+      "name": "B-side reheater outlet steam temperature",
+      "unit": "℃",
+      "min": 516.238037109375,
+      "max": 543.1148071289062,
+      "mean": 535.4216435848931,
+      "std": 4.005708444249013,
+      "n_unique": 5558,
+      "longest_flat_samples": 6,
+      "missing": 0
+    },
+    {
+      "name": "A-side primary desuperheater water flow rate",
+      "unit": "t/h",
+      "min": 5.38277530670166,
+      "max": 175.940185546875,
+      "mean": 81.62709373506728,
+      "std": 24.336703200963207,
+      "n_unique": 5657,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "B-side primary desuperheater water flow rate",
+      "unit": "t/h",
+      "min": 5.38277530670166,
+      "max": 175.940185546875,
+      "mean": 81.62709373506728,
+      "std": 24.336703200963207,
+      "n_unique": 5657,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "A-side secondary desuperheater water flow rate",
+      "unit": "t/h",
+      "min": 0.1293289214372635,
+      "max": 109.15638732910156,
+      "mean": 48.8919660705058,
+      "std": 13.780515167157505,
+      "n_unique": 5658,
+      "longest_flat_samples": 6,
+      "missing": 0
+    },
+    {
+      "name": "B-side secondary desuperheater water flow rate",
+      "unit": "t/h",
+      "min": 0.1293289214372635,
+      "max": 109.15638732910156,
+      "mean": 48.8919660705058,
+      "std": 13.780515167157505,
+      "n_unique": 5658,
+      "longest_flat_samples": 6,
+      "missing": 0
+    },
+    {
+      "name": "Reheater spray water flow rate",
+      "unit": "t/h",
+      "min": -0.49396955966949463,
+      "max": 96.10147094726562,
+      "mean": 0.22262926141710596,
+      "std": 4.866277109746983,
+      "n_unique": 2843,
+      "longest_flat_samples": 354,
+      "missing": 0
+    },
+    {
+      "name": "Reheat steam flow rate",
+      "unit": "t/h",
+      "min": 571.0985107421875,
+      "max": 1841.10107421875,
+      "mean": 1145.6110994421683,
+      "std": 265.539678522092,
+      "n_unique": 5673,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Reheater desuperheating water temperature",
+      "unit": "℃",
+      "min": 50.00916290283203,
+      "max": 186.72642517089844,
+      "mean": 125.73073268415729,
+      "std": 34.11015108153808,
+      "n_unique": 5673,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Superheater desuperheating water flow rate",
+      "unit": "t/h",
+      "min": 3.5113062858581543,
+      "max": 273.96826171875,
+      "mean": 126.8934892855104,
+      "std": 34.49875941762222,
+      "n_unique": 5674,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Superheated steam desuperheating water pressure",
+      "unit": "MPa",
+      "min": 10.9603910446167,
+      "max": 22.360212326049805,
+      "mean": 15.837975119636813,
+      "std": 3.427736226492709,
+      "n_unique": 5667,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Reheat steam desuperheating water pressure",
+      "unit": "MPa",
+      "min": 3.9945521354675293,
+      "max": 7.940788269042969,
+      "mean": 5.863142766370965,
+      "std": 1.1208155176463355,
+      "n_unique": 5673,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "A-side continuous blowdown flow rate",
+      "unit": "t/h",
+      "min": 7.759673595428467,
+      "max": 21.131515502929688,
+      "mean": 17.097371601159193,
+      "std": 2.207953225435067,
+      "n_unique": 5528,
+      "longest_flat_samples": 2,
+      "missing": 0
+    },
+    {
+      "name": "B-side continuous blowdown flow rate",
+      "unit": "t/h",
+      "min": 7.759673595428467,
+      "max": 21.131515502929688,
+      "mean": 17.097371601159193,
+      "std": 2.207953225435067,
+      "n_unique": 5528,
+      "longest_flat_samples": 2,
+      "missing": 0
+    },
+    {
+      "name": "A-side reheater emergency spray inlet steam temperature",
+      "unit": "℃",
+      "min": 318.1763000488281,
+      "max": 350.7895812988281,
+      "mean": 336.5095382276286,
+      "std": 3.7926784451754525,
+      "n_unique": 5636,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "A-side reheater emergency spray outlet steam temperature",
+      "unit": "℃",
+      "min": 318.5821228027344,
+      "max": 349.6637268066406,
+      "mean": 335.5003292714369,
+      "std": 4.008284693266925,
+      "n_unique": 5644,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "B-side reheater emergency spray inlet steam temperature",
+      "unit": "℃",
+      "min": 317.19036865234375,
+      "max": 348.5485534667969,
+      "mean": 333.42508774691163,
+      "std": 3.874195814663019,
+      "n_unique": 5631,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "B-side reheater emergency spray outlet steam temperature",
+      "unit": "℃",
+      "min": 317.1462707519531,
+      "max": 349.52410888671875,
+      "mean": 335.26549527071126,
+      "std": 3.9336764304732297,
+      "n_unique": 5632,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "#1 FD fan inlet air temperature",
+      "unit": "℃",
+      "min": 12.96208381652832,
+      "max": 34.28048324584961,
+      "mean": 23.4872254763937,
+      "std": 3.8395412917603564,
+      "n_unique": 5593,
+      "longest_flat_samples": 4,
+      "missing": 0
+    },
+    {
+      "name": "#2 FD fan inlet air temperature",
+      "unit": "℃",
+      "min": 14.342506408691406,
+      "max": 34.737308502197266,
+      "mean": 23.054510909064707,
+      "std": 3.7768712867493344,
+      "n_unique": 5397,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet secondary air temperature",
+      "unit": "℃",
+      "min": 321.56939697265625,
+      "max": 375.0782165527344,
+      "mean": 339.1036424230092,
+      "std": 8.059926527056769,
+      "n_unique": 5657,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet secondary air temperature",
+      "unit": "℃",
+      "min": 330.1526184082031,
+      "max": 371.661376953125,
+      "mean": 344.49380847069006,
+      "std": 7.1880640039428405,
+      "n_unique": 5656,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "A-side air heater outlet air temperature",
+      "unit": "℃",
+      "min": 17.993322372436523,
+      "max": 33.749481201171875,
+      "mean": 25.16399299640407,
+      "std": 3.6582365343782386,
+      "n_unique": 5426,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "B-side air heater outlet air temperature",
+      "unit": "℃",
+      "min": -31.058229446411133,
+      "max": 37.92637252807617,
+      "mean": 28.587667006525223,
+      "std": 4.22027736139677,
+      "n_unique": 5616,
+      "longest_flat_samples": 6,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet primary air temperature",
+      "unit": "℃",
+      "min": 298.7406921386719,
+      "max": 346.1925354003906,
+      "mean": 314.19537213674766,
+      "std": 7.917687642884556,
+      "n_unique": 5617,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet primary air temperature",
+      "unit": "℃",
+      "min": 296.1360778808594,
+      "max": 346.4930419921875,
+      "mean": 318.42235790275544,
+      "std": 8.076348986275809,
+      "n_unique": 5627,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet flue gas temperature 1",
+      "unit": "℃",
+      "min": 147.19448852539062,
+      "max": 192.58871459960938,
+      "mean": 163.34359841788785,
+      "std": 8.665483019622007,
+      "n_unique": 5560,
+      "longest_flat_samples": 4,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet flue gas temperature 2",
+      "unit": "℃",
+      "min": 135.4693603515625,
+      "max": 174.9667510986328,
+      "mean": 149.81646214062621,
+      "std": 6.908690205187275,
+      "n_unique": 5552,
+      "longest_flat_samples": 6,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet flue gas temperature 3",
+      "unit": "℃",
+      "min": 113.18042755126953,
+      "max": 150.86610412597656,
+      "mean": 127.67059704414505,
+      "std": 7.123130218319503,
+      "n_unique": 5542,
+      "longest_flat_samples": 4,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet flue gas temperature 1",
+      "unit": "℃",
+      "min": 115.26641845703125,
+      "max": 156.52220153808594,
+      "mean": 132.71698098490262,
+      "std": 6.304350492392579,
+      "n_unique": 5550,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet flue gas temperature 2",
+      "unit": "℃",
+      "min": 145.56515502929688,
+      "max": 194.29598999023438,
+      "mean": 163.53562617982658,
+      "std": 7.765226813466533,
+      "n_unique": 5600,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet flue gas temperature 3",
+      "unit": "℃",
+      "min": 134.7564697265625,
+      "max": 179.57586669921875,
+      "mean": 152.12431119771588,
+      "std": 6.768345858632957,
+      "n_unique": 5584,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet flue gas temperature",
+      "unit": "℃",
+      "min": 135.4693603515625,
+      "max": 174.9667510986328,
+      "mean": 149.81646214062621,
+      "std": 6.908690205187275,
+      "n_unique": 5552,
+      "longest_flat_samples": 6,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet flue gas temperature",
+      "unit": "℃",
+      "min": 134.7564697265625,
+      "max": 179.57586669921875,
+      "mean": 152.12431119771588,
+      "std": 6.768345858632957,
+      "n_unique": 5584,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "A-side secondary air preheater outlet flue gas temperature",
+      "unit": "℃",
+      "min": 147.19448852539062,
+      "max": 192.58871459960938,
+      "mean": 163.34359841788785,
+      "std": 8.665483019622007,
+      "n_unique": 5560,
+      "longest_flat_samples": 4,
+      "missing": 0
+    },
+    {
+      "name": "B-side secondary air preheater outlet flue gas temperature",
+      "unit": "℃",
+      "min": 115.26641845703125,
+      "max": 156.52220153808594,
+      "mean": 132.71698098490262,
+      "std": 6.304350492392579,
+      "n_unique": 5550,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "A-side flue gas oxygen content",
+      "unit": "%",
+      "min": 2.34669828414917,
+      "max": 8.87938117980957,
+      "mean": 5.77090493587276,
+      "std": 1.4072595883877055,
+      "n_unique": 5666,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "B-side flue gas oxygen content",
+      "unit": "%",
+      "min": 0.48738566040992737,
+      "max": 9.865213394165039,
+      "mean": 6.643909815781588,
+      "std": 1.8764612746303047,
+      "n_unique": 5660,
+      "longest_flat_samples": 4,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater inlet primary air temperature",
+      "unit": "℃",
+      "min": 29.360692977905273,
+      "max": 44.74153137207031,
+      "mean": 36.43017167981174,
+      "std": 3.642967987732374,
+      "n_unique": 5538,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater inlet primary air temperature",
+      "unit": "℃",
+      "min": -29.176179885864258,
+      "max": 41.587398529052734,
+      "mean": 32.558449832851885,
+      "std": 4.528672288885098,
+      "n_unique": 5621,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet primary air temperature 1",
+      "unit": "℃",
+      "min": 302.214111328125,
+      "max": 340.7691345214844,
+      "mean": 317.35343904061597,
+      "std": 8.449195769717056,
+      "n_unique": 5656,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet primary air temperature 2",
+      "unit": "℃",
+      "min": 298.7406921386719,
+      "max": 346.1925354003906,
+      "mean": 314.19537213674766,
+      "std": 7.917687642884556,
+      "n_unique": 5617,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "A-side air preheater outlet primary air temperature 3",
+      "unit": "℃",
+      "min": 299.4906921386719,
+      "max": 347.2359619140625,
+      "mean": 315.0803603346095,
+      "std": 7.956763779844666,
+      "n_unique": 5615,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet primary air temperature 1",
+      "unit": "℃",
+      "min": 296.3689880371094,
+      "max": 346.7348327636719,
+      "mean": 318.5461711486881,
+      "std": 8.070841534836028,
+      "n_unique": 5626,
+      "longest_flat_samples": 4,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet primary air temperature 2",
+      "unit": "℃",
+      "min": 296.1360778808594,
+      "max": 346.4930419921875,
+      "mean": 318.42235790275544,
+      "std": 8.076348986275809,
+      "n_unique": 5627,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "B-side air preheater outlet primary air temperature 3",
+      "unit": "℃",
+      "min": 295.875732421875,
+      "max": 346.31005859375,
+      "mean": 318.09178253593353,
+      "std": 8.058650400748663,
+      "n_unique": 5619,
+      "longest_flat_samples": 3,
+      "missing": 0
+    },
+    {
+      "name": "Air preheater outlet secondary air temperature 1",
+      "unit": "℃",
+      "min": 312.2569274902344,
+      "max": 365.4602355957031,
+      "mean": 329.5549645623902,
+      "std": 8.967599999370503,
+      "n_unique": 5659,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Air preheater outlet secondary air temperature 2",
+      "unit": "℃",
+      "min": 321.56939697265625,
+      "max": 375.0782165527344,
+      "mean": 339.1036424230092,
+      "std": 8.059926527056769,
+      "n_unique": 5657,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "Air preheater outlet secondary air temperature 3",
+      "unit": "℃",
+      "min": 312.34686279296875,
+      "max": 362.80682373046875,
+      "mean": 329.28947371818,
+      "std": 7.43759671292679,
+      "n_unique": 5660,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "#1 coal mill A-side output",
+      "unit": "t/h",
+      "min": -1.2494819164276123,
+      "max": 43.61314392089844,
+      "mean": 20.53685276804884,
+      "std": 16.27778683321417,
+      "n_unique": 4385,
+      "longest_flat_samples": 22,
+      "missing": 0
+    },
+    {
+      "name": "#1 coal mill B-side output",
+      "unit": "t/h",
+      "min": -1.2486064434051514,
+      "max": 40.62652587890625,
+      "mean": 18.530057179603027,
+      "std": 14.936133667728134,
+      "n_unique": 4346,
+      "longest_flat_samples": 17,
+      "missing": 0
+    },
+    {
+      "name": "#2 coal mill A-side output",
+      "unit": "t/h",
+      "min": -0.056964997202157974,
+      "max": 56.036376953125,
+      "mean": 13.67107692173563,
+      "std": 14.490153733107341,
+      "n_unique": 3469,
+      "longest_flat_samples": 31,
+      "missing": 0
+    },
+    {
+      "name": "#2 coal mill B-side output",
+      "unit": "t/h",
+      "min": 0.24032825231552124,
+      "max": 39.60293960571289,
+      "mean": 12.111870526529488,
+      "std": 12.764555403029236,
+      "n_unique": 3433,
+      "longest_flat_samples": 17,
+      "missing": 0
+    },
+    {
+      "name": "#3 coal mill A-side output",
+      "unit": "t/h",
+      "min": -1.2463093996047974,
+      "max": 57.489009857177734,
+      "mean": 17.27056267257834,
+      "std": 12.176038866234379,
+      "n_unique": 5649,
+      "longest_flat_samples": 7,
+      "missing": 0
+    },
+    {
+      "name": "#3 coal mill B-side output",
+      "unit": "t/h",
+      "min": -1.2473257780075073,
+      "max": 47.564697265625,
+      "mean": 18.771067682270356,
+      "std": 13.26446349773301,
+      "n_unique": 5647,
+      "longest_flat_samples": 18,
+      "missing": 0
+    },
+    {
+      "name": "#4 coal mill A-side output",
+      "unit": "t/h",
+      "min": 14.468658447265625,
+      "max": 38.65966033935547,
+      "mean": 27.810046933509952,
+      "std": 3.3021686637846246,
+      "n_unique": 5614,
+      "longest_flat_samples": 33,
+      "missing": 0
+    },
+    {
+      "name": "#4 coal mill B-side output",
+      "unit": "t/h",
+      "min": 14.229365348815918,
+      "max": 37.609989166259766,
+      "mean": 27.198773963290872,
+      "std": 3.3353486885274535,
+      "n_unique": 5667,
+      "longest_flat_samples": 5,
+      "missing": 0
+    },
+    {
+      "name": "#5 coal mill A-side output",
+      "unit": "t/h",
+      "min": 0.11603768914937973,
+      "max": 59.842552185058594,
+      "mean": 21.43174940486073,
+      "std": 7.144371775228222,
+      "n_unique": 5669,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "#5 coal mill B-side output",
+      "unit": "t/h",
+      "min": -0.06713999807834625,
+      "max": 36.733375549316406,
+      "mean": 23.386754350673463,
+      "std": 7.71788236853968,
+      "n_unique": 5227,
+      "longest_flat_samples": 435,
+      "missing": 0
+    },
+    {
+      "name": "#6 coal mill A-side output",
+      "unit": "t/h",
+      "min": -0.03661999851465225,
+      "max": 39.65184020996094,
+      "mean": 22.19225394103784,
+      "std": 11.267430842923112,
+      "n_unique": 5182,
+      "longest_flat_samples": 240,
+      "missing": 0
+    },
+    {
+      "name": "#6 coal mill B-side output",
+      "unit": "t/h",
+      "min": 0.024410000070929527,
+      "max": 38.32152557373047,
+      "mean": 20.626642991466973,
+      "std": 10.641206430301976,
+      "n_unique": 5182,
+      "longest_flat_samples": 480,
+      "missing": 0
+    },
+    {
+      "name": "Boiler efficiency",
+      "unit": "%",
+      "min": 92.35163116455078,
+      "max": 93.5,
+      "mean": 93.34682796049337,
+      "std": 0.200481723109315,
+      "n_unique": 3012,
+      "longest_flat_samples": 359,
+      "missing": 0
+    },
+    {
+      "name": "Standard coal consumption rate for power generation",
+      "unit": "g/kWh",
+      "min": 273.4270935058594,
+      "max": 394.1053466796875,
+      "mean": 322.0595942145298,
+      "std": 7.023627071630295,
+      "n_unique": 5651,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "turbine heat rate",
+      "unit": "kJ/kWh",
+      "min": 7365.49169921875,
+      "max": 10599.9580078125,
+      "mean": 8721.774318024101,
+      "std": 196.09409662303128,
+      "n_unique": 5660,
+      "longest_flat_samples": 1,
+      "missing": 0
+    },
+    {
+      "name": "unit efficiency",
+      "unit": "%",
+      "min": 31.175090882453244,
+      "max": 44.93435468470396,
+      "mean": 38.16712860902806,
+      "std": 0.8296611031360555,
+      "n_unique": 5651,
+      "longest_flat_samples": 1,
+      "missing": 0
+    }
+  ],
+  "file": "600 MW unit one-week operating data.xlsx",
+  "sha256": "5f03b0d08665bfa6777bdaa09a821c9e7bf8edb213d22783144c39cfe605c9a8",
+  "power": {
+    "min": 291.2788391113281,
+    "max": 611.3528442382812,
+    "mean": 428.55498052576206,
+    "unit": "MW"
+  },
+  "run_id": "20261119T104156Z-d21534a9",
+  "created_utc": "2026-11-19T10:41:56.755802+00:00",
+  "distinct_series": 67
+}
