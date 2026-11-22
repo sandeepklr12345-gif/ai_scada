@@ -1,0 +1,3603 @@
+{
+  "run_id": "20261119T123123Z-69e924b3",
+  "created_utc": "2026-11-19T12:31:23.208824+00:00",
+  "scope": "Unit 2 gas turbine (UCI data), turbine energy yield estimated from other tags. DERIVED, a consistency check on the TEY reading, not a forecast and not a property of the 600 MW unit.",
+  "origin": "DERIVED",
+  "protocol": {
+    "file": "tey_protocol.json",
+    "sha256": "c2677b64ebf057974e1b1fdda359d18ff4f4eac89dfe3cc7d96b933513cf4040",
+    "declared_utc": "2026-11-19T12:19:31+00:00",
+    "content": {
+      "declared_utc": "2026-11-19T12:19:31+00:00",
+      "status": "Written before the first run and read by scripts/virtual_sensors/tey_eval.py; the report records this file's SHA-256. Nothing is committed, so this is a declared protocol, not a registered pre-registration.",
+      "card": {
+        "sensor": "Unit 2 gas turbine, turbine energy yield (TEY) estimated from other tags",
+        "target": "TEY",
+        "purpose": "A consistency check on the TEY reading, not a replacement for it and not a forecast. An estimate is DERIVED and is shown with an interval; outside the input envelope it is NOT_READY.",
+        "data": "UCI Gas Turbine CO and NOx Emission set, gt_2011.csv to gt_2015.csv from the merged repository (read only), hashes checked against its data/manifest.json. Rows are in file order; the files hold no clock."
+      },
+      "tiers": {
+        "A0": [
+          "AT",
+          "AP",
+          "AH",
+          "AFDP"
+        ],
+        "A1": [
+          "AT",
+          "AP",
+          "AH",
+          "AFDP",
+          "TIT",
+          "TAT"
+        ],
+        "A2": [
+          "AT",
+          "AP",
+          "AH",
+          "AFDP",
+          "TIT",
+          "TAT",
+          "CDP",
+          "GTEP"
+        ]
+      },
+      "forbidden_inputs": [
+        "CO",
+        "NOX",
+        "TEY"
+      ],
+      "years": {
+        "primary": {
+          "fit": [
+            2011,
+            2012
+          ],
+          "calibration": [
+            2013
+          ],
+          "test": [
+            2014,
+            2015
+          ]
+        },
+        "paper_style": {
+          "fit": [
+            2011,
+            2012,
+            2013
+          ],
+          "calibration": [],
+          "test": [
+            2014,
+            2015
+          ]
+        },
+        "note": "The plan text says 'train 2011-13, calibrate 2012-13', which overlap. Read as: fit on 2011-12 and calibrate on 2013 (primary); the paper-style fit on 2011-13 is run as a second design for comparison with the paper's figures and has no interval."
+      },
+      "models": {
+        "ridge": {
+          "alpha": 1.0,
+          "standardise": true
+        },
+        "hgb": {
+          "max_depth": 4,
+          "learning_rate": 0.05,
+          "max_iter": 300,
+          "l2_regularization": 1.0,
+          "early_stopping": false,
+          "random_state": 0
+        }
+      },
+      "baselines": {
+        "B0": "mean of TEY in the fit rows",
+        "B1": "straight-line fit on the one input of the same tier most correlated with TEY in the fit rows (chosen on fit rows only)"
+      },
+      "interval": {
+        "method": "split conformal, absolute residuals on the calibration year",
+        "nominal": 0.9,
+        "acceptable_coverage": [
+          0.85,
+          0.95
+        ]
+      },
+      "envelope": {
+        "input_percentiles": [
+          0.1,
+          99.9
+        ],
+        "mahalanobis_percentile": 99.9,
+        "rule": "NOT_READY when any tier input is outside its percentile range in the fit and calibration rows, or the squared Mahalanobis distance exceeds its 99.9th percentile there"
+      },
+      "regime": {
+        "variable": "CDP",
+        "cut": "terciles of the fit rows",
+        "note": "A label for where errors fall; defined from inputs, not from the target."
+      },
+      "bootstrap": {
+        "method": "circular block over rows in file order (block of 168 consecutive rows, wrapping at the end; a week only if the hours were complete, and about 16% are missing). Changed from a non-wrapping moving block after the first run, see amendments",
+        "block_rows": 168,
+        "n_boot": 2000,
+        "seed": 20261119
+      },
+      "success": {
+        "S1_accuracy": "Upper 95% bound of RMSE(model) / RMSE(B1) is below 1 in 2014 and in 2015 separately (primary design)",
+        "S2_interval": "Coverage of the 90% interval over 2014-15 lies in [0.85, 0.95] (primary design)",
+        "pass": "S1 and S2. A tier and model that fails either is rejected with the numbers shown, not tuned"
+      },
+      "drift": {
+        "documented_row": 359,
+        "documented_location": "row 359 of the 2014 file (0-based index; the paper does not say which convention)",
+        "documented_shift_mwh": 1.04,
+        "report": "Mean residual (TEY minus estimate) for: 2013 (primary only), 2014 rows before 359, 2014 rows from 359, 2015, each with a block-bootstrap 95% interval. A free single mean-shift search over the residual sequence is exploratory. No cause is assigned: no maintenance log exists."
+      },
+      "amendments": [
+        {
+          "utc": "2026-11-19T12:28:21+00:00",
+          "what": "Bootstrap changed from a moving block that does not wrap to a circular block, so rows near the ends of a short period are as likely to be drawn as the others.",
+          "why": "In the first run the interval for the 359-row period (2014 rows before the documented row) sat at the upper edge of its own point estimate, which is the end-effect of the non-wrapping version.",
+          "effect": "No pass or fail verdict changed; the interval for that period moved from [6.13, 6.24] to [6.15, 6.27] for A1 ridge. Intervals for periods of only a few blocks remain crude."
+        },
+        {
+          "utc": "2026-11-19T12:28:21+00:00",
+          "what": "Added diagnostics after seeing the first results: drift rows for B1 (the best single input), the split of NOT_READY rows into range and joint-distance flags, error inside and outside the envelope, and a table of input and TEY levels by year (labelled post-hoc in the report).",
+          "why": "The first run showed inputs of tier A2 outside the fit-year range for about a quarter of test rows and a 2014 residual shift whose size depends on the tier.",
+          "effect": "No existing number or criterion was changed; the extra bootstrap draws shift the random stream, so intervals differ in the last digit from the first run."
+        },
+        {
+          "utc": "2026-11-19T12:30:45+00:00",
+          "what": "Added a post-hoc check of whether TIT, TAT and GTEP still sit on their straight-line relation to CDP, by the same periods as the TEY residual.",
+          "why": "The TEY residual shift differed by tier and the CDP-only line showed none, so the question became whether the shift sits in the extra inputs.",
+          "effect": "Own random stream; no declared result or criterion changed."
+        }
+      ],
+      "amended_utc": "2026-11-19T12:28:21+00:00"
+    }
+  },
+  "code": {
+    "git_head": "775bbba7713c28b5afdfd432fc848db9708363c6",
+    "git_branch": "backend/elia-outage-risk",
+    "module_sha256": "69e924b3846cec4ae6a8dbe4581343ee59e80b758a78078d7fdcdbf7b60840a7"
+  },
+  "data": {
+    "sha256": {
+      "gt_2011.csv": "d87ceef9aa59533cc7d924d10de241b1b06ecd11f9b26bab59191ea0f8a76b9a",
+      "gt_2012.csv": "be54b9d0e1a7de40c55d32fa489e75de892b000c066b5a09f09a19124ee29100",
+      "gt_2013.csv": "13c437bb440ec2045bd12057e6654c41dd4107a661eac16ba2e878e897a08f9e",
+      "gt_2014.csv": "c2a03c92c9c3207aad0c6be7de8d9b5b4bfa4720ad0efb2c1f21b6cec4d3f3fa",
+      "gt_2015.csv": "9b08f35fde0d4b138232a605db4093c2b8bf9d6757e6f1fbd9534ad616c13591"
+    },
+    "verified_against_manifest": [
+      "gt_2011.csv",
+      "gt_2012.csv",
+      "gt_2013.csv",
+      "gt_2014.csv",
+      "gt_2015.csv"
+    ],
+    "licence": "CC BY 4.0",
+    "doi": "10.24432/C5WC95",
+    "source_url": "https://archive.ics.uci.edu/dataset/551/gas+turbine+co+and+nox+emission+data+set",
+    "rows_per_year": {
+      "2011": 7411,
+      "2012": 7628,
+      "2013": 7152,
+      "2014": 7158,
+      "2015": 7384
+    }
+  },
+  "paper_reference": {
+    "U2-01": {
+      "rmse_mwh": 1.744,
+      "r2": 0.9864,
+      "test_years": [
+        2014,
+        2015
+      ]
+    },
+    "U2-02": {
+      "row": 359,
+      "mean_residual_bias_mwh": 1.04
+    }
+  },
+  "results": {
+    "primary": {
+      "years": {
+        "fit": [
+          2011,
+          2012
+        ],
+        "calibration": [
+          2013
+        ],
+        "test": [
+          2014,
+          2015
+        ]
+      },
+      "n_fit": 15039,
+      "n_calibration": 7152,
+      "n_test": 14542,
+      "test_label": "2014-15",
+      "regime_cuts_CDP": [
+        11.829,
+        12.228
+      ],
+      "tiers": {
+        "A0": {
+          "inputs": [
+            "AT",
+            "AP",
+            "AH",
+            "AFDP"
+          ],
+          "b1": {
+            "input": "AFDP",
+            "slope": 14.950935350455362,
+            "intercept": 71.39013891876596
+          },
+          "envelope": {
+            "not_ready_share": {
+              "2014-15": 0.0225553568972631,
+              "2014": 0.002514668901927913,
+              "2015": 0.04198266522210184
+            },
+            "mahalanobis_limit": 25.321192127887596,
+            "share_outside_range_by_input": {
+              "AT": 0.011002613120616147,
+              "AP": 0.008733324164489065,
+              "AH": 0.004813643240269564,
+              "AFDP": 0.00013753266400770182
+            },
+            "share_flagged_by_range": 0.021592628249209187,
+            "share_flagged_by_joint_distance_only": 0.0009627286480539128
+          },
+          "series": {
+            "B0": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 14.993136750054099,
+                  "mae": 11.763029162686161,
+                  "bias": -0.7293503916361378,
+                  "r2": -0.0023720091903318696
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 13.662045459734552,
+                  "mae": 10.472220943345572,
+                  "bias": -1.2804855080061024,
+                  "r2": -0.00886236853575828
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 16.17928896314509,
+                  "mae": 13.01432997986384,
+                  "bias": -0.1950837119264673,
+                  "r2": -0.00014540733095014247
+                }
+              }
+            },
+            "B1": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 11.738784591250637,
+                  "mae": 9.466837968356392,
+                  "bias": 5.939396753567818,
+                  "r2": 0.38554484372722697
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 10.665499475460123,
+                  "mae": 8.46069590940962,
+                  "bias": 2.992411283428341,
+                  "r2": 0.38515893246713495
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 12.69288279019097,
+                  "mae": 10.442185321815353,
+                  "bias": 8.796184672752323,
+                  "r2": 0.3844478945297215
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": 5.52018103787119,
+                    "ci95": [
+                      1.9536373394096875,
+                      8.935657392903343
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 7.384872577387834,
+                    "ci95": [
+                      4.9975924498251825,
+                      9.920337466367274
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 2.7604810577287586,
+                    "ci95": [
+                      0.23881856194782822,
+                      5.257989506488464
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 8.796184672752323,
+                    "ci95": [
+                      7.13716224493061,
+                      10.681218444530618
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -4.624391519659076,
+                  "ci95": [
+                    -8.33304551828272,
+                    -1.0323173088098645
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": -2.527769754442849,
+                  "ci95": [
+                    -6.814256190823457,
+                    1.7822725141893565
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 1992,
+                  "left_mean": 15.295059898880822,
+                  "right_mean": 4.841299515514534,
+                  "shift": -10.453760383366287,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 1992
+                  }
+                }
+              }
+            },
+            "ridge": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 10.182801209508144,
+                  "mae": 8.351790691912603,
+                  "bias": 4.915159582922533,
+                  "r2": 0.5376419139005514
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 9.38601330875876,
+                  "mae": 7.4230227155125235,
+                  "bias": 3.5269543948879467,
+                  "r2": 0.5238291538528231
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 10.899743539195475,
+                  "mae": 9.252132129490036,
+                  "bias": 6.260876367314676,
+                  "r2": 0.54608258957185
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.8674493624406204,
+                  "ci95": [
+                    0.8320625497530816,
+                    0.9088254825686047
+                  ]
+                },
+                "2014": {
+                  "point": 0.8800350448054225,
+                  "ci95": [
+                    0.8435804243176245,
+                    0.9245372619726652
+                  ]
+                },
+                "2015": {
+                  "point": 0.8587287631473893,
+                  "ci95": [
+                    0.8066343888838103,
+                    0.9255638220157386
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.6791641655286977,
+                  "ci95": [
+                    0.6432937435753752,
+                    0.7103921370722927
+                  ]
+                },
+                "2014": {
+                  "point": 0.6870137664540552,
+                  "ci95": [
+                    0.6330889304700673,
+                    0.7385798049475248
+                  ]
+                },
+                "2015": {
+                  "point": 0.6736849538953209,
+                  "ci95": [
+                    0.6264249288429767,
+                    0.7193230649450079
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14214,
+                "rmse": 10.092306620244045,
+                "mae": 8.288163475005403,
+                "bias": 4.9205394892586165,
+                "r2": 0.5331949562568232
+              },
+              "rmse_outside_envelope": {
+                "n": 328,
+                "rmse": 13.53516274178869,
+                "mae": 11.109099414836189,
+                "bias": 4.682019373590004,
+                "r2": 0.6182127860607907
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 6065,
+                  "rmse": 7.139110793314604,
+                  "mae": 6.1013471060977595,
+                  "bias": -1.2834035680677582,
+                  "r2": 0.3998878487164521
+                },
+                "mid_CDP": {
+                  "n": 3619,
+                  "rmse": 6.704116284272021,
+                  "mae": 5.882711812001792,
+                  "bias": 4.633152782157074,
+                  "r2": -5.137935365333749
+                },
+                "high_CDP": {
+                  "n": 4858,
+                  "rmse": 14.603874666076857,
+                  "mae": 13.000727870661933,
+                  "bias": 12.863876775743925,
+                  "r2": -2.6907187493852174
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": false,
+                "passes": false
+              },
+              "interval": {
+                "half_width_mwh": 22.561559315619093,
+                "nominal": 0.9,
+                "coverage": {
+                  "2014-15": {
+                    "point": 0.9663044973181131,
+                    "ci95": [
+                      0.9410885331143952,
+                      0.988439039408867
+                    ]
+                  },
+                  "2014": {
+                    "point": 0.9645152277172394,
+                    "ci95": [
+                      0.9342434939091916,
+                      0.9871262458471761
+                    ]
+                  },
+                  "2015": {
+                    "point": 0.9680390032502708,
+                    "ci95": [
+                      0.9230045995670996,
+                      0.9985119047619048
+                    ]
+                  }
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": 5.393644222600193,
+                    "ci95": [
+                      2.2886987751605155,
+                      8.240408883927378
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 6.224597806166002,
+                    "ci95": [
+                      3.8866382695525536,
+                      8.60186342332398
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 3.3845137441085935,
+                    "ci95": [
+                      1.5743712555945197,
+                      5.331635743244383
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 6.260876367314676,
+                    "ci95": [
+                      4.816354561301731,
+                      7.881886805478299
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -2.840084062057408,
+                  "ci95": [
+                    -5.925334714984693,
+                    0.1857353250786252
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": -1.866689827712246,
+                  "ci95": [
+                    -5.2570182721237275,
+                    1.7033129489244758
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 2012,
+                  "left_mean": 13.101308262677897,
+                  "right_mean": 4.252198044425777,
+                  "shift": -8.84911021825212,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 2012
+                  }
+                }
+              }
+            },
+            "hgb": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 12.42653127966439,
+                  "mae": 10.077597468769989,
+                  "bias": 4.947614480900611,
+                  "r2": 0.311436874833402
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 10.732441170353257,
+                  "mae": 8.391005257908189,
+                  "bias": 2.6673495435604035,
+                  "r2": 0.3774166474827394
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 13.872680370337216,
+                  "mae": 11.71256862875763,
+                  "bias": 7.15808799410229,
+                  "r2": 0.2646991938711184
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 1.0585875550460613,
+                  "ci95": [
+                    1.0022525010485541,
+                    1.122108423787133
+                  ]
+                },
+                "2014": {
+                  "point": 1.0062764706938627,
+                  "ci95": [
+                    0.9277135115713508,
+                    1.1063378121017362
+                  ]
+                },
+                "2015": {
+                  "point": 1.0929495371262699,
+                  "ci95": [
+                    1.0178618349032942,
+                    1.1840663689045374
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.828814642781108,
+                  "ci95": [
+                    0.7828766642289504,
+                    0.8700518636089221
+                  ]
+                },
+                "2014": {
+                  "point": 0.7855662025122396,
+                  "ci95": [
+                    0.7187100289378799,
+                    0.8496854479669007
+                  ]
+                },
+                "2015": {
+                  "point": 0.8574344893609285,
+                  "ci95": [
+                    0.800550282044995,
+                    0.9107112310869366
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14214,
+                "rmse": 12.272879312531352,
+                "mae": 9.995356105151366,
+                "bias": 4.881980296851228,
+                "r2": 0.30968454958984637
+              },
+              "rmse_outside_envelope": {
+                "n": 328,
+                "rmse": 17.85724757676629,
+                "mae": 13.641557049486767,
+                "bias": 7.7918958591870116,
+                "r2": 0.33545643714097884
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 6065,
+                  "rmse": 10.334128706135635,
+                  "mae": 8.343861818125564,
+                  "bias": -2.2548940369845596,
+                  "r2": -0.25745342774652147
+                },
+                "mid_CDP": {
+                  "n": 3619,
+                  "rmse": 9.614026015799812,
+                  "mae": 7.66720482171076,
+                  "bias": 5.070636512942189,
+                  "r2": -11.622629054031073
+                },
+                "high_CDP": {
+                  "n": 4858,
+                  "rmse": 16.126220767774267,
+                  "mae": 14.037728739018194,
+                  "bias": 13.847984474110797,
+                  "r2": -3.5002843857850054
+                }
+              },
+              "criteria": {
+                "S1_accuracy": false,
+                "S2_interval": false,
+                "passes": false
+              },
+              "interval": {
+                "half_width_mwh": 25.74518361480264,
+                "nominal": 0.9,
+                "coverage": {
+                  "2014-15": {
+                    "point": 0.9646541053500206,
+                    "ci95": [
+                      0.9418445539135194,
+                      0.9835830596606459
+                    ]
+                  },
+                  "2014": {
+                    "point": 0.968706342553786,
+                    "ci95": [
+                      0.948639950166113,
+                      0.9851882613510521
+                    ]
+                  },
+                  "2015": {
+                    "point": 0.9607258938244854,
+                    "ci95": [
+                      0.9163927218614719,
+                      0.9903950216450217
+                    ]
+                  }
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": 4.735835712389004,
+                    "ci95": [
+                      1.7325404970138667,
+                      7.497748437884429
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 5.074975018122989,
+                    "ci95": [
+                      2.943904269768566,
+                      7.392801576722204
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 2.5402223858360364,
+                    "ci95": [
+                      0.8205147128586951,
+                      4.145553818344946
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 7.15808799410229,
+                    "ci95": [
+                      5.467653061001325,
+                      8.90308731538863
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -2.5347526322869522,
+                  "ci95": [
+                    -5.439283901537634,
+                    0.12001911833240898
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": -2.0684861688286,
+                  "ci95": [
+                    -5.377990121349818,
+                    1.0535208301840373
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 5628,
+                  "left_mean": 1.6174979310303066,
+                  "right_mean": 6.019894711840176,
+                  "shift": 4.40239678080987,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 5628
+                  }
+                }
+              }
+            }
+          }
+        },
+        "A1": {
+          "inputs": [
+            "AT",
+            "AP",
+            "AH",
+            "AFDP",
+            "TIT",
+            "TAT"
+          ],
+          "b1": {
+            "input": "TIT",
+            "slope": 0.8539290452169104,
+            "intercept": -791.2987847644883
+          },
+          "envelope": {
+            "not_ready_share": {
+              "2014-15": 0.032045110713794525,
+              "2014": 0.014389494272143057,
+              "2015": 0.049160346695557966
+            },
+            "mahalanobis_limit": 30.723833430884504,
+            "share_outside_range_by_input": {
+              "AT": 0.011002613120616147,
+              "AP": 0.008733324164489065,
+              "AH": 0.004813643240269564,
+              "AFDP": 0.00013753266400770182,
+              "TIT": 0.0050199422362811165,
+              "TAT": 0.005845138220327328
+            },
+            "share_flagged_by_range": 0.03163251272177142,
+            "share_flagged_by_joint_distance_only": 0.0004125979920231055
+          },
+          "series": {
+            "B0": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 14.993136750054099,
+                  "mae": 11.763029162686161,
+                  "bias": -0.7293503916361378,
+                  "r2": -0.0023720091903318696
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 13.662045459734552,
+                  "mae": 10.472220943345572,
+                  "bias": -1.2804855080061024,
+                  "r2": -0.00886236853575828
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 16.17928896314509,
+                  "mae": 13.01432997986384,
+                  "bias": -0.1950837119264673,
+                  "r2": -0.00014540733095014247
+                }
+              }
+            },
+            "B1": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 6.128461868991917,
+                  "mae": 4.394623095291268,
+                  "bias": 3.4480086859052075,
+                  "r2": 0.8325261890786402
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 5.72485133623921,
+                  "mae": 4.2188451820873425,
+                  "bias": 2.956638680248458,
+                  "r2": 0.8228550005813061
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 6.495824864198599,
+                  "mae": 4.565021023611109,
+                  "bias": 3.924339468745268,
+                  "r2": 0.8387822349349205
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": -0.11645246277693544,
+                    "ci95": [
+                      -1.4263620917532986,
+                      1.2575303429504263
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 7.965828845504108,
+                    "ci95": [
+                      6.819656688000885,
+                      9.054362293216684
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 2.6921440090722877,
+                    "ci95": [
+                      1.6384643906171361,
+                      3.807419666452244
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 3.924339468745268,
+                    "ci95": [
+                      2.8787945389332794,
+                      5.088320844293619
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -5.27368483643182,
+                  "ci95": [
+                    -6.8437411698783075,
+                    -3.7047616643404475
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": 3.073091143025393,
+                  "ci95": [
+                    1.2693268983538415,
+                    4.792306658194203
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 5957,
+                  "left_mean": -0.7483855650340373,
+                  "right_mean": 3.4165474428137914,
+                  "shift": 4.164933007847829,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 5957
+                  }
+                }
+              }
+            },
+            "ridge": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 4.382757891763772,
+                  "mae": 4.225632047591187,
+                  "bias": 4.192826518245602,
+                  "r2": 0.9143477280506854
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 4.5294381825437,
+                  "mae": 4.296165743864797,
+                  "bias": 4.229930103587122,
+                  "r2": 0.8891108270910117
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 4.2357211497758165,
+                  "mae": 4.157257156214359,
+                  "bias": 4.1568585518487176,
+                  "r2": 0.931451334446108
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.7151481049330083,
+                  "ci95": [
+                    0.6213315574113006,
+                    0.8269592169965587
+                  ]
+                },
+                "2014": {
+                  "point": 0.7911887866627458,
+                  "ci95": [
+                    0.6906760817255694,
+                    0.9276906275245332
+                  ]
+                },
+                "2015": {
+                  "point": 0.6520682497338827,
+                  "ci95": [
+                    0.5315045726030124,
+                    0.8377580954144098
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.29231760937203205,
+                  "ci95": [
+                    0.2699511749851471,
+                    0.31616986337983904
+                  ]
+                },
+                "2014": {
+                  "point": 0.3315344101213161,
+                  "ci95": [
+                    0.2988589412333435,
+                    0.36976517029560746
+                  ]
+                },
+                "2015": {
+                  "point": 0.2617989677682619,
+                  "ci95": [
+                    0.2376819132091341,
+                    0.2865682327794103
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14076,
+                "rmse": 4.385386207632388,
+                "mae": 4.230575370154838,
+                "bias": 4.197385239726786,
+                "r2": 0.9109222285863334
+              },
+              "rmse_outside_envelope": {
+                "n": 466,
+                "rmse": 4.3026103249761265,
+                "mae": 4.076314003801591,
+                "bias": 4.055125738054327,
+                "r2": 0.9605122345786249
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 6065,
+                  "rmse": 4.325047436520122,
+                  "mae": 4.240577312190975,
+                  "bias": 4.232916331094031,
+                  "r2": 0.7797449234740891
+                },
+                "mid_CDP": {
+                  "n": 3619,
+                  "rmse": 4.708896396673146,
+                  "mae": 4.434404793790585,
+                  "bias": 4.363475923889005,
+                  "r2": -2.028150837593377
+                },
+                "high_CDP": {
+                  "n": 4858,
+                  "rmse": 4.198458661855571,
+                  "mae": 4.051446868856452,
+                  "bias": 4.01564971422148,
+                  "r2": 0.6949615960608406
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": false,
+                "passes": false
+              },
+              "interval": {
+                "half_width_mwh": 1.261148913558884,
+                "nominal": 0.9,
+                "coverage": {
+                  "2014-15": {
+                    "point": 0.030394718745702105,
+                    "ci95": [
+                      0.006019088669950739,
+                      0.06548645320197038
+                    ]
+                  },
+                  "2014": {
+                    "point": 0.05280804694048617,
+                    "ci95": [
+                      0.0040109357696567,
+                      0.11851467331118481
+                    ]
+                  },
+                  "2015": {
+                    "point": 0.00866738894907909,
+                    "ci95": [
+                      0.003246753246753247,
+                      0.015286796536796536
+                    ]
+                  }
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": -0.31137240404154526,
+                    "ci95": [
+                      -0.41591861386599754,
+                      -0.1843422464636197
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 6.215689589861089,
+                    "ci95": [
+                      6.153591707539394,
+                      6.270533219884904
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 4.125078264261876,
+                    "ci95": [
+                      3.7122640307679706,
+                      4.504905427026763
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 4.1568585518487176,
+                    "ci95": [
+                      4.056339693633794,
+                      4.255247686983236
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -2.0906113255992134,
+                  "ci95": [
+                    -2.513661977413311,
+                    -1.7044878337813394
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": 4.541302507628668,
+                  "ci95": [
+                    4.0975704129448225,
+                    4.943066200131843
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 7142,
+                  "left_mean": -0.31878773403203026,
+                  "right_mean": 4.19337065634134,
+                  "shift": 4.51215839037337,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 7142
+                  }
+                }
+              }
+            },
+            "hgb": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 4.3208819817155,
+                  "mae": 4.038239135071685,
+                  "bias": 3.8208597455528372,
+                  "r2": 0.9167491387370982
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 4.572121605188739,
+                  "mae": 4.246617454711103,
+                  "bias": 4.106895173650937,
+                  "r2": 0.8870110386837754
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 4.0625275440825215,
+                  "mae": 3.8362385917375903,
+                  "bias": 3.5435789229192776,
+                  "r2": 0.9369424752733111
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.7050516221007752,
+                  "ci95": [
+                    0.6091605745698899,
+                    0.8203640144055673
+                  ]
+                },
+                "2014": {
+                  "point": 0.7986445999473366,
+                  "ci95": [
+                    0.6922623943624655,
+                    0.942450988998477
+                  ]
+                },
+                "2015": {
+                  "point": 0.6254059536723243,
+                  "ci95": [
+                    0.5025539358051634,
+                    0.8102198145525643
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.2881906604166676,
+                  "ci95": [
+                    0.2647904783283659,
+                    0.31290093527554813
+                  ]
+                },
+                "2014": {
+                  "point": 0.3346586438073215,
+                  "ci95": [
+                    0.30030406229003465,
+                    0.3745461190053744
+                  ]
+                },
+                "2015": {
+                  "point": 0.25109431899860246,
+                  "ci95": [
+                    0.22545873441536565,
+                    0.2773658758407564
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14076,
+                "rmse": 4.320627939817693,
+                "mae": 4.0405118179577295,
+                "bias": 3.8564494000575498,
+                "r2": 0.9135335975756393
+              },
+              "rmse_outside_envelope": {
+                "n": 466,
+                "rmse": 4.328548546466677,
+                "mae": 3.9695904563078073,
+                "bias": 2.745838336092884,
+                "r2": 0.960034696692075
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 6065,
+                  "rmse": 4.023150148011874,
+                  "mae": 3.7781400983514737,
+                  "bias": 3.3005458072184886,
+                  "r2": 0.8094202911513764
+                },
+                "mid_CDP": {
+                  "n": 3619,
+                  "rmse": 4.886875666250535,
+                  "mae": 4.551220964318819,
+                  "bias": 4.518371347770902,
+                  "r2": -2.261383074161919
+                },
+                "high_CDP": {
+                  "n": 4858,
+                  "rmse": 4.229559571722545,
+                  "mae": 3.9808120905395112,
+                  "bias": 3.950832892438521,
+                  "r2": 0.69042559321755
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": false,
+                "passes": false
+              },
+              "interval": {
+                "half_width_mwh": 1.6191952877496902,
+                "nominal": 0.9,
+                "coverage": {
+                  "2014-15": {
+                    "point": 0.07963141246045936,
+                    "ci95": [
+                      0.05329604542966612,
+                      0.11521962233169128
+                    ]
+                  },
+                  "2014": {
+                    "point": 0.08507963118189438,
+                    "ci95": [
+                      0.03667981727574751,
+                      0.14922826688815058
+                    ]
+                  },
+                  "2015": {
+                    "point": 0.07434994582881907,
+                    "ci95": [
+                      0.05288825757575758,
+                      0.09726731601731602
+                    ]
+                  }
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": -0.3551215485903893,
+                    "ci95": [
+                      -0.4706422920650699,
+                      -0.2151810056330462
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 5.246427502090923,
+                    "ci95": [
+                      4.660231650281766,
+                      5.801616030893041
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 4.046725721391788,
+                    "ci95": [
+                      3.6654255630318464,
+                      4.411118412552837
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 3.5435789229192776,
+                    "ci95": [
+                      3.2857798375646894,
+                      3.8022840686424484
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -1.1997017806991348,
+                  "ci95": [
+                    -1.8728719771147995,
+                    -0.5421271665994397
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": 4.4620167222413265,
+                  "ci95": [
+                    4.028524104321026,
+                    4.826216717779891
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 7141,
+                  "left_mean": -0.36148844290964105,
+                  "right_mean": 3.8208274634184454,
+                  "shift": 4.182315906328086,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 7141
+                  }
+                }
+              }
+            }
+          }
+        },
+        "A2": {
+          "inputs": [
+            "AT",
+            "AP",
+            "AH",
+            "AFDP",
+            "TIT",
+            "TAT",
+            "CDP",
+            "GTEP"
+          ],
+          "b1": {
+            "input": "CDP",
+            "slope": 14.18355930662852,
+            "intercept": -37.46597388459786
+          },
+          "envelope": {
+            "not_ready_share": {
+              "2014-15": 0.2586301746664833,
+              "2014": 0.2616652696283878,
+              "2015": 0.25568797399783316
+            },
+            "mahalanobis_limit": 86.3604847535549,
+            "share_outside_range_by_input": {
+              "AT": 0.011002613120616147,
+              "AP": 0.008733324164489065,
+              "AH": 0.004813643240269564,
+              "AFDP": 0.00013753266400770182,
+              "TIT": 0.0050199422362811165,
+              "TAT": 0.005845138220327328,
+              "CDP": 0.004125979920231055,
+              "GTEP": 0.009352221152523724
+            },
+            "share_flagged_by_range": 0.04057213588227204,
+            "share_flagged_by_joint_distance_only": 0.21805803878421126
+          },
+          "series": {
+            "B0": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 14.993136750054099,
+                  "mae": 11.763029162686161,
+                  "bias": -0.7293503916361378,
+                  "r2": -0.0023720091903318696
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 13.662045459734552,
+                  "mae": 10.472220943345572,
+                  "bias": -1.2804855080061024,
+                  "r2": -0.00886236853575828
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 16.17928896314509,
+                  "mae": 13.01432997986384,
+                  "bias": -0.1950837119264673,
+                  "r2": -0.00014540733095014247
+                }
+              }
+            },
+            "B1": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 2.3034334467881954,
+                  "mae": 1.9038101912950143,
+                  "bias": -0.14295785985701706,
+                  "r2": 0.9763410610424803
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 2.45561035170313,
+                  "mae": 2.0688769031988725,
+                  "bias": -0.16714221816596625,
+                  "r2": 0.9674073718667698
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 2.145636264491667,
+                  "mae": 1.7437956295658954,
+                  "bias": -0.11951370536413272,
+                  "r2": 0.9824103789391577
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": -0.1653888366909323,
+                    "ci95": [
+                      -0.6632520112243597,
+                      0.28863403798947473
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 1.6658282901027264,
+                    "ci95": [
+                      1.2251246660403958,
+                      2.0880688231736557
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": -0.263926511807452,
+                    "ci95": [
+                      -0.8637063808331674,
+                      0.315340191326064
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": -0.11951370536413272,
+                    "ci95": [
+                      -0.541454336380469,
+                      0.3303318033718982
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -1.9297548019101785,
+                  "ci95": [
+                    -2.6448391400942453,
+                    -1.232085428651131
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": -0.001753381475033955,
+                  "ci95": [
+                    -0.7711586009996694,
+                    0.7411368360433098
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 1956,
+                  "left_mean": 1.6248371315820225,
+                  "right_mean": -0.3262709285352481,
+                  "shift": -1.9511080601172706,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 1956
+                  }
+                }
+              }
+            },
+            "ridge": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 3.1480837621906406,
+                  "mae": 2.951420352671027,
+                  "bias": 2.8859827972181065,
+                  "r2": 0.9558087297846216
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 3.2899185390145753,
+                  "mae": 3.0838068839990553,
+                  "bias": 2.977066690133629,
+                  "r2": 0.9414979937640812
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 3.0042048442246374,
+                  "mae": 2.8230857384719443,
+                  "bias": 2.7976866832569316,
+                  "r2": 0.9655171330901228
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 1.3666918688621925,
+                  "ci95": [
+                    1.2644649775765928,
+                    1.4752797055037976
+                  ]
+                },
+                "2014": {
+                  "point": 1.339755933482198,
+                  "ci95": [
+                    1.2069321110588882,
+                    1.4920509042704435
+                  ]
+                },
+                "2015": {
+                  "point": 1.4001463779958894,
+                  "ci95": [
+                    1.2594781947816025,
+                    1.5521041242126217
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.20996832181759975,
+                  "ci95": [
+                    0.19138242402391226,
+                    0.22911667589810014
+                  ]
+                },
+                "2014": {
+                  "point": 0.24080717259438084,
+                  "ci95": [
+                    0.2142471964342664,
+                    0.27076976617982285
+                  ]
+                },
+                "2015": {
+                  "point": 0.185682130473591,
+                  "ci95": [
+                    0.1652333415250946,
+                    0.20764599846462237
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 10781,
+                "rmse": 3.128974709902975,
+                "mae": 2.991560919127636,
+                "bias": 2.9207500308391765,
+                "r2": 0.9520582966313318
+              },
+              "rmse_outside_envelope": {
+                "n": 3761,
+                "rmse": 3.2022284628304307,
+                "mae": 2.836356421012239,
+                "bias": 2.7863216577156438,
+                "r2": 0.9627287655112321
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 6065,
+                  "rmse": 3.0553662872436105,
+                  "mae": 2.9146345284507866,
+                  "bias": 2.89692615573893,
+                  "r2": 0.8900815130917721
+                },
+                "mid_CDP": {
+                  "n": 3619,
+                  "rmse": 3.4543779706022986,
+                  "mae": 3.2217762119787987,
+                  "bias": 3.0888531181561123,
+                  "r2": -0.6295922268422385
+                },
+                "high_CDP": {
+                  "n": 4858,
+                  "rmse": 3.0202617004671786,
+                  "mae": 2.7959424129964563,
+                  "bias": 2.7211908744302424,
+                  "r2": 0.8421429771381043
+                }
+              },
+              "criteria": {
+                "S1_accuracy": false,
+                "S2_interval": false,
+                "passes": false
+              },
+              "interval": {
+                "half_width_mwh": 1.4122809665034026,
+                "nominal": 0.9,
+                "coverage": {
+                  "2014-15": {
+                    "point": 0.09654793013340668,
+                    "ci95": [
+                      0.06226053639846743,
+                      0.13642754515599342
+                    ]
+                  },
+                  "2014": {
+                    "point": 0.0875943000838223,
+                    "ci95": [
+                      0.03792220376522702,
+                      0.15326342746400873
+                    ]
+                  },
+                  "2015": {
+                    "point": 0.10522751895991332,
+                    "ci95": [
+                      0.06358225108225109,
+                      0.15137987012987014
+                    ]
+                  }
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": -0.4201019376173953,
+                    "ci95": [
+                      -0.5304947528896976,
+                      -0.29724550693397267
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 4.5708489063392586,
+                    "ci95": [
+                      4.514786252075149,
+                      4.623598439784942
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 2.89291198861608,
+                    "ci95": [
+                      2.5063857158953917,
+                      3.217864599831639
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 2.7976866832569316,
+                    "ci95": [
+                      2.594691142804222,
+                      2.9966635070587433
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -1.6779369177231787,
+                  "ci95": [
+                    -2.062390036151636,
+                    -1.346064053438914
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": 3.3971686277510242,
+                  "ci95": [
+                    3.0300001943731174,
+                    3.731646644501789
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 7142,
+                  "left_mean": -0.4254119416764228,
+                  "right_mean": 2.8863169919433136,
+                  "shift": 3.3117289336197366,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 7142
+                  }
+                }
+              }
+            },
+            "hgb": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 1.8178385350852948,
+                  "mae": 1.4255183047014457,
+                  "bias": 0.9930245224606878,
+                  "r2": 0.9852648508093297
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 1.9420502940048583,
+                  "mae": 1.5272053560012024,
+                  "bias": 1.1443910881369028,
+                  "r2": 0.9796144977362956
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 1.6887298651708533,
+                  "mae": 1.3269435602264106,
+                  "bias": 0.8462907904576616,
+                  "r2": 0.9891040613394521
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.7891864805644841,
+                  "ci95": [
+                    0.7164193178902588,
+                    0.8707986823013392
+                  ]
+                },
+                "2014": {
+                  "point": 0.7908625619931585,
+                  "ci95": [
+                    0.6777187200804785,
+                    0.915246783310762
+                  ]
+                },
+                "2015": {
+                  "point": 0.7870531893582338,
+                  "ci95": [
+                    0.7053752923650031,
+                    0.8816099708828089
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.12124471118952047,
+                  "ci95": [
+                    0.1088384804851536,
+                    0.13551203729683278
+                  ]
+                },
+                "2014": {
+                  "point": 0.14214930697812153,
+                  "ci95": [
+                    0.120244045705775,
+                    0.16741655923878102
+                  ]
+                },
+                "2015": {
+                  "point": 0.10437602474482174,
+                  "ci95": [
+                    0.09289911274253586,
+                    0.11709079043418406
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 10781,
+                "rmse": 1.6928671483861326,
+                "mae": 1.307535986797189,
+                "bias": 1.0266721099927953,
+                "r2": 0.9859668518889727
+              },
+              "rmse_outside_envelope": {
+                "n": 3761,
+                "rmse": 2.1359282827088975,
+                "mae": 1.7637175520627304,
+                "bias": 0.8965728763070979,
+                "r2": 0.9834177872182521
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 6065,
+                  "rmse": 1.3441169702144486,
+                  "mae": 1.0676536455399184,
+                  "bias": 0.4234066228285225,
+                  "r2": 0.9787275111133581
+                },
+                "mid_CDP": {
+                  "n": 3619,
+                  "rmse": 2.658271291253141,
+                  "mae": 2.358899736528683,
+                  "bias": 2.2651326008807375,
+                  "r2": 0.034976619214506566
+                },
+                "high_CDP": {
+                  "n": 4858,
+                  "rmse": 1.5401793879256018,
+                  "mae": 1.1769678222049231,
+                  "bias": 0.756501966978375,
+                  "r2": 0.9589496021156241
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": false,
+                "passes": false
+              },
+              "interval": {
+                "half_width_mwh": 1.4892386929872146,
+                "nominal": 0.9,
+                "coverage": {
+                  "2014-15": {
+                    "point": 0.604249759317838,
+                    "ci95": [
+                      0.5566451149425288,
+                      0.6476464148877942
+                    ]
+                  },
+                  "2014": {
+                    "point": 0.5834031852472757,
+                    "ci95": [
+                      0.5092677187153931,
+                      0.6518583887043189
+                    ]
+                  },
+                  "2015": {
+                    "point": 0.6244582881906826,
+                    "ci95": [
+                      0.566413014069264,
+                      0.6750608766233765
+                    ]
+                  }
+                }
+              },
+              "drift": {
+                "periods": {
+                  "calibration_2013": {
+                    "n": 7152,
+                    "mean_residual": -0.3878536574410563,
+                    "ci95": [
+                      -0.48113073467653833,
+                      -0.2898351449154771
+                    ]
+                  },
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 1.7810902625171576,
+                    "ci95": [
+                      1.5664827003262638,
+                      1.98675535950722
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 1.110772173060787,
+                    "ci95": [
+                      0.8183613283403961,
+                      1.4405738056181925
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 0.8462907904576616,
+                    "ci95": [
+                      0.6481355726757991,
+                      1.056069965427289
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -0.6703180894563707,
+                  "ci95": [
+                    -1.0248682901069845,
+                    -0.28743567959322197
+                  ]
+                },
+                "first_test_year_minus_calibration": {
+                  "point": 1.532244745577959,
+                  "ci95": [
+                    1.238325512911781,
+                    1.8422461165433737
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 7141,
+                  "left_mean": -0.3928639604050498,
+                  "right_mean": 0.9944392763593314,
+                  "shift": 1.3873032367643812,
+                  "first_row_after_shift": {
+                    "year": 2013,
+                    "row": 7141
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paper_style": {
+      "years": {
+        "fit": [
+          2011,
+          2012,
+          2013
+        ],
+        "calibration": [],
+        "test": [
+          2014,
+          2015
+        ]
+      },
+      "n_fit": 22191,
+      "n_calibration": 0,
+      "n_test": 14542,
+      "test_label": "2014-15",
+      "regime_cuts_CDP": [
+        11.806,
+        12.209
+      ],
+      "tiers": {
+        "A0": {
+          "inputs": [
+            "AT",
+            "AP",
+            "AH",
+            "AFDP"
+          ],
+          "b1": {
+            "input": "AFDP",
+            "slope": 12.753667418694723,
+            "intercept": 82.04127226630001
+          },
+          "envelope": {
+            "not_ready_share": {
+              "2014-15": 0.0225553568972631,
+              "2014": 0.002514668901927913,
+              "2015": 0.04198266522210184
+            },
+            "mahalanobis_limit": 25.321192127887596,
+            "share_outside_range_by_input": {
+              "AT": 0.011002613120616147,
+              "AP": 0.008733324164489065,
+              "AH": 0.004813643240269564,
+              "AFDP": 0.00013753266400770182
+            },
+            "share_flagged_by_range": 0.021592628249209187,
+            "share_flagged_by_joint_distance_only": 0.0009627286480539128
+          },
+          "series": {
+            "B0": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 14.975590982991722,
+                  "mae": 11.706215156276826,
+                  "bias": -0.07827948530715557,
+                  "r2": -2.7323721452976457e-05
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 13.61646083784051,
+                  "mae": 10.415992290018272,
+                  "bias": -0.6294146016771202,
+                  "r2": -0.0021412831436309343
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 16.184537621438196,
+                  "mae": 12.956948536108726,
+                  "bias": 0.45598719440251495,
+                  "r2": -0.0007944189124053924
+                }
+              }
+            },
+            "B1": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 10.952650110618304,
+                  "mae": 8.786752968425368,
+                  "bias": 3.5373607847015163,
+                  "r2": 0.4650879830708248
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 10.164311368962798,
+                  "mae": 7.955963090303446,
+                  "bias": 0.9424820576010142,
+                  "r2": 0.44158587944578154
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 11.666119470745254,
+                  "mae": 9.592115095673028,
+                  "bias": 6.05281879236476,
+                  "r2": 0.48000745045456117
+                }
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 4.13213804900047,
+                    "ci95": [
+                      1.6146900667961666,
+                      6.835555668069664
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 0.7740622163137069,
+                    "ci95": [
+                      -1.49487581137831,
+                      3.0078367354034983
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 6.05281879236476,
+                    "ci95": [
+                      4.364898412146453,
+                      7.909681192355285
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -3.358075832686763,
+                  "ci95": [
+                    -6.6727813772085955,
+                    0.09476347864898588
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 6247,
+                  "left_mean": -0.645158560252264,
+                  "right_mean": 6.687234003258028,
+                  "shift": 7.332392563510291,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 6247
+                  }
+                }
+              }
+            },
+            "ridge": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 9.726996994658535,
+                  "mae": 7.783934553596062,
+                  "bias": 2.766331339502525,
+                  "r2": 0.5781078062127429
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 8.55594997200755,
+                  "mae": 6.535064076458899,
+                  "bias": 1.7944123328763792,
+                  "r2": 0.6043265191381664
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 10.741013243400909,
+                  "mae": 8.994581205187046,
+                  "bias": 3.708503095925867,
+                  "r2": 0.5592069017311252
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.8880952916799989,
+                  "ci95": [
+                    0.8280735291088727,
+                    0.9602466978189279
+                  ]
+                },
+                "2014": {
+                  "point": 0.8417638599830329,
+                  "ci95": [
+                    0.7939034842556036,
+                    0.8985757405181015
+                  ]
+                },
+                "2015": {
+                  "point": 0.9207014612130276,
+                  "ci95": [
+                    0.8234066142335061,
+                    1.048579382254179
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.6495234148492577,
+                  "ci95": [
+                    0.6199802115178826,
+                    0.6811858198597004
+                  ]
+                },
+                "2014": {
+                  "point": 0.6283534373506466,
+                  "ci95": [
+                    0.5866141400764099,
+                    0.6662784846276801
+                  ]
+                },
+                "2015": {
+                  "point": 0.663658949958092,
+                  "ci95": [
+                    0.6183105050108205,
+                    0.7123185709936959
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14214,
+                "rmse": 9.636759549685483,
+                "mae": 7.706160549452504,
+                "bias": 2.8238862240279814,
+                "r2": 0.5743852087622562
+              },
+              "rmse_outside_envelope": {
+                "n": 328,
+                "rmse": 13.051280079274733,
+                "mae": 11.154299477061176,
+                "bias": 0.27216936192681834,
+                "r2": 0.6450226562752663
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 5790,
+                  "rmse": 8.506229466261512,
+                  "mae": 6.609249269389988,
+                  "bias": -5.249924455774249,
+                  "r2": 0.12969841000576754
+                },
+                "mid_CDP": {
+                  "n": 3854,
+                  "rmse": 4.35598953840023,
+                  "mae": 3.6722050651844786,
+                  "bias": 2.637567346835191,
+                  "r2": -1.557809746983637
+                },
+                "high_CDP": {
+                  "n": 4898,
+                  "rmse": 13.43294264770972,
+                  "mae": 12.407869474766215,
+                  "bias": 12.343786930027726,
+                  "r2": -2.0563500590678303
+                }
+              },
+              "criteria": {
+                "S1_accuracy": false,
+                "S2_interval": null,
+                "passes": null
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 2.0583659924611344,
+                    "ci95": [
+                      -0.2939758736225778,
+                      4.3619531145617305
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 1.7804750827232791,
+                    "ci95": [
+                      0.30384629311715894,
+                      3.1024837797340643
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 3.708503095925867,
+                    "ci95": [
+                      1.9290000321365983,
+                      5.477180537322739
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -0.27789090973785524,
+                  "ci95": [
+                    -2.8631925364446658,
+                    2.5560479569033396
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 9963,
+                  "left_mean": 1.6860261506452532,
+                  "right_mean": 5.116862153345067,
+                  "shift": 3.4308360026998135,
+                  "first_row_after_shift": {
+                    "year": 2015,
+                    "row": 2805
+                  }
+                }
+              }
+            },
+            "hgb": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 10.464667511712525,
+                  "mae": 8.326874793297968,
+                  "bias": 3.335012110958835,
+                  "r2": 0.5116909256363636
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 10.660869904878902,
+                  "mae": 8.293551304244092,
+                  "bias": 1.9652326070228607,
+                  "r2": 0.3856925844252066
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 10.270893161418602,
+                  "mae": 8.359178359745373,
+                  "bias": 4.662867160955274,
+                  "r2": 0.5969483483590836
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.9554461619811362,
+                  "ci95": [
+                    0.8810640194956058,
+                    1.033614370302033
+                  ]
+                },
+                "2014": {
+                  "point": 1.048853140944931,
+                  "ci95": [
+                    0.9599652290684092,
+                    1.1468368680811614
+                  ]
+                },
+                "2015": {
+                  "point": 0.8804035641135499,
+                  "ci95": [
+                    0.7939824996387911,
+                    0.9798428220110779
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.698781605587225,
+                  "ci95": [
+                    0.655605384770175,
+                    0.7421331441089299
+                  ]
+                },
+                "2014": {
+                  "point": 0.7829398572683482,
+                  "ci95": [
+                    0.721699085070415,
+                    0.8463917966947587
+                  ]
+                },
+                "2015": {
+                  "point": 0.6346114669234466,
+                  "ci95": [
+                    0.5870961236250771,
+                    0.6787014976546407
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14214,
+                "rmse": 10.439080738882623,
+                "mae": 8.294873054665231,
+                "bias": 3.340054218532735,
+                "r2": 0.5005647634450552
+              },
+              "rmse_outside_envelope": {
+                "n": 328,
+                "rmse": 11.519010218501425,
+                "mae": 9.713681844900814,
+                "bias": 3.1165105345703643,
+                "r2": 0.7234811494062756
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 5790,
+                  "rmse": 9.123768079523032,
+                  "mae": 6.807294700237538,
+                  "bias": -3.7792733326665853,
+                  "r2": -0.0012535366123678227
+                },
+                "mid_CDP": {
+                  "n": 3854,
+                  "rmse": 6.284837390433031,
+                  "mae": 4.942299367887271,
+                  "bias": 2.1445191699300916,
+                  "r2": -4.324547098201019
+                },
+                "high_CDP": {
+                  "n": 4898,
+                  "rmse": 13.98736597308787,
+                  "mae": 12.786352626771366,
+                  "bias": 12.681658193710154,
+                  "r2": -2.3138485009933736
+                }
+              },
+              "criteria": {
+                "S1_accuracy": false,
+                "S2_interval": null,
+                "passes": null
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 0.6499532125054959,
+                    "ci95": [
+                      -1.3098231627423789,
+                      2.7328277344797685
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 2.034681835237559,
+                    "ci95": [
+                      0.06665007078180962,
+                      3.833288802539722
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 4.662867160955274,
+                    "ci95": [
+                      3.1045558429305764,
+                      6.384234415516935
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": 1.3847286227320632,
+                  "ci95": [
+                    -1.510855531045275,
+                    4.074335191036546
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 6205,
+                  "left_mean": 0.7118328030422665,
+                  "right_mean": 5.287372385112884,
+                  "shift": 4.5755395820706175,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 6205
+                  }
+                }
+              }
+            }
+          }
+        },
+        "A1": {
+          "inputs": [
+            "AT",
+            "AP",
+            "AH",
+            "AFDP",
+            "TIT",
+            "TAT"
+          ],
+          "b1": {
+            "input": "TIT",
+            "slope": 0.8570570229637111,
+            "intercept": -794.7241675720287
+          },
+          "envelope": {
+            "not_ready_share": {
+              "2014-15": 0.032045110713794525,
+              "2014": 0.014389494272143057,
+              "2015": 0.049160346695557966
+            },
+            "mahalanobis_limit": 30.723833430884504,
+            "share_outside_range_by_input": {
+              "AT": 0.011002613120616147,
+              "AP": 0.008733324164489065,
+              "AH": 0.004813643240269564,
+              "AFDP": 0.00013753266400770182,
+              "TIT": 0.0050199422362811165,
+              "TAT": 0.005845138220327328
+            },
+            "share_flagged_by_range": 0.03163251272177142,
+            "share_flagged_by_joint_distance_only": 0.0004125979920231055
+          },
+          "series": {
+            "B0": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 14.975590982991722,
+                  "mae": 11.706215156276826,
+                  "bias": -0.07827948530715557,
+                  "r2": -2.7323721452976457e-05
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 13.61646083784051,
+                  "mae": 10.415992290018272,
+                  "bias": -0.6294146016771202,
+                  "r2": -0.0021412831436309343
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 16.184537621438196,
+                  "mae": 12.956948536108726,
+                  "bias": 0.45598719440251495,
+                  "r2": -0.0007944189124053924
+                }
+              }
+            },
+            "B1": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 6.170578238675817,
+                  "mae": 4.434367453652205,
+                  "bias": 3.4985949000164123,
+                  "r2": 0.8302164332417349
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 5.7639925190177035,
+                  "mae": 4.2516613240222885,
+                  "bias": 3.0074438164555826,
+                  "r2": 0.8204244159768729
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 6.540637966457749,
+                  "mae": 4.611481548437003,
+                  "bias": 3.974713461247238,
+                  "r2": 0.8365501585011479
+                }
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 8.048872458561585,
+                    "ci95": [
+                      6.917473055962729,
+                      9.199886957584988
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 2.7412468930085967,
+                    "ci95": [
+                      1.6349750246665984,
+                      3.8739357049574332
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 3.974713461247238,
+                    "ci95": [
+                      2.862435076992596,
+                      5.1302032985732495
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -5.307625565552987,
+                  "ci95": [
+                    -6.872099810208861,
+                    -3.7228047787547127
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 1295,
+                  "left_mean": 7.609570625916729,
+                  "right_mean": 3.096714205139013,
+                  "shift": -4.512856420777716,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 1295
+                  }
+                }
+              }
+            },
+            "ridge": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 4.496028985478483,
+                  "mae": 4.337978577365233,
+                  "bias": 4.310344021960378,
+                  "r2": 0.9098632009607259
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 4.6246058370901855,
+                  "mae": 4.383743899128305,
+                  "bias": 4.32775571582603,
+                  "r2": 0.8844021074501406
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 4.367775944596603,
+                  "mae": 4.293613981864141,
+                  "bias": 4.293465242885306,
+                  "r2": 0.9271104974989801
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.7286236089347947,
+                  "ci95": [
+                    0.6381060545285461,
+                    0.8476497321230326
+                  ]
+                },
+                "2014": {
+                  "point": 0.8023268284668608,
+                  "ci95": [
+                    0.7029637618696614,
+                    0.936692399085524
+                  ]
+                },
+                "2015": {
+                  "point": 0.6677905071333713,
+                  "ci95": [
+                    0.5479412545171264,
+                    0.8483021382378351
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.30022381023792466,
+                  "ci95": [
+                    0.27718790288155043,
+                    0.32510907208417633
+                  ]
+                },
+                "2014": {
+                  "point": 0.33963346953110474,
+                  "ci95": [
+                    0.30499346309769637,
+                    0.3793843468678105
+                  ]
+                },
+                "2015": {
+                  "point": 0.26987338450812487,
+                  "ci95": [
+                    0.2454764071263755,
+                    0.29640012503116325
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14076,
+                "rmse": 4.497883171521741,
+                "mae": 4.3416586658558165,
+                "bias": 4.31369101279671,
+                "r2": 0.9062934406539478
+              },
+              "rmse_outside_envelope": {
+                "n": 466,
+                "rmse": 4.439656469553303,
+                "mae": 4.226817792829943,
+                "bias": 4.209244788028601,
+                "r2": 0.9579566550159662
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 5790,
+                  "rmse": 4.486118420446646,
+                  "mae": 4.409438553119942,
+                  "bias": 4.40439657946813,
+                  "r2": 0.7579321819207808
+                },
+                "mid_CDP": {
+                  "n": 3854,
+                  "rmse": 4.783388911127705,
+                  "mae": 4.502624635920328,
+                  "bias": 4.448079333544571,
+                  "r2": -2.0843664232059833
+                },
+                "high_CDP": {
+                  "n": 4898,
+                  "rmse": 4.26864618467564,
+                  "mae": 4.12395261385133,
+                  "bias": 4.090785794354139,
+                  "r2": 0.6913679017115351
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": null,
+                "passes": null
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 6.362770706661965,
+                    "ci95": [
+                      6.302124692465306,
+                      6.4156020489366234
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 4.22030309313003,
+                    "ci95": [
+                      3.774346696931655,
+                      4.639309511423516
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 4.293465242885306,
+                    "ci95": [
+                      4.198619845109696,
+                      4.389953273118964
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -2.1424676135319345,
+                  "ci95": [
+                    -2.599200055636244,
+                    -1.7232343208607794
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 1512,
+                  "left_mean": 6.084823664305969,
+                  "right_mean": 4.104433567683591,
+                  "shift": -1.9803900966223784,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 1512
+                  }
+                }
+              }
+            },
+            "hgb": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 4.253641920135333,
+                  "mae": 3.9915682244775095,
+                  "bias": 3.847245028783788,
+                  "r2": 0.9193200201487681
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 4.4532461562911205,
+                  "mae": 4.153496826209464,
+                  "bias": 4.046320108176126,
+                  "r2": 0.8928100979584171
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 4.050769090726423,
+                  "mae": 3.8345957256696375,
+                  "bias": 3.6542629840532403,
+                  "r2": 0.9373069704932627
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.6893425146892148,
+                  "ci95": [
+                    0.6005286870630601,
+                    0.8064748769892891
+                  ]
+                },
+                "2014": {
+                  "point": 0.7725974906452585,
+                  "ci95": [
+                    0.670015699659214,
+                    0.9098796928571421
+                  ]
+                },
+                "2015": {
+                  "point": 0.6193232390326323,
+                  "ci95": [
+                    0.5059638636648766,
+                    0.7888783134283769
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.2840383344447866,
+                  "ci95": [
+                    0.26154589351136937,
+                    0.30837251262905474
+                  ]
+                },
+                "2014": {
+                  "point": 0.3270487250193112,
+                  "ci95": [
+                    0.2939554898523457,
+                    0.3648253315840127
+                  ]
+                },
+                "2015": {
+                  "point": 0.2502863650155031,
+                  "ci95": [
+                    0.22609921367236882,
+                    0.2777334021759707
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 14076,
+                "rmse": 4.258099705718374,
+                "mae": 3.999204821856949,
+                "bias": 3.8833047615329774,
+                "r2": 0.9160181759123356
+              },
+              "rmse_outside_envelope": {
+                "n": 466,
+                "rmse": 4.116715598740361,
+                "mae": 3.760897098483978,
+                "bias": 2.758024431836162,
+                "r2": 0.9638506695345059
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 5790,
+                  "rmse": 4.084662022354976,
+                  "mae": 3.815274249989021,
+                  "bias": 3.501834854103566,
+                  "r2": 0.7993182666264648
+                },
+                "mid_CDP": {
+                  "n": 3854,
+                  "rmse": 4.652565266552517,
+                  "mae": 4.369142933258676,
+                  "bias": 4.337894299330472,
+                  "r2": -1.9179613168924536
+                },
+                "high_CDP": {
+                  "n": 4898,
+                  "rmse": 4.118674020788946,
+                  "mae": 3.9028726721389497,
+                  "bias": 3.8694913788678136,
+                  "r2": 0.7126735451670182
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": null,
+                "passes": null
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 5.2445925643931295,
+                    "ci95": [
+                      4.734701242390548,
+                      5.7020215192521455
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 3.983049066584436,
+                    "ci95": [
+                      3.6040672715857194,
+                      4.319804624571491
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 3.6542629840532403,
+                    "ci95": [
+                      3.416757202730081,
+                      3.8861428344015265
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -1.2615434978086935,
+                  "ci95": [
+                    -1.8703834805840496,
+                    -0.6423850966802679
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 1512,
+                  "left_mean": 5.363681671672569,
+                  "right_mean": 3.671277860399456,
+                  "shift": -1.6924038112731128,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 1512
+                  }
+                }
+              }
+            }
+          }
+        },
+        "A2": {
+          "inputs": [
+            "AT",
+            "AP",
+            "AH",
+            "AFDP",
+            "TIT",
+            "TAT",
+            "CDP",
+            "GTEP"
+          ],
+          "b1": {
+            "input": "CDP",
+            "slope": 14.226619173085222,
+            "intercept": -38.03858845071761
+          },
+          "envelope": {
+            "not_ready_share": {
+              "2014-15": 0.2586301746664833,
+              "2014": 0.2616652696283878,
+              "2015": 0.25568797399783316
+            },
+            "mahalanobis_limit": 86.3604847535549,
+            "share_outside_range_by_input": {
+              "AT": 0.011002613120616147,
+              "AP": 0.008733324164489065,
+              "AH": 0.004813643240269564,
+              "AFDP": 0.00013753266400770182,
+              "TIT": 0.0050199422362811165,
+              "TAT": 0.005845138220327328,
+              "CDP": 0.004125979920231055,
+              "GTEP": 0.009352221152523724
+            },
+            "share_flagged_by_range": 0.04057213588227204,
+            "share_flagged_by_joint_distance_only": 0.21805803878421126
+          },
+          "series": {
+            "B0": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 14.975590982991722,
+                  "mae": 11.706215156276826,
+                  "bias": -0.07827948530715557,
+                  "r2": -2.7323721452976457e-05
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 13.61646083784051,
+                  "mae": 10.415992290018272,
+                  "bias": -0.6294146016771202,
+                  "r2": -0.0021412831436309343
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 16.184537621438196,
+                  "mae": 12.956948536108726,
+                  "bias": 0.45598719440251495,
+                  "r2": -0.0007944189124053924
+                }
+              }
+            },
+            "B1": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 2.302691321403511,
+                  "mae": 1.9030451554025678,
+                  "bias": -0.08968875762121035,
+                  "r2": 0.9763563035673102
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 2.4539988388491314,
+                  "mae": 2.068213920808549,
+                  "bias": -0.11227334616991609,
+                  "r2": 0.9674501361470995
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 2.145854771407714,
+                  "mae": 1.7429316636940069,
+                  "bias": -0.06779540918789018,
+                  "r2": 0.9824067961794696
+                }
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 1.7377734706900636,
+                    "ci95": [
+                      1.3097189600708026,
+                      2.1548985737541426
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": -0.20995930105338936,
+                    "ci95": [
+                      -0.8054304839172649,
+                      0.3895189817557472
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": -0.06779540918789018,
+                    "ci95": [
+                      -0.5135312133347041,
+                      0.34842875037452314
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -1.947732771743453,
+                  "ci95": [
+                    -2.7263583174441948,
+                    -1.2027076255031741
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 2502,
+                  "left_mean": 1.9556869011982458,
+                  "right_mean": -0.5147327691134262,
+                  "shift": -2.470419670311672,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 2502
+                  }
+                }
+              }
+            },
+            "ridge": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 3.2911882604516776,
+                  "mae": 3.1197553501083894,
+                  "bias": 3.080704381540318,
+                  "r2": 0.9516997501983221
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 3.4126407726311214,
+                  "mae": 3.192251958889478,
+                  "bias": 3.119015713946232,
+                  "r2": 0.9370520456761061
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 3.1690129665300177,
+                  "mae": 3.0494776245321384,
+                  "bias": 3.0435656332519185,
+                  "r2": 0.9616299545028413
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 1.4292789614743797,
+                  "ci95": [
+                    1.3286933795808609,
+                    1.5365085669675418
+                  ]
+                },
+                "2014": {
+                  "point": 1.3906448196330732,
+                  "ci95": [
+                    1.246253570645132,
+                    1.5473917532936108
+                  ]
+                },
+                "2015": {
+                  "point": 1.4768068225097526,
+                  "ci95": [
+                    1.3441292041687858,
+                    1.6235501840210047
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.2197701756270981,
+                  "ci95": [
+                    0.20175608757268418,
+                    0.23969967507762371
+                  ]
+                },
+                "2014": {
+                  "point": 0.2506261218148038,
+                  "ci95": [
+                    0.22306584201246674,
+                    0.2822746458068856
+                  ]
+                },
+                "2015": {
+                  "point": 0.19580497389881021,
+                  "ci95": [
+                    0.17640880139312068,
+                    0.2168804918978174
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 10781,
+                "rmse": 3.2057420235551524,
+                "mae": 3.0598308130714944,
+                "bias": 3.011905982258558,
+                "r2": 0.9496770032904255
+              },
+              "rmse_outside_envelope": {
+                "n": 3761,
+                "rmse": 3.52466136579781,
+                "mae": 3.291530525273176,
+                "bias": 3.277916703437857,
+                "r2": 0.9548451974907248
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 5790,
+                  "rmse": 3.2593292738989716,
+                  "mae": 3.1605966736782096,
+                  "bias": 3.1532406582282273,
+                  "r2": 0.8722231836408366
+                },
+                "mid_CDP": {
+                  "n": 3854,
+                  "rmse": 3.5530047087276717,
+                  "mae": 3.3218666369856167,
+                  "bias": 3.242469077451498,
+                  "r2": -0.7017123392676679
+                },
+                "high_CDP": {
+                  "n": 4898,
+                  "rmse": 3.109443986463861,
+                  "mae": 2.912444577733115,
+                  "bias": 2.867673311702693,
+                  "r2": 0.8362330543311547
+                }
+              },
+              "criteria": {
+                "S1_accuracy": false,
+                "S2_interval": null,
+                "passes": null
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 4.802796540438995,
+                    "ci95": [
+                      4.738749771876826,
+                      4.86015193941864
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 3.030108916371456,
+                    "ci95": [
+                      2.6872270540888654,
+                      3.354070916042158
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 3.0435656332519185,
+                    "ci95": [
+                      2.9034196658945755,
+                      3.172172735256676
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -1.7726876240675389,
+                  "ci95": [
+                    -2.1097328161976714,
+                    -1.4418553902939744
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 1512,
+                  "left_mean": 4.521343351752588,
+                  "right_mean": 2.91353276811277,
+                  "shift": -1.607810583639818,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 1512
+                  }
+                }
+              }
+            },
+            "hgb": {
+              "metrics": {
+                "2014-15": {
+                  "n": 14542,
+                  "rmse": 1.7117792729601575,
+                  "mae": 1.3575258675631283,
+                  "bias": 0.9873251242295277,
+                  "r2": 0.9869340962920331
+                },
+                "2014": {
+                  "n": 7158,
+                  "rmse": 1.7733508501201594,
+                  "mae": 1.4205931478425033,
+                  "bias": 1.057256545654889,
+                  "r2": 0.9830023138708367
+                },
+                "2015": {
+                  "n": 7384,
+                  "rmse": 1.649900318864574,
+                  "mae": 1.2963888696975046,
+                  "bias": 0.919534074044975,
+                  "r2": 0.9895993688500154
+                }
+              },
+              "ratio_vs_B1": {
+                "2014-15": {
+                  "point": 0.7433819969915952,
+                  "ci95": [
+                    0.6752693752644524,
+                    0.8191786528536812
+                  ]
+                },
+                "2014": {
+                  "point": 0.7226372001674702,
+                  "ci95": [
+                    0.6179380860976066,
+                    0.8368433778192982
+                  ]
+                },
+                "2015": {
+                  "point": 0.7688779039702737,
+                  "ci95": [
+                    0.688138042233503,
+                    0.8635487034951973
+                  ]
+                }
+              },
+              "ratio_vs_B0": {
+                "2014-15": {
+                  "point": 0.11430462242887658,
+                  "ci95": [
+                    0.10298417207816958,
+                    0.12690755584945002
+                  ]
+                },
+                "2014": {
+                  "point": 0.13023581319985658,
+                  "ci95": [
+                    0.1105858716064382,
+                    0.15413479433573682
+                  ]
+                },
+                "2015": {
+                  "point": 0.1019430000075566,
+                  "ci95": [
+                    0.0904998656154457,
+                    0.11447101124004154
+                  ]
+                }
+              },
+              "rmse_inside_envelope": {
+                "n": 10781,
+                "rmse": 1.6438783010144151,
+                "mae": 1.288400918463943,
+                "bias": 1.0187987372448628,
+                "r2": 0.9867672934914239
+              },
+              "rmse_outside_envelope": {
+                "n": 3761,
+                "rmse": 1.892969328692273,
+                "mae": 1.5556742526304819,
+                "bias": 0.8971052300741628,
+                "r2": 0.9869756425955087
+              },
+              "by_regime": {
+                "low_CDP": {
+                  "n": 5790,
+                  "rmse": 1.3500679977652568,
+                  "mae": 1.0852099062292522,
+                  "bias": 0.5374948628369857,
+                  "r2": 0.9780766521757661
+                },
+                "mid_CDP": {
+                  "n": 3854,
+                  "rmse": 2.3102764047980795,
+                  "mae": 2.0376556270200843,
+                  "bias": 1.9530861346213473,
+                  "r2": 0.2805138021876511
+                },
+                "high_CDP": {
+                  "n": 4898,
+                  "rmse": 1.5314325212405584,
+                  "mae": 1.1442733814822859,
+                  "bias": 0.7591655242729629,
+                  "r2": 0.960275676995497
+                }
+              },
+              "criteria": {
+                "S1_accuracy": true,
+                "S2_interval": null,
+                "passes": null
+              },
+              "drift": {
+                "periods": {
+                  "2014_rows_before_359": {
+                    "n": 359,
+                    "mean_residual": 1.5872199671215874,
+                    "ci95": [
+                      1.4020844309837313,
+                      1.7547810080109478
+                    ]
+                  },
+                  "2014_rows_from_359": {
+                    "n": 6799,
+                    "mean_residual": 1.029273479276518,
+                    "ci95": [
+                      0.7494740232495802,
+                      1.2966146071393807
+                    ]
+                  },
+                  "2015": {
+                    "n": 7384,
+                    "mean_residual": 0.919534074044975,
+                    "ci95": [
+                      0.7412228952072454,
+                      1.1059953253675971
+                    ]
+                  }
+                },
+                "documented_row_shift": {
+                  "point": -0.5579464878450695,
+                  "ci95": [
+                    -0.8972742901914021,
+                    -0.23225331669407553
+                  ]
+                },
+                "free_mean_shift_exploratory": {
+                  "index": 3241,
+                  "left_mean": 1.676844379336308,
+                  "right_mean": 0.7895787384405644,
+                  "shift": -0.8872656408957436,
+                  "first_row_after_shift": {
+                    "year": 2014,
+                    "row": 3241
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "post_hoc_input_summary_by_year": {
+    "2011": {
+      "AFDP": {
+        "mean": 4.090754500067468,
+        "std": 0.661864608961786
+      },
+      "AH": {
+        "mean": 79.17498893536634,
+        "std": 13.465898217173944
+      },
+      "AP": {
+        "mean": 1014.1678828768047,
+        "std": 6.293003259542002
+      },
+      "AT": {
+        "mean": 17.112261395223317,
+        "std": 7.428306830541006
+      },
+      "CDP": {
+        "mean": 12.207577830252328,
+        "std": 1.1465607326632246
+      },
+      "GTEP": {
+        "mean": 25.663721360140332,
+        "std": 4.325835240647972
+      },
+      "TAT": {
+        "mean": 544.5031696127379,
+        "std": 8.288471004058916
+      },
+      "TIT": {
+        "mean": 1084.7339090541088,
+        "std": 16.134972070166736
+      },
+      "TEY": {
+        "mean": 135.74567534745648,
+        "std": 16.209186954107523
+      }
+    },
+    "2012": {
+      "AFDP": {
+        "mean": 4.306717475091767,
+        "std": 0.8311701060900332
+      },
+      "AH": {
+        "mean": 79.07480414263242,
+        "std": 14.105087083042662
+      },
+      "AP": {
+        "mean": 1012.258152857892,
+        "std": 6.384291103597349
+      },
+      "AT": {
+        "mean": 18.397949938384897,
+        "std": 7.661037968045689
+      },
+      "CDP": {
+        "mean": 12.000121080230729,
+        "std": 1.0493842268164073
+      },
+      "GTEP": {
+        "mean": 25.181360513896173,
+        "std": 4.006824642673395
+      },
+      "TAT": {
+        "mean": 546.2637926061877,
+        "std": 7.331344862156148
+      },
+      "TIT": {
+        "mean": 1082.8902333508129,
+        "std": 16.852147531122803
+      },
+      "TEY": {
+        "mean": 132.67555191400103,
+        "std": 15.302139872246107
+      }
+    },
+    "2013": {
+      "AFDP": {
+        "mean": 3.6959575083892617,
+        "std": 0.805829221575143
+      },
+      "AH": {
+        "mean": 80.4616240212528,
+        "std": 14.125390428542994
+      },
+      "AP": {
+        "mean": 1011.9996071029084,
+        "std": 6.290064834294927
+      },
+      "AT": {
+        "mean": 17.602619720357943,
+        "std": 6.862889635965992
+      },
+      "CDP": {
+        "mean": 11.971586311521254,
+        "std": 1.1321586188044093
+      },
+      "GTEP": {
+        "mean": 25.105096756152125,
+        "std": 4.350711023549884
+      },
+      "TAT": {
+        "mean": 545.7808850671141,
+        "std": 7.358934768008718
+      },
+      "TIT": {
+        "mean": 1081.5694630872483,
+        "std": 17.385146571629754
+      },
+      "TEY": {
+        "mean": 132.16834172259507,
+        "std": 16.34815608569232
+      }
+    },
+    "2014": {
+      "AFDP": {
+        "mean": 3.914499455155071,
+        "std": 0.7109409324162762
+      },
+      "AH": {
+        "mean": 82.1439258172674,
+        "std": 13.000423843455598
+      },
+      "AP": {
+        "mean": 1012.3842609667505,
+        "std": 5.973394632173102
+      },
+      "AT": {
+        "mean": 18.21707059234423,
+        "std": 6.994920191069386
+      },
+      "CDP": {
+        "mean": 12.023857404302877,
+        "std": 0.9483522691326011
+      },
+      "GTEP": {
+        "mean": 25.74199343392009,
+        "std": 3.6848725896634105
+      },
+      "TAT": {
+        "mean": 547.6382537021515,
+        "std": 4.611472274278124
+      },
+      "TIT": {
+        "mean": 1078.836853869796,
+        "std": 16.574390832202
+      },
+      "TEY": {
+        "mean": 132.90797848561053,
+        "std": 13.602856078108102
+      }
+    },
+    "2015": {
+      "AFDP": {
+        "mean": 3.5989090601300107,
+        "std": 0.610225777041346
+      },
+      "AH": {
+        "mean": 68.64746411159263,
+        "std": 13.541116395037719
+      },
+      "AP": {
+        "mean": 1014.5091102383532,
+        "std": 6.8954301329730034
+      },
+      "AT": {
+        "mean": 17.225259291170097,
+        "std": 8.095783332850193
+      },
+      "CDP": {
+        "mean": 12.09702474268689,
+        "std": 1.136600536693579
+      },
+      "GTEP": {
+        "mean": 26.13014869989166,
+        "std": 4.473736653176913
+      },
+      "TAT": {
+        "mean": 546.6424837486458,
+        "std": 5.4890662286815655
+      },
+      "TIT": {
+        "mean": 1078.9746885157097,
+        "std": 19.76244898076693
+      },
+      "TEY": {
+        "mean": 133.99338028169015,
+        "std": 16.179208393424748
+      }
+    }
+  },
+  "post_hoc_input_vs_cdp": {
+    "TIT": {
+      "fit_residual_sd": 7.624215314767944,
+      "periods": {
+        "calibration_2013": {
+          "n": 7152,
+          "mean_residual": -0.06441455912313981,
+          "ci95": [
+            -0.18380790312260661,
+            0.051210779412936974
+          ]
+        },
+        "2014_rows_before_359": {
+          "n": 359,
+          "mean_residual": -1.1743692339449747,
+          "ci95": [
+            -1.3823363982496812,
+            -0.9676640513117827
+          ]
+        },
+        "2014_rows_from_359": {
+          "n": 6799,
+          "mean_residual": -0.47908706349218777,
+          "ci95": [
+            -0.6089764776713442,
+            -0.34626262397196417
+          ]
+        },
+        "2015": {
+          "n": 7384,
+          "mean_residual": -0.6234424635301239,
+          "ci95": [
+            -0.7473815137066754,
+            -0.4880767014476028
+          ]
+        }
+      },
+      "documented_row_shift": {
+        "point": 0.695282170452787,
+        "ci95": [
+          0.44722303281452097,
+          0.937298616941702
+        ]
+      },
+      "first_test_year_minus_calibration": {
+        "point": -0.44954345983042693,
+        "ci95": [
+          -0.6318034303344657,
+          -0.280670595291852
+        ]
+      },
+      "free_mean_shift_exploratory": {
+        "index": 6952,
+        "left_mean": -0.03872980081054561,
+        "right_mean": -0.5748103379453161,
+        "shift": -0.5360805371347706,
+        "first_row_after_shift": {
+          "year": 2013,
+          "row": 6952
+        }
+      }
+    },
+    "TAT": {
+      "fit_residual_sd": 5.24977652843994,
+      "periods": {
+        "calibration_2013": {
+          "n": 7152,
+          "mean_residual": -0.05900373939337272,
+          "ci95": [
+            -0.17711190341104432,
+            0.05259935156358992
+          ]
+        },
+        "2014_rows_before_359": {
+          "n": 359,
+          "mean_residual": -0.05478947324955625,
+          "ci95": [
+            -0.2735981789438782,
+            0.15285988414705207
+          ]
+        },
+        "2014_rows_from_359": {
+          "n": 6799,
+          "mean_residual": 0.3689240800859075,
+          "ci95": [
+            0.252704564161957,
+            0.4726186110403148
+          ]
+        },
+        "2015": {
+          "n": 7384,
+          "mean_residual": 0.2320108671474178,
+          "ci95": [
+            0.10082381988063575,
+            0.35678781571328033
+          ]
+        }
+      },
+      "documented_row_shift": {
+        "point": 0.42371355333546373,
+        "ci95": [
+          0.18925192196581886,
+          0.6630506306579037
+        ]
+      },
+      "first_test_year_minus_calibration": {
+        "point": 0.40667702796664656,
+        "ci95": [
+          0.24941357882512347,
+          0.5689674134252651
+        ]
+      },
+      "free_mean_shift_exploratory": {
+        "index": 2590,
+        "left_mean": -0.41726936991161195,
+        "right_mean": 0.2544255949829199,
+        "shift": 0.6716949648945318,
+        "first_row_after_shift": {
+          "year": 2013,
+          "row": 2590
+        }
+      }
+    },
+    "GTEP": {
+      "fit_residual_sd": 0.46465307735268446,
+      "periods": {
+        "calibration_2013": {
+          "n": 7152,
+          "mean_residual": 0.3824613632663571,
+          "ci95": [
+            0.2621846821015368,
+            0.5004518429232457
+          ]
+        },
+        "2014_rows_before_359": {
+          "n": 359,
+          "mean_residual": 1.3365204827301334,
+          "ci95": [
+            1.2714701963738384,
+            1.4049244812054869
+          ]
+        },
+        "2014_rows_from_359": {
+          "n": 6799,
+          "mean_residual": 1.329843620991887,
+          "ci95": [
+            1.1701917151415455,
+            1.4813729017673416
+          ]
+        },
+        "2015": {
+          "n": 7384,
+          "mean_residual": 1.573476798905822,
+          "ci95": [
+            0.9685811818584754,
+            2.18680066926604
+          ]
+        }
+      },
+      "documented_row_shift": {
+        "point": -0.006676861738246442,
+        "ci95": [
+          -0.1815278021922706,
+          0.155008938686267
+        ]
+      },
+      "first_test_year_minus_calibration": {
+        "point": 0.9477171268738993,
+        "ci95": [
+          0.7527914739977113,
+          1.138691641711606
+        ]
+      },
+      "free_mean_shift_exploratory": {
+        "index": 7017,
+        "left_mean": 0.3678088472067789,
+        "right_mean": 1.4508700214468602,
+        "shift": 1.0830611742400813,
+        "first_row_after_shift": {
+          "year": 2013,
+          "row": 7017
+        }
+      }
+    }
+  }
+}
