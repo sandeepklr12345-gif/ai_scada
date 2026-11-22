@@ -1,0 +1,532 @@
+{
+  "run_id": "20261121T202214Z-87588d9b",
+  "created_utc": "2026-11-21T20:22:14.608081+00:00",
+  "scope": "Re-run of the three gates for a second-source Elia run on Elexon forced gas outages (Great Britain), with revision histories and 24 months of events. Research only. No model is trained here.",
+  "origin": "DERIVED",
+  "protocol": {
+    "file": "elexon_gas_revisions_protocol.json",
+    "sha256": "5aad969f1f7abe211b223b990784dfcb599197ccf970dc118cbc985aa48e0f0f",
+    "declared_utc": "2026-11-21T19:53:10Z",
+    "owner_decision": "G2 stays strict ('Yes, strict G2', 2026-11-22 local time). No tolerance, no dropping of messages with gaps, no repair of histories inside the decision.",
+    "content": {
+      "version": 1,
+      "declared_utc": "2026-11-21T19:53:10Z",
+      "declaration": "Written before any in-scope gate number (G1, G2, G3), combined episode or unit count, or first-revision delay was computed on the combined files. scripts/outage_risk/elexon_gas_revisions.py reads every setting from this file and records its SHA-256 in the report. This is not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order. It re-runs the three gates of config/elexon_gas_protocol.json on the held extract plus the files fetched under config/elexon_revisions_protocol.json. It never trains a model.",
+      "owner_decision": "G2 stays strict ('Yes, strict G2', 2026-11-22 local time). No tolerance, no dropping of messages with gaps, no repair of histories inside the decision.",
+      "fixed_by_hash": {
+        "gas_audit_protocol": {
+          "file": "config/elexon_gas_protocol.json",
+          "sha256": "1791b27c77e1d68cfc3f0134b92cdd8b50ee114fb57a47910a3cae5a427d0eaf",
+          "used_for": "scope, unit key, statuses, episode merge gaps, reason list, the G1 floor, the G3 floor and the cut-off time (scope.retrieval_utc)"
+        },
+        "revisions_fetch_protocol": {
+          "file": "config/elexon_revisions_protocol.json",
+          "sha256": "72293194735605b9825267231dec84610d4afc2858e64e7c7c7a9f9344b92235",
+          "used_for": "what the fetched files are and how they were made"
+        }
+      },
+      "inputs": {
+        "held": "raw/elexon in the register folder: every file checked against its manifest, as in the gas audit",
+        "fetched": "raw/elexon_revisions: manifest.json must say status complete with nothing pending, and every file must match its size and SHA-256",
+        "records_used": "the held detail files, detail_earlier.jsonl and detail_revisions.jsonl. One record per revision; a record is identified by its id; the same id in two sources must be identical or the run stops",
+        "combined_window": {
+          "from": "2024-11-11",
+          "to": "2026-11-11",
+          "note": "the earlier window (2024-11-11 to 2025-11-11) plus the held window (2025-11-11 to 2026-11-11)"
+        }
+      },
+      "cutoff": {
+        "utc": "2026-11-12T06:10:33Z",
+        "source": "scope.retrieval_utc in the gas audit protocol; it must equal the held manifest's retrieved_utc",
+        "rule": "Only records with publishTime at or before the cut-off are used, so the held window and the earlier window are seen as of the same moment. Open ends are cut at the cut-off, as in the gas audit.",
+        "dropped": "records published after the cut-off and messages left with no record are dropped and counted"
+      },
+      "message_state": "A message is an mrid. Its state at the cut-off is the record with the highest revisionNumber among those published at or before the cut-off. Scope, status, unit key, times and capacity are read from that record, as the gas audit read them from the latest record.",
+      "scope": "as in the gas audit protocol: eventType Production unavailability, fuelType Fossil Gas, unavailabilityType Unplanned; primary statuses Active and Inactive; the six variants (primary, active_only, unit_key_affectedUnit, gap_12h, gap_48h) with the same merge gaps",
+      "gates": {
+        "G1_count": "the floor of the gas audit protocol (200 forced episodes on 15 units), on the primary variant of the combined messages",
+        "G2_point_in_time": {
+          "rule": "Passes only if every in-scope message has all revisions 1..n present among the records published at or before the cut-off, with one record per revision number and n the highest revision number of that message. In scope means the declared scope in the state at the cut-off and a status in the primary statuses. Strict: one in-scope message with a gap fails the gate.",
+          "why": "Features must be built as they were known at time t, which needs each revision and its publication time."
+        },
+        "G3_span": {
+          "rule": "Months from the first to the last day of the combined window must be at least min_months_of_event_data of the gas audit protocol (15).",
+          "note": "That floor was declared after the 12-month window was known, so it is a design choice, not an independent test."
+        }
+      },
+      "reproduction_check": {
+        "rule": "For the messages of the held extract, the state at the cut-off must be the held record itself (same id for every mrid), and the six variants computed on those states must equal the six variants computed on the held records alone (every count in the summary, with the held window start 2025-11-11).",
+        "stop_if": "any held mrid has a different state record, or any variant count differs. Nothing else is reported then."
+      },
+      "decision": "If G1, G2 and G3 all pass: gates_pass, and the Elia protocol may be run on the gas panel under its own declared protocol. Otherwise: descriptive_only, no gas model is trained, and the report lists what fails.",
+      "descriptive": [
+        "the funnel and the six variants on the combined messages: messages, units, episodes, open episodes, episodes per unit, closed durations, overlaps, dropped counts; episodes by start month",
+        "G2 anatomy among in-scope messages: messages, those with a highest revision above 1, complete, with gaps; gaps by pattern (revision 1 missing, only later revisions missing, duplicate revision numbers), exactly one revision missing, by whether the mrid is in the held extract, by status, by highest-revision bucket (2, 3 to 5, 6 to 20, 21 or more); and the same completeness for the in-scope messages of every status",
+        "revisions per in-scope message (highest revision number: median, p90, max)",
+        "publication delay of revision 1 (publishTime minus eventStartTime of that record) for in-scope messages whose revision 1 is present: n, p10, p50, p90 in hours, share published after the start; and how many in-scope messages lack revision 1",
+        "records published after the cut-off and messages dropped for having none before it"
+      ],
+      "information_only": [
+        "With messages whose histories are not complete dropped: episodes and units of the primary variant and whether the G1 floor would still hold. This is information for the owner. It does not change the decision, which uses the strict G2."
+      ],
+      "seen_before_declaring": [
+        "The fetch (config/elexon_revisions_protocol.json) finished with 62,182 unique record ids across the held files, detail_earlier.jsonl and detail_revisions.jsonl, no duplicate id and no conflicting duplicate.",
+        "Over every Fossil Gas message with a highest revision above 1 (12,745 histories, in scope or not): 12,094 hold every revision 1 to n and 651 (5.1%) have gaps: 340 of 6,472 in the held window and 311 of 6,273 in the earlier one; 294 lack revision 1, 357 lack only later revisions, 410 lack exactly one revision; no history ends below the highest revision already held.",
+        "Publication times: the latest in the held files is 2026-11-11T22:02:58Z (none missing, none after the cut-off); 1 earlier-window detail record (a revision above 1, not Fossil Gas) and 23 revision records are published after the cut-off.",
+        "The gas audit on the held files alone (reports/outage_risk/elexon_gas_audit.json): 1,351 primary episodes on 75 units, G1 pass, G2 fail (25.0% of messages with every revision, because the files held the latest revision only), G3 fail (11.99 months).",
+        "Nothing was computed for in-scope messages only on the combined files."
+      ],
+      "not_seen": [
+        "How many in-scope messages have a gap, and so whether the strict G2 passes.",
+        "Episodes, units, durations or monthly counts on the combined messages.",
+        "Publication delays of revision 1 on in-scope messages.",
+        "Whether the held-extract reproduction check passes."
+      ],
+      "outputs": {
+        "files": [
+          "reports/outage_risk/elexon_gas_revisions.json",
+          "reports/outage_risk/elexon_gas_revisions.md"
+        ],
+        "contents": "counts and distributions only; no message is copied. Read-only on the register folder."
+      },
+      "amendments": [
+        {
+          "number": 1,
+          "declared_utc": "2026-11-21T20:20:53Z",
+          "previous_sha256": "580ed0c895f2ef565941f563872e9e1f142cde4b7211174adfe077a737354aa2",
+          "reason": "The first run stopped at the declared reproduction check: 38 of the 16,136 held messages had another state record at the cut-off. All 38 are ties. The history holds a second record with the same revisionNumber as the held record, under a different id. The declared message_state said 'the record with the highest revisionNumber' and did not say how to break a tie, so the code broke it by file order. The run stops at that check, before any gate, episode, unit or in-scope count, so none was computed.",
+          "seen_before_amending": [
+            "In all 38 the tied record has the same revisionNumber as the held one (none is higher); all 38 come from revisions.jsonl. Their publish times differ from the held record's by seconds to years, and the held record is sometimes the earlier and sometimes the later of the two, so publishTime alone does not reproduce the held choice.",
+            "Over the 12,745 gas histories, 171 (mrid, revisionNumber) pairs have more than one record (126 with two, the rest with 3 to 14) on 132 histories: 111 in the held extract and 21 in the earlier window only; 90 of the 171 pairs are more than a day apart.",
+            "No in-scope gap, episode, unit or delay number on the combined files had been computed."
+          ],
+          "message_state_amended": "A message's state at the cut-off is, among its records published at or before the cut-off, the one with the highest revisionNumber. Ties are broken by the record the listing gave (the held file first, then the earlier-window detail file, then the history), then by the later publishTime, then by the higher id.",
+          "unchanged": "G1, G2 (strict: exactly one record per revision number, so a duplicated revision number is a gap), G3, the reproduction check, the cut-off, the scope, the six variants, the descriptive and information-only lists and the decision rule.",
+          "effect_on_g2": "Duplicated revision numbers still make a history incomplete, because G2 needs one record per revision number; the anatomy counts them. The tie rule only decides which record is the message's state."
+        }
+      ]
+    }
+  },
+  "fixed_inputs": {
+    "gas_audit_protocol": {
+      "file": "config/elexon_gas_protocol.json",
+      "sha256": "1791b27c77e1d68cfc3f0134b92cdd8b50ee114fb57a47910a3cae5a427d0eaf"
+    },
+    "revisions_fetch_protocol": {
+      "file": "config/elexon_revisions_protocol.json",
+      "sha256": "72293194735605b9825267231dec84610d4afc2858e64e7c7c7a9f9344b92235"
+    }
+  },
+  "code": {
+    "git_head": "775bbba7713c28b5afdfd432fc848db9708363c6",
+    "git_branch": "backend/elia-outage-risk",
+    "module_sha256": "87588d9b3a95241f409a23c06f1a2f9217df424b6946612235865af5b375a502"
+  },
+  "data": {
+    "held": {
+      "source": "https://data.elexon.co.uk/bmrs/api/v1/remit",
+      "window": [
+        "2025-11-11",
+        "2026-11-11"
+      ],
+      "retrieved_utc": "2026-11-12T06:10:33+00:00",
+      "manifest_sha256": "37de9574c7cb0819fed1a086560bca6831c54769dcee2ba6c54e59273791c737",
+      "integrity": {
+        "checked": 457,
+        "problems": 0,
+        "skipped": false
+      }
+    },
+    "fetched": {
+      "manifest_sha256": "ea06db4fa8cd2c039a24a95894a2f40d910f9ede5278ca164fc225545333247e",
+      "protocol_sha256": "72293194735605b9825267231dec84610d4afc2858e64e7c7c7a9f9344b92235",
+      "status": "complete",
+      "integrity": {
+        "checked": 57,
+        "problems": 0,
+        "skipped": false
+      }
+    },
+    "records_by_source": {
+      "revisions": 31596,
+      "held": 16136,
+      "earlier": 14450
+    },
+    "duplicate_ids_across_files": 0,
+    "records_loaded": 62182
+  },
+  "results": {
+    "state_at_cutoff": {
+      "records": 62182,
+      "no_mrid": 0,
+      "no_publish_time": 0,
+      "published_after_cutoff": 24,
+      "messages_seen": 30585,
+      "messages_with_a_record_by_cutoff": 30585,
+      "messages_dropped_for_having_none": 0,
+      "messages_with_tied_top_revision": 49
+    },
+    "reproduction_check": {
+      "held_messages": 16136,
+      "held_messages_whose_state_record_differs": 0,
+      "variants_equal": true,
+      "held_primary_episodes": 1351,
+      "held_primary_units": 75,
+      "passes": true
+    },
+    "funnel": [
+      {
+        "step": "all messages",
+        "n": 30585
+      },
+      {
+        "step": "eventType = Production unavailability",
+        "n": 27646
+      },
+      {
+        "step": "fuelType = Fossil Gas",
+        "n": 14443
+      },
+      {
+        "step": "unavailabilityType = Unplanned",
+        "n": 8433
+      }
+    ],
+    "status_counts_in_scope": {
+      "Active": 4323,
+      "Inactive": 2066,
+      "Dismissed": 2044
+    },
+    "variants": {
+      "primary": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "assetId",
+          "gap": 24
+        },
+        "messages": 6389,
+        "units": 78,
+        "episodes": 2620,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 5,
+        "episodes_per_unit": {
+          "min": 2,
+          "median": 30.0,
+          "p90": 78.3,
+          "max": 117,
+          "units_with_3_or_more": 77
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 8.0,
+          "p90": 75.5
+        },
+        "overlapping_messages_before_merge": 152,
+        "dropped": {
+          "status_not_in_list": 2044,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "active_only": {
+        "setting": {
+          "statuses": [
+            "Active"
+          ],
+          "unit_key": "assetId",
+          "gap": 24
+        },
+        "messages": 4323,
+        "units": 54,
+        "episodes": 1243,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 1,
+        "episodes_per_unit": {
+          "min": 1,
+          "median": 19.5,
+          "p90": 43.7,
+          "max": 96,
+          "units_with_3_or_more": 48
+        },
+        "closed_episode_duration_hours": {
+          "p10": 0.8166666666666667,
+          "p50": 6.5,
+          "p90": 81.5
+        },
+        "overlapping_messages_before_merge": 104,
+        "dropped": {
+          "status_not_in_list": 4110,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "unit_key_affectedUnit": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "affectedUnit",
+          "gap": 24
+        },
+        "messages": 6389,
+        "units": 78,
+        "episodes": 2620,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 5,
+        "episodes_per_unit": {
+          "min": 2,
+          "median": 30.0,
+          "p90": 78.3,
+          "max": 117,
+          "units_with_3_or_more": 77
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 8.0,
+          "p90": 75.5
+        },
+        "overlapping_messages_before_merge": 152,
+        "dropped": {
+          "status_not_in_list": 2044,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "gap_12h": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "assetId",
+          "gap": 12
+        },
+        "messages": 6389,
+        "units": 78,
+        "episodes": 3021,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 5,
+        "episodes_per_unit": {
+          "min": 2,
+          "median": 33.5,
+          "p90": 86.89999999999999,
+          "max": 132,
+          "units_with_3_or_more": 77
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 6.5,
+          "p90": 56.08000000000011
+        },
+        "overlapping_messages_before_merge": 152,
+        "dropped": {
+          "status_not_in_list": 2044,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "gap_48h": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "assetId",
+          "gap": 48
+        },
+        "messages": 6389,
+        "units": 78,
+        "episodes": 2300,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 5,
+        "episodes_per_unit": {
+          "min": 2,
+          "median": 27.0,
+          "p90": 65.3,
+          "max": 98,
+          "units_with_3_or_more": 77
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 10.43125,
+          "p90": 109.65000000000009
+        },
+        "overlapping_messages_before_merge": 152,
+        "dropped": {
+          "status_not_in_list": 2044,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      }
+    },
+    "primary_episodes_by_start_month": {
+      "2024-04": 2,
+      "2024-09": 1,
+      "2024-11": 92,
+      "2024-12": 108,
+      "2025-01": 112,
+      "2025-02": 100,
+      "2025-03": 105,
+      "2025-04": 82,
+      "2025-05": 98,
+      "2025-06": 111,
+      "2025-07": 105,
+      "2025-08": 95,
+      "2025-09": 107,
+      "2025-10": 126,
+      "2025-11": 120,
+      "2025-12": 109,
+      "2026-01": 115,
+      "2026-02": 92,
+      "2026-03": 105,
+      "2026-04": 82,
+      "2026-05": 105,
+      "2026-06": 117,
+      "2026-07": 130,
+      "2026-08": 134,
+      "2026-09": 110,
+      "2026-10": 120,
+      "2026-11": 37
+    },
+    "primary_capacity": {
+      "units_with_capacity": 78,
+      "normal_capacity_mw": {
+        "min": 17.0,
+        "median": 410.0,
+        "max": 1230.0,
+        "sum": 32446.0
+      }
+    },
+    "revision_history": {
+      "messages": 6389,
+      "complete": 6068,
+      "share_complete": 0.9497573955235561,
+      "max_revision": 318,
+      "messages_with_revision_above_1": 4875,
+      "rows_per_message_max": 318
+    },
+    "g2_anatomy_primary_statuses": {
+      "messages": 6389,
+      "highest_revision_above_1": 4875,
+      "complete": 6068,
+      "with_gaps": 321,
+      "share_complete": 0.9497573955235561,
+      "gap_patterns_not_exclusive": {
+        "revision_1_missing": 142,
+        "later_revisions_missing": 138,
+        "duplicate_revision_numbers": 43,
+        "exactly_one_revision_missing": 223
+      },
+      "by_window": {
+        "earlier window only": {
+          "messages": 3088,
+          "with_gaps": 188
+        },
+        "in the held extract": {
+          "messages": 3301,
+          "with_gaps": 133
+        }
+      },
+      "by_status": {
+        "Active": {
+          "messages": 4323,
+          "with_gaps": 293
+        },
+        "Inactive": {
+          "messages": 2066,
+          "with_gaps": 28
+        }
+      },
+      "by_highest_revision": {
+        "1": {
+          "messages": 1514,
+          "with_gaps": 0
+        },
+        "2": {
+          "messages": 2247,
+          "with_gaps": 84
+        },
+        "21+": {
+          "messages": 45,
+          "with_gaps": 5
+        },
+        "3-5": {
+          "messages": 1758,
+          "with_gaps": 169
+        },
+        "6-20": {
+          "messages": 825,
+          "with_gaps": 63
+        }
+      }
+    },
+    "g2_completeness_every_status": {
+      "messages": 8433,
+      "complete": 7944,
+      "with_gaps": 489,
+      "share_complete": 0.9420135183208822
+    },
+    "revisions_per_in_scope_message": {
+      "p50": 2.0,
+      "p90": 6.0,
+      "max": 318
+    },
+    "first_revision_delay": {
+      "subset": "in-scope messages whose revision 1 is present; delay is that record's publishTime minus its eventStartTime",
+      "n": 6280,
+      "hours_after_start": {
+        "p10": -14.373916666666663,
+        "p50": 0.01138888888888889,
+        "p90": 0.8356111111111163
+      },
+      "share_published_after_start": 0.5089171974522293,
+      "in_scope_messages_without_revision_1": 142
+    },
+    "information_only": {
+      "label": "information only; the decision uses the strict G2",
+      "primary_without_incomplete_histories": {
+        "episodes": 2605,
+        "units": 78,
+        "g1_floor_holds": true
+      }
+    },
+    "gates": {
+      "G1_count": {
+        "episodes": 2620,
+        "units": 78,
+        "needed_episodes": 200,
+        "needed_units": 15,
+        "passes": true
+      },
+      "G2_point_in_time": {
+        "share_of_messages_with_full_history": 0.9497573955235561,
+        "messages_with_revision_above_1": 4875,
+        "passes": false
+      },
+      "G3_span": {
+        "months": 23.98,
+        "needed_months": 15,
+        "passes": true
+      },
+      "all_pass": false
+    },
+    "failing_gates": [
+      "G2_point_in_time"
+    ],
+    "decision": "descriptive_only: no gas model is trained"
+  }
+}

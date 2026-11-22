@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-20T21:10:16Z",
+  "declaration": "Written before this fetch ran, apart from the five small probes listed in seen_before_declaring (nothing from them was kept). scripts/data_fetch/elexon_revisions.py reads every setting below from this file and records its SHA-256 in the manifest it writes. This is not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order. This file declares the FETCH only. The re-run of the gas gates on the new files gets its own declared protocol, written before it is run.",
+  "approved_by_owner": "2026-11-20T21:0x UTC (2026-11-21 local): 'Yes, full fetch', given after being told the source, the scope, about 64 MB and an upper bound of about 64,000 requests.",
+  "source": {
+    "host": "data.elexon.co.uk",
+    "base_path": "/bmrs/api/v1",
+    "licence": "BMRS Data Licence, as reported by the project owner on 2026-11-21 (docs/DATASHEET.md); the 'BMRS API Terms of Use Policy' has not been read",
+    "attribution": "Contains BMRS data (c) Elexon Limited copyright and database right"
+  },
+  "seen_before_declaring": [
+    "GET /remit/revisions?mrid=<one mrid already held> returned 2 slim rows (id, mrid, revisionNumber, createdTime, publishTime; 464 bytes); the same call with messageId=<id> returned the same 2 rows. Each revision has its own id and its own publishTime.",
+    "GET /remit?messageId=861908&messageId=861904&format=json returned the 2 full records (1,666 bytes), fuelType Fossil Gas on both.",
+    "GET /remit/list/by-event for the week 2025-11-11 to 2025-11-18 returned 356 rows (74,852 bytes), one row per mrid (the latest revision), the same 356 rows as the held list file list/2025-11-11.json except 1 id each way (a message revised after the held retrieval on 2026-11-12). So by-event is the call the held extract used.",
+    "GET /remit/list/by-publish for the same week returned 201 rows with 37 ids that are not in the held file and 192 held ids missing; it is not used.",
+    "The held extract: 16,136 messages (7,485 Fossil Gas, of which 6,472 have a latest revision above 1 and 17,298 earlier revisions exist), 26,175 weekly list rows, 404 detail files of 40 ids sorted by id, 20,650,990 bytes in all.",
+    "Nothing from the probes was stored."
+  ],
+  "not_seen": [
+    "How many messages or Fossil Gas messages the earlier window holds.",
+    "Whether every message's revisions 1..n are all present in the revisions response (that is gate G2 and is judged later, not here).",
+    "Whether the API throttles at 5 requests a second.",
+    "Whether the revisions or batch calls fail for any message."
+  ],
+  "windows": {
+    "held": {"from": "2025-11-11", "to": "2026-11-11", "note": "already in raw/elexon, retrieved 2026-11-12T06:10:33Z; only its revision histories are fetched"},
+    "earlier": {
+      "from": "2024-11-11",
+      "to": "2025-11-11",
+      "chunk_days": 7,
+      "end": "exclusive; the last chunk is cut at the end date",
+      "call": "remit/list/by-event, one file per chunk, saved as returned"
+    }
+  },
+  "scope": {
+    "fuelType": "Fossil Gas",
+    "histories_for": "every Fossil Gas message, in the held or the earlier window, whose latest revisionNumber is above 1",
+    "details_for_new_ids": "every id in the earlier-window lists that is not held, all fuels (the list does not carry the fuel type), then the revisions of the Fossil Gas messages only",
+    "after_the_held_retrieval": "revisions published after 2026-11-12T06:10:33Z are kept; the analysis cuts at that time"
+  },
+  "calls": {
+    "list": "/remit/list/by-event?from={from}&to={to}&format=json",
+    "detail": "/remit?messageId={id}&messageId={id}...&format=json",
+    "revisions": "/remit/revisions?mrid={mrid}"
+  },
+  "limits": {
+    "max_requests_per_second": 5,
+    "detail_batch_size": 40,
+    "retries_for_network_errors_and_5xx": 3,
+    "backoff_seconds": [2, 4, 8],
+    "stop_at_once_on_status": [403, 429],
+    "user_agent": "ai-scada-fetch/1.0",
+    "rule": "A 403 or 429 stops the run with nothing retried and nothing tried around it. Any other failure is retried 3 times and then stops the run. A restart continues from the files already written."
+  },
+  "stages": [
+    "1 lists: the earlier window, one request per chunk",
+    "2 details: the new ids from those lists, batches of 40 sorted by id",
+    "3 revisions: one request per Fossil Gas message with a latest revision above 1, in sorted mrid order",
+    "4 revision details: every revision id from stage 3 that is not held, batches of 40 sorted by id"
+  ],
+  "outputs": {
+    "folder": "raw/elexon_revisions inside the outage register folder, outside every repository",
+    "files": [
+      "list_earlier/<chunk start date>.json (response as returned)",
+      "detail_earlier.jsonl (one line per batch: ids requested, fetch time, response, ids missing from the response)",
+      "revisions.jsonl (one line per mrid: fetch time, response)",
+      "detail_revisions.jsonl (same shape as detail_earlier.jsonl)",
+      "runs.jsonl (one line per run: start, end, requests, retries, stop reason)",
+      "manifest.json (size and SHA-256 of every file, counts, this protocol's SHA-256)"
+    ],
+    "held_extract": "raw/elexon is read, never changed"
+  },
+  "estimate_given_to_owner": {
+    "size_mb": "about 64 (22 for the histories of the held window, 42 for the earlier window)",
+    "requests": "upper bound about 64,000 if every message were fetched on its own; the held extract fetched details 40 to a call, so the expected count is about 14,000",
+    "time": "about 3.5 hours at 5 requests a second as an upper bound, about 1 hour at the expected count"
+  },
+  "after_fetch": "Verify the manifest hashes, that every list id has a detail record or is recorded as missing, and that every Fossil Gas message with a latest revision above 1 has a revisions line. Then write a protocol for re-running the gates (G2 point in time, G3 span) on the new files, before running them."
+}

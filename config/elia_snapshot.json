@@ -1,0 +1,22 @@
+{
+  "description": "Expected identity of the Elia Open Data snapshot used by scripts/outage_risk. The raw files are NOT stored in this repository; obtain them from Elia (see source_url) or a team member and pass their paths on the command line. A re-download will differ, so the hash identifies the 2026-10-06 snapshot.",
+  "licence": "CC BY 4.0 (Elia Open Data Licence), as recorded in the merged project's data manifest. Confirm on the Elia dataset page before redistributing.",
+  "attribution": "Elia Transmission Belgium SA, Open Data ODS202 / ODS039",
+  "snapshot": "2026-10-06 15:47 UTC",
+  "files": {
+    "ods202": {
+      "name": "Unavailabilities of technical units (ODS202)",
+      "source_url": "https://opendata.elia.be/explore/dataset/ods202/",
+      "export_note": "CSV export with delimiter ';'",
+      "sha256": "0a066f4e9431dd98e2ec4ff2564da6000301bca814bdb19c8fafb100e866d812",
+      "size_bytes": 2156383
+    },
+    "ods039": {
+      "name": "Unit characteristics / fuel classification (ODS039, 2023, fuel lookup only)",
+      "source_url": "https://opendata.elia.be/explore/dataset/ods039/",
+      "export_note": "CSV export with delimiter ';'",
+      "sha256": "95f9048d7734c4db4e6d3847fbcce3a5f07e1347db574690f423f471103b0023",
+      "size_bytes": 88445
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-19T17:06:13Z",
+  "declaration": "Written before the repair was applied to all rows and before any pair count, agreement figure or recount existed. scripts/outage_risk/cea_repair.py reads every setting below from this file and records its SHA-256 in the report. Not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+  "seen_before_declaring": [
+    "Two examples read in the PDF text of 2026-01-30 and in the parsed rows: a table row that straddles a page break is printed on both pages. Page 6 ends with the row and the first lines of its multi-line cells (station 'MEENAKSHI ENERGY'), page 7 starts with the same row and the remaining lines ('LTD'). Unit, MW, start, return and one-line cells are printed in full on both pages. The two halves are adjacent rows in cea_daily_rows.csv (RAGHUNATHPUR then TPP on pages 7 and 8 of 2026-07-16).",
+    "From the first descriptive study: 65 station texts are a leading or trailing part of a longer text in the same state (407 events); 289 events (3.7%) share state, unit and start with an event under a different station text; 173 such state-unit-start keys.",
+    "The builder's event rules (scripts/build_register.py): key station, unit_no, start; reason, class, end kind and left-truncation as read in its code.",
+    "Not seen: how many pairs there are, how often station or reason text differs inside a pair, the agreement with unsplit rows, or any recount."
+  ],
+  "pair_rule": {
+    "where": "interim/cea_daily_rows.csv in file order",
+    "pair": "row i and row i+1 with the same source file, page(i+1) = page(i) + 1, and the same state, unit_no, start, return, planned_mw, forced_major_mw, forced_minor_mw and others_mw",
+    "one_partner": "a row is in at most one pair; a row that could pair with both neighbours is left unpaired and counted",
+    "identical_halves": "pairs whose station and reason are both identical are kept as pairs (they are the same row printed twice) and counted separately"
+  },
+  "merge_rule": {
+    "station_and_reason": "joined text = top half + a space + bottom half; if the two are equal the text is kept once; if one is empty the other is kept",
+    "result": "one row per pair, carrying the page of the top half and a marker that it was merged",
+    "whitespace": "runs of white space collapse to one space before comparing"
+  },
+  "validation": {
+    "ground_truth": "for each state, unit_no and start that has both a merged pair and at least one unpaired listing, the most common station text among the unpaired listings is the reference name; the merged name must equal it",
+    "plausibility": "for merged names with no unpaired listing of their own, the name must appear among the unpaired station texts of the same state",
+    "accept_if": {
+      "ground_truth_agreement_at_least": 0.98,
+      "plausibility_at_least": 0.9,
+      "events_sharing_state_unit_start_after_repair_at_most": 29
+    },
+    "if_not_accepted": "report the repair as failed and keep the unrepaired results; do not tune the rule on these checks, any change is labelled post hoc and re-validated on the same data without independence"
+  },
+  "rebuild": {
+    "reason": "the register's events were built from unrepaired rows, so events are rebuilt from repaired rows with a re-implementation of the builder's rules",
+    "check": "the re-implementation applied to the unrepaired rows must reproduce every compared field of every register event (station, unit, start, end kind, end time, class, cause group, first and last seen, left truncation, revision, UTC times, duration)",
+    "stop_if": "any compared field differs: the repaired recount is not reported"
+  },
+  "recount": [
+    "events, units (station and unit_no), stations; events per (state, unit_no, start) key",
+    "station texts that are part of a longer text in the same state, before and after",
+    "hand-off pairs, events in an overlap, reasons printed differently on different days",
+    "forced equipment and all-events Kaplan-Meier median and S(7 d) under the primary treatment",
+    "top stations by events"
+  ],
+  "not_repaired": [
+    "two spellings of one station (for example different punctuation) that are not a page-break cut",
+    "a station whose name changed over time",
+    "rows that never straddled a page break but still carry a short station text: counted as residual, not changed"
+  ],
+  "outputs": {
+    "map": "reports/outage_risk/cea_station_repair_map.csv: state, text as parsed, repaired text, daily rows. Station names only, no event rows",
+    "report": "reports/outage_risk/cea_station_repair.json and .md",
+    "descriptive_run": "cea_descriptive.py rerun on the repaired events with the same declared settings; the PDF sample is not redrawn (its checks are of the unrepaired grouping)"
+  }
+}
