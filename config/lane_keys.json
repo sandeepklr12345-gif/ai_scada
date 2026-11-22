@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "note": "Which (source_id, equipment_id) each model domain of /decision is stored under in alarms_events, and the lane it belongs to. One source per lane: no two domains may share a source_id. A domain with equipment_id null stores nothing (fail closed) until its row exists.",
+  "model_domains": {
+    "600MW": {
+      "lane": "plant_signals",
+      "source_id": 1,
+      "equipment_id": 3
+    }
+  }
+}
