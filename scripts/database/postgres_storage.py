@@ -265,6 +265,12 @@ class PostgreSQLStorage:
         equipment_id=None,
         prediction_type="power_forecast",
     ):
+        """Return the three forecast horizons from the latest inserted batch.
+
+        Historical replay timestamps may be older than records already in the
+        database, so the latest batch is identified by prediction_id rather
+        than by MAX(timestamp).
+        """
         connection = None
 
         try:
@@ -286,7 +292,6 @@ class PostgreSQLStorage:
                 FROM ai_predictions
                 WHERE prediction_type = %s
             """
-
             params = [prediction_type]
 
             if source_id is not None:
@@ -298,7 +303,26 @@ class PostgreSQLStorage:
                 params.append(equipment_id)
 
             query += """
-                ORDER BY timestamp DESC, prediction_horizon_minutes ASC
+                AND timestamp = (
+                    SELECT timestamp
+                    FROM ai_predictions
+                    WHERE prediction_type = %s
+            """
+            params.append(prediction_type)
+
+            if source_id is not None:
+                query += " AND source_id = %s"
+                params.append(source_id)
+
+            if equipment_id is not None:
+                query += " AND equipment_id = %s"
+                params.append(equipment_id)
+
+            query += """
+                    ORDER BY prediction_id DESC
+                    LIMIT 1
+                )
+                ORDER BY prediction_horizon_minutes ASC, prediction_id ASC
                 LIMIT 3;
             """
 
@@ -315,11 +339,7 @@ class PostgreSQLStorage:
                     "model_name": row[4],
                     "prediction_type": row[5],
                     "predicted_value": float(row[6]),
-                    "confidence": (
-                        float(row[7])
-                        if row[7] is not None
-                        else None
-                    ),
+                    "confidence": float(row[7]) if row[7] is not None else None,
                     "risk_level": row[8],
                     "prediction_horizon_minutes": row[9],
                     "description": row[10],
@@ -330,6 +350,7 @@ class PostgreSQLStorage:
         finally:
             if connection is not None:
                 connection.close()
+
     # --------------------------------------------------------
     # SAVE ALARM / EVENT
     # --------------------------------------------------------
