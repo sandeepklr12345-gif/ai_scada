@@ -1,3 +1,12 @@
 data/raw/**/*.csv filter=lfs diff=lfs merge=lfs -text
 data/raw/**/*.xlsx filter=lfs diff=lfs merge=lfs -text
 SHA256SUMS text eol=lf
+# Files whose raw bytes are hashed by SHA256SUMS, report protocols or run ids stay LF on every checkout
+config/** text eol=lf
+reports/** text eol=lf
+docs/claims_register.csv text eol=lf
+scripts/outage_risk/*.py text eol=lf
+scripts/data_audit/*.py text eol=lf
+scripts/fault_detection/*.py text eol=lf
+scripts/forecasting_eval/*.py text eol=lf
+scripts/virtual_sensors/*.py text eol=lf
