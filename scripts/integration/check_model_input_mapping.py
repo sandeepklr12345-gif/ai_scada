@@ -19,17 +19,6 @@ MODEL_DIR = (
     / "600mw"
 )
 
-HAI_MANIFEST = (
-    PROJECT_ROOT
-    / "data"
-    / "features"
-    / "hai"
-    / "hai-23.05"
-    / "temporal_representation"
-    / "final_candidate"
-    / "hai_2305_candidate_C_feature_manifest.csv"
-)
-
 REPORT_DIR = (
     PROJECT_ROOT
     / "data"
@@ -76,57 +65,6 @@ def load_forecasting_features():
         raise ValueError(
             "Forecasting feature manifest is not a list."
         )
-
-    return features
-
-
-# ============================================================
-# HAI FEATURE MANIFEST
-# ============================================================
-
-def load_hai_features():
-
-    if not HAI_MANIFEST.exists():
-        raise FileNotFoundError(
-            f"HAI manifest not found:\n{HAI_MANIFEST}"
-        )
-
-    df = pd.read_csv(HAI_MANIFEST)
-
-    # Try common feature-column names
-    possible_columns = [
-        "feature",
-        "feature_name",
-        "Feature",
-        "Feature_Name",
-    ]
-
-    feature_column = None
-
-    for column in possible_columns:
-
-        if column in df.columns:
-            feature_column = column
-            break
-
-    if feature_column is None:
-
-        # If the manifest contains only one obvious column,
-        # use it.
-        if len(df.columns) == 1:
-            feature_column = df.columns[0]
-        else:
-            raise ValueError(
-                "Could not determine HAI feature-name column.\n"
-                f"Columns found: {list(df.columns)}"
-            )
-
-    features = (
-        df[feature_column]
-        .dropna()
-        .astype(str)
-        .tolist()
-    )
 
     return features
 
@@ -231,18 +169,12 @@ def main():
     # --------------------------------------------------------
 
     forecasting_features = load_forecasting_features()
-    hai_features = load_hai_features()
 
     print("\nMODEL INPUTS")
 
     print(
         f"600 MW forecasting features : "
         f"{len(forecasting_features)}"
-    )
-
-    print(
-        f"HAI Candidate C features   : "
-        f"{len(hai_features)}"
     )
 
     # --------------------------------------------------------
@@ -278,31 +210,15 @@ def main():
         forecasting_features,
     )
 
-    hai_matches = find_direct_matches(
-        postgres_names,
-        hai_features,
-    )
-
     forecast_match_names = {
         feature
         for feature, parameter in forecast_matches
-    }
-
-    hai_match_names = {
-        feature
-        for feature, parameter in hai_matches
     }
 
     forecast_unmapped = [
         feature
         for feature in forecasting_features
         if feature not in forecast_match_names
-    ]
-
-    hai_unmapped = [
-        feature
-        for feature in hai_features
-        if feature not in hai_match_names
     ]
 
     # --------------------------------------------------------
@@ -319,18 +235,6 @@ def main():
     print(
         f"Unmapped       : "
         f"{len(forecast_unmapped)}"
-    )
-
-    print("\nHAI DIRECT NAME MATCHING")
-
-    print(
-        f"Direct matches : "
-        f"{len(hai_matches)}"
-    )
-
-    print(
-        f"Unmapped       : "
-        f"{len(hai_unmapped)}"
     )
 
     print("\nPOSTGRESQL PARAMETERS")
@@ -364,11 +268,6 @@ def main():
         f"{len(forecasting_features)}"
     )
 
-    report_lines.append(
-        f"HAI Candidate C feature count: "
-        f"{len(hai_features)}"
-    )
-
     report_lines.append("")
     report_lines.append("600 MW DIRECT NAME MATCHES")
     report_lines.append("-" * 70)
@@ -387,34 +286,10 @@ def main():
         )
 
     report_lines.append("")
-    report_lines.append("HAI DIRECT NAME MATCHES")
-    report_lines.append("-" * 70)
-
-    if hai_matches:
-
-        for feature, parameter in hai_matches:
-
-            report_lines.append(
-                f"{parameter} -> {feature}"
-            )
-
-    else:
-        report_lines.append(
-            "None"
-        )
-
-    report_lines.append("")
     report_lines.append("600 MW UNMAPPED FEATURES")
     report_lines.append("-" * 70)
 
     for feature in forecast_unmapped:
-        report_lines.append(feature)
-
-    report_lines.append("")
-    report_lines.append("HAI UNMAPPED FEATURES")
-    report_lines.append("-" * 70)
-
-    for feature in hai_unmapped:
         report_lines.append(feature)
 
     report_lines.append("")
@@ -444,11 +319,6 @@ def main():
     report_lines.append(
         "The PostgreSQL parameter catalog currently contains "
         "a small generic SCADA parameter set."
-    )
-
-    report_lines.append(
-        "The 600 MW and HAI models require substantially "
-        "different feature representations."
     )
 
     report_lines.append(

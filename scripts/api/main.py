@@ -14,7 +14,7 @@
 
 
 
-from typing import Dict
+from typing import Dict, Optional
 
 
 
@@ -37,6 +37,10 @@ from config.project_paths import FEATURES_DIR
 
 
 from scripts.database.postgres_storage import PostgreSQLStorage
+from scripts.api.decision_events import recent_decision_events
+
+from scripts.api.lane_keys import write_key
+
 
 
 
@@ -58,27 +62,6 @@ from scripts.inference.forecasting_600mw import (
 
 
 
-from scripts.inference.hai_attack_classifier_inference import (
-
-    HAIAttackClassifierInference,
-
-)
-
-
-
-from scripts.inference.hai_attack_classifier_runtime import (
-
-    HAIHistoricalFeatureBuilder,
-
-)
-
-
-
-from scripts.inference.hai_candidate_C_inference import (
-
-    HAICandidateCInference,
-
-)
 
 
 
@@ -166,83 +149,10 @@ forecasting_engine = Forecasting600MW()
 
 
 
-# ------------------------------------------------------------
-
-# 4.2 HAI CANDIDATE C ANOMALY MODEL
 
 # ------------------------------------------------------------
 
-
-
-HAI_FINAL_DIR = (
-
-    FEATURES_DIR
-
-    / "hai"
-
-    / "hai-23.05"
-
-    / "temporal_representation"
-
-    / "final_candidate"
-
-)
-
-
-
-HAI_MODEL_PATH = (
-
-    HAI_FINAL_DIR
-
-    / "hai_2305_candidate_C_isolation_forest.joblib"
-
-)
-
-
-
-HAI_MANIFEST_PATH = (
-
-    HAI_FINAL_DIR
-
-    / "hai_2305_candidate_C_feature_manifest.csv"
-
-)
-
-
-
-hai_engine = HAICandidateCInference(
-
-    str(HAI_MODEL_PATH),
-
-    str(HAI_MANIFEST_PATH),
-
-)
-
-
-
-
-
-# ------------------------------------------------------------
-
-# 4.3 HAI ATTACK CLASSIFIER
-
-# ------------------------------------------------------------
-
-
-
-attack_feature_builder = HAIHistoricalFeatureBuilder()
-
-
-
-attack_classifier = HAIAttackClassifierInference()
-
-
-
-
-
-# ------------------------------------------------------------
-
-# 4.4 DECISION SUPPORT ENGINE
+# 4.2 DECISION SUPPORT ENGINE
 
 # ------------------------------------------------------------
 
@@ -256,7 +166,7 @@ decision_engine = DecisionSupportEngine()
 
 # ------------------------------------------------------------
 
-# 4.5 POSTGRESQL STORAGE
+# 4.3 POSTGRESQL STORAGE
 
 # ------------------------------------------------------------
 
@@ -322,7 +232,7 @@ def read_latest_600mw_raw_snapshot():
 
 # ------------------------------------------------------------
 
-# 4.6 DSS DECISION EVENT PERSISTENCE
+# 4.4 DSS DECISION EVENT PERSISTENCE
 
 # ------------------------------------------------------------
 
@@ -334,9 +244,7 @@ def persist_dss_decision_event(
 
     decision,
 
-    source_id=1,
-
-    equipment_id=3,
+    model_domain,
 
 ):
 
@@ -420,13 +328,24 @@ def persist_dss_decision_event(
 
 
 
+    key = write_key(model_domain)
+
+    if key is None:
+
+        # this model domain has no equipment id yet (config/lane_keys.json): store nothing
+
+        # rather than store it under another lane's key
+
+        return None
+
+
     return postgres_storage.save_alarm(
 
         timestamp=timestamp,
 
-        source_id=source_id,
+        source_id=key.source_id,
 
-        equipment_id=equipment_id,
+        equipment_id=key.equipment_id,
 
         event_type="DSS_DECISION",
 
@@ -453,14 +372,6 @@ def persist_dss_decision_event(
 
 
 class ForecastRequest(BaseModel):
-
-    features: Dict[str, float]
-
-
-
-
-
-class AnomalyRequest(BaseModel):
 
     features: Dict[str, float]
 
@@ -550,27 +461,11 @@ def models():
 
         "anomaly_detection": {
 
-            "model": "HAI 23.05 Candidate C Isolation Forest",
+            "available": False,
 
-            "domain": "HAI 23.05",
-
-            "features": 118,
+            "model": None,
 
             "supports_600mw": False,
-
-        },
-
-
-
-        "attack_classification": {
-
-            "model": "HAI 23.05 Temporal Multilabel GPU Classifier",
-
-            "domain": "HAI 23.05",
-
-            "features": 408,
-
-            "target_mechanisms": 39,
 
         },
 
@@ -581,8 +476,6 @@ def models():
             "supported_domains": [
 
                 "600 MW",
-
-                "HAI 23.05",
 
             ],
 
@@ -660,83 +553,7 @@ def forecast(request: ForecastRequest):
 
 # ------------------------------------------------------------
 
-# 7.2 HAI ANOMALY DETECTION
-
-# ------------------------------------------------------------
-
-
-
-@app.post("/anomaly")
-
-def anomaly(request: AnomalyRequest):
-
-
-
-    data = pd.DataFrame(
-
-        [request.features]
-
-    )
-
-
-
-    result = hai_engine.predict_stream(
-
-        data
-
-    )
-
-
-
-    row = result.iloc[0]
-
-
-
-    return {
-
-        "status": "success",
-
-
-
-        "anomaly": {
-
-            "anomaly_score": (
-
-                None
-
-                if pd.isna(row["anomaly_score"])
-
-                else float(row["anomaly_score"])
-
-            ),
-
-
-
-            "prediction": (
-
-                None
-
-                if pd.isna(row["prediction"])
-
-                else int(row["prediction"])
-
-            ),
-
-
-
-            "state": row["status"],
-
-        },
-
-    }
-
-
-
-
-
-# ------------------------------------------------------------
-
-# 7.3 DECISION SUPPORT
+# 7.2 DECISION SUPPORT
 
 # ------------------------------------------------------------
 
@@ -784,102 +601,29 @@ def decision(request: DecisionRequest):
 
 
 
-    missing_hai_features = [
-
-        feature
-
-        for feature in hai_engine.original_features
-
-        if feature not in feature_names
-
-    ]
-
-
-
     if not missing_600mw_features:
-
-
 
         model_domain = "600MW"
 
-
-
-    elif not missing_hai_features:
-
-
-
-        model_domain = "HAI_23_05"
-
-
-
     else:
 
-
-
         raise HTTPException(
-
             status_code=422,
-
             detail={
-
                 "message": (
-
                     "The feature schema is not supported by the "
-
-                    "600 MW forecasting or HAI 23.05 anomaly "
-
-                    "components. Supply the required feature set "
-
-                    "for one supported domain."
-
+                    "600 MW forecasting component. Supply the required "
+                    "feature set."
                 ),
-
-
-
-                "received_feature_count": len(
-
-                    feature_names
-
-                ),
-
-
-
+                "received_feature_count": len(feature_names),
                 "supported_schemas": {
-
                     "600MW": {
-
                         "required_feature_count": len(
-
                             forecasting_engine.features
-
                         ),
-
                     },
-
-
-
-                    "HAI_23_05": {
-
-                        "required_feature_count": len(
-
-                            hai_engine.original_features
-
-                        ),
-
-
-
-                        "classifier_feature_count": len(
-
-                            attack_feature_builder.original_features
-
-                        ),
-
-                    },
-
                 },
-
             },
-
         )
 
 
@@ -939,105 +683,6 @@ def decision(request: DecisionRequest):
             "but no compatible anomaly detector is available."
 
         )
-
-
-
-    else:
-
-
-
-        # Candidate C only receives data with
-
-        # its HAI source schema.
-
-
-
-        anomaly_result = (
-
-            hai_engine.predict_stream(
-
-                data
-
-            )
-
-        )
-
-
-
-        anomaly_row = anomaly_result.iloc[0]
-
-
-
-        anomaly_score = (
-
-            None
-
-            if pd.isna(
-
-                anomaly_row["anomaly_score"]
-
-            )
-
-            else float(
-
-                anomaly_row["anomaly_score"]
-
-            )
-
-        )
-
-
-
-        anomaly_state = str(
-
-            anomaly_row["status"]
-
-        )
-
-
-
-        # ----------------------------------------------------
-
-        # HAI ATTACK CLASSIFIER
-
-        # ----------------------------------------------------
-
-
-
-        if set(
-
-            attack_feature_builder.original_features
-
-        ).issubset(feature_names):
-
-
-
-            classifier_features = (
-
-                attack_feature_builder.update(
-
-                    request.features
-
-                )
-
-            )
-
-
-
-            if classifier_features is not None:
-
-
-
-                classifier_result = (
-
-                    attack_classifier.predict(
-
-                        classifier_features
-
-                    )
-
-                )
-
 
 
 
@@ -1194,9 +839,7 @@ def decision(request: DecisionRequest):
 
         decision=decision_result,
 
-        source_id=1,
-
-        equipment_id=3,
+        model_domain=model_domain,
 
     )
 
@@ -1405,27 +1048,21 @@ def predictions_latest():
 
 @app.get("/decision/history")
 
-def decision_history():
+def decision_history(model_domain: Optional[str] = None):
 
+    """Recent stored decision-support events, newest first, each labelled with its model domain.
 
+    Without model_domain every configured domain is returned; each domain is read under its own lane key
 
-    events = (
+    (config/lane_keys.json), one query per key."""
 
-        postgres_storage.get_recent_alarms(
+    try:
 
-            source_id=1,
+        events = recent_decision_events(postgres_storage, model_domain)
 
-            equipment_id=3,
+    except KeyError:
 
-            event_type="DSS_DECISION",
-
-            limit=20,
-
-        )
-
-    )
-
-
+        raise HTTPException(status_code=422, detail="Unknown model_domain.") from None
 
     return {
 
@@ -1434,3 +1071,13 @@ def decision_history():
         "events": events,
 
     }
+
+
+# Elia forced-outage risk (read-only research endpoints)
+from scripts.api.outage_risk import router as outage_risk_router
+app.include_router(outage_risk_router)
+
+
+# Data contract: origin and lane headers, read-only write guard, lineage and sensor routes
+from scripts.api.contract import install_contract
+install_contract(app)

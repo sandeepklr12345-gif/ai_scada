@@ -325,14 +325,6 @@ report_lines.append(
 )
 
 report_lines.append(
-    "HAI 23.05:"
-)
-
-report_lines.append(
-    "  READY - primary SCADA anomaly-detection branch."
-)
-
-report_lines.append(
     "6.6 MPa Steam Generator:"
 )
 
@@ -428,7 +420,6 @@ print("Numerical corruption checks completed.")
 print("")
 print("Final decisions:")
 print("  600 MW              -> READY")
-print("  HAI 23.05           -> READY")
 print("  6.6 MPa             -> READY")
 print("  UCI CCPP            -> READY")
 print("  Coal Plant Metadata -> READY")

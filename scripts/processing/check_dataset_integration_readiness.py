@@ -4,9 +4,7 @@ PHASE 4 - DATASET INTEGRATION READINESS
 Non-destructive readiness check.
 
 Important:
-This script intentionally does NOT load the full HAI Candidate C
-training dataset. It only checks headers and a small sample because
-the full dataset is very large and was already validated earlier.
+This script reads only headers and a small sample of each file; it does not load a full dataset.
 """
 
 from pathlib import Path
@@ -150,160 +148,12 @@ add_interface(
 
 
 # ============================================================
-# 2. HAI 23.05
+# 2. UCI CCPP
 # ============================================================
 
 report += [
     "",
-    "2. HAI 23.05 DATASET",
-    "-" * 80,
-]
-
-hai_model = (
-    ROOT /
-    "data/features/hai/hai-23.05/"
-    "model_ready/"
-    "hai_2305_training_model_ready.csv"
-)
-
-hai_candidate = (
-    ROOT /
-    "data/features/hai/hai-23.05/"
-    "temporal_representation/"
-    "final_candidate/"
-    "hai_2305_candidate_C_training.csv"
-)
-
-hai_model_file = (
-    ROOT /
-    "data/features/hai/hai-23.05/"
-    "temporal_representation/"
-    "final_candidate/"
-    "hai_2305_candidate_C_isolation_forest.joblib"
-)
-
-hai_engine = (
-    ROOT /
-    "scripts/inference/"
-    "hai_candidate_C_inference.py"
-)
-
-
-check_file(
-    hai_model,
-    "58-feature model-ready training dataset"
-)
-
-check_file(
-    hai_candidate,
-    "Candidate C training dataset"
-)
-
-check_file(
-    hai_model_file,
-    "Candidate C Isolation Forest model"
-)
-
-check_file(
-    hai_engine,
-    "Candidate C inference engine"
-)
-
-
-# ------------------------------------------------------------
-# IMPORTANT:
-# Do NOT load 896,400 rows.
-# Only inspect the header.
-# ------------------------------------------------------------
-
-if hai_candidate.exists():
-
-    try:
-
-        header = read_csv_header(
-            hai_candidate
-        )
-
-        total_columns = len(
-            header.columns
-        )
-
-        feature_columns = [
-            column
-            for column in header.columns
-            if column != "timestamp"
-        ]
-
-        report.append(
-            f"Candidate C columns: {total_columns}"
-        )
-
-        report.append(
-            f"Candidate C feature columns: "
-            f"{len(feature_columns)}"
-        )
-
-        report.append(
-            "Expected feature count: 118"
-        )
-
-        if len(feature_columns) == 118:
-
-            report.append(
-                "Feature count check: PASS"
-            )
-
-        else:
-
-            report.append(
-                "Feature count check: REVIEW"
-            )
-
-        report.append(
-            "Full training CSV was NOT loaded."
-        )
-
-        # Small sample only
-        sample = read_csv_sample(
-            hai_candidate,
-            rows=5
-        )
-
-        report.append(
-            f"Sample rows inspected: {len(sample)}"
-        )
-
-        report.append(
-            "Sample schema inspection: PASS"
-        )
-
-    except Exception as error:
-
-        report.append(
-            f"HAI schema inspection error: {error}"
-        )
-
-
-add_interface(
-    "HAI 23.05",
-    "Primary SCADA anomaly detection",
-    "Candidate C: 118 model features",
-    "Anomaly score + NORMAL/ANOMALY status",
-    (
-        "Candidate C Isolation Forest + "
-        "scripts/inference/hai_candidate_C_inference.py"
-    ),
-    "READY FOR MODEL INTEGRATION"
-)
-
-
-# ============================================================
-# 3. UCI CCPP
-# ============================================================
-
-report += [
-    "",
-    "3. UCI CCPP DATASET",
+    "2. UCI CCPP DATASET",
     "-" * 80,
 ]
 
@@ -378,12 +228,12 @@ add_interface(
 
 
 # ============================================================
-# 4. COAL PLANT METADATA
+# 3. COAL PLANT METADATA
 # ============================================================
 
 report += [
     "",
-    "4. COAL PLANT METADATA",
+    "3. COAL PLANT METADATA",
     "-" * 80,
 ]
 
@@ -451,15 +301,15 @@ add_interface(
 
 
 # ============================================================
-# 5. INTEGRATION RULES
+# 4. INTEGRATION RULES
 # ============================================================
 
 report += [
     "",
-    "5. INTEGRATION RULES",
+    "4. INTEGRATION RULES",
     "-" * 80,
 
-    "600 MW and HAI 23.05 remain separate primary ML branches.",
+    "600 MW is the primary ML branch.",
 
     "UCI CCPP remains a supporting modeling/comparison dataset.",
 
@@ -476,7 +326,7 @@ report += [
 
 
 # ============================================================
-# 6. FINAL STATUS
+# 5. FINAL STATUS
 # ============================================================
 
 report += [
@@ -486,7 +336,6 @@ report += [
     "=" * 80,
     "",
     "600 MW              -> READY FOR MODEL INTEGRATION",
-    "HAI 23.05           -> READY FOR MODEL INTEGRATION",
     "UCI CCPP            -> READY AS SUPPORTING DATASET",
     "Coal Plant Metadata -> READY AS SUPPORTING DATASET",
     "6.6 MPa             -> CLOSED / SUPPORTING REFERENCE",
@@ -542,10 +391,6 @@ print(
 )
 
 print(
-    "HAI 23.05           -> READY FOR MODEL INTEGRATION"
-)
-
-print(
     "UCI CCPP            -> READY AS SUPPORTING DATASET"
 )
 
@@ -586,16 +431,3 @@ print(
 )
 
 print("=" * 80)
-'''
-
-path = Path("/mnt/data/check_dataset_integration_readiness_fixed.py")
-path.write_text(script, encoding="utf-8")
-print(path)
-print("Size:", path.stat().st_size, "bytes")
-print("Lines:", len(script.splitlines()))
-print("The previous script was too aggressive; this version only reads HAI headers + 5 sample rows.")
-print("Replace scripts/processing/check_dataset_integration_readiness.py with this file.")
-print("Then rerun it from the project root.")
-print("Download:", path)
-
-'''

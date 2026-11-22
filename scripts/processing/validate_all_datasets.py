@@ -31,13 +31,6 @@ if paths:
     r["notes"] = "Completed 600 MW candidate pool."
     records.append(r)
 
-# HAI
-path = P / "features" / "hai" / "hai-23.05" / "model_ready" / "hai_2305_training_model_ready.csv"
-if path.exists():
-    r, _ = inspect(path, "HAI 23.05", "SCADA anomaly detection / predictive anomaly analysis")
-    r["notes"] = "Completed model-ready training dataset."
-    records.append(r)
-
 # 6.6 MPa
 steam = P / "steam_generator_6_6mpa"
 for fn in ["coal_analysis.csv","flue_gas_composition.csv","massflow_temperature.csv",
@@ -77,7 +70,6 @@ df.to_csv(OUT / "dataset_validation_summary.csv", index=False)
 
 registry = pd.DataFrame([
     ["600 MW","Primary ML","Power-output forecasting / load-estimation","Completed"],
-    ["HAI 23.05","Primary ML","SCADA anomaly detection / predictive anomaly analysis","Completed"],
     ["6.6 MPa Steam Generator","Supporting engineering","Boiler/steam/thermodynamic reference","Cleaned; validation recorded"],
     ["UCI CCPP","Supporting modeling","Power-generation modeling / supporting validation","Cleaned; duplicate review needed"],
     ["Coal Plant Metadata","Supporting context","Plant metadata / emissions reference","Cleaned"],
@@ -97,7 +89,7 @@ report = [
     "Expected: [70.73, 92.65, 100.0]",
     "",
     "Project interpretation:",
-    "600 MW and HAI 23.05 are the primary ML branches.",
+    "600 MW is the primary ML branch.",
     "6.6 MPa, UCI CCPP and Coal Plant Metadata are supporting datasets.",
     "The datasets should not be blindly merged because their structures and roles differ.",
 ]

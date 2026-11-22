@@ -93,7 +93,6 @@ class PostgreSQLAIRuntimeBridge:
             "scada_contract_adapter": "READY",
             "ai_runtime": "READY",
             "forecasting_model": "READY",
-            "hai_anomaly_model": "READY",
         }
 
 

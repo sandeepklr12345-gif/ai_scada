@@ -1,7 +1,7 @@
 """
 STEP 3 - FINAL DATASET REGISTRY
 
-Creates the authoritative registry for the five core project datasets
+Creates the authoritative registry for the four core project datasets
 and their important processed/feature artifacts.
 
 This script is organizational only:
@@ -36,17 +36,6 @@ datasets = [
         "structure": "5674 source rows, 78 columns; 2-minute sampling",
         "target": "Power output (MW)",
         "processing": "Cleaning, timestamp normalization, redundancy analysis, leakage review, lag features, 2/10/30-minute targets, candidate feature sets, validation",
-        "status": "READY",
-    },
-    {
-        "dataset": "HAI 23.05",
-        "source": "ICS Dataset / HAI 23.05",
-        "raw_location": "data/raw/hai/hai-23.05",
-        "processed_location": "data/processed/hai/hai-23.05",
-        "project_role": "Primary SCADA anomaly detection / predictive anomaly analysis",
-        "structure": "86 SCADA variables; 1-second sampling; train/test datasets with aligned labels",
-        "target": "Anomaly / attack label for evaluation",
-        "processing": "Label alignment, training-only feature selection, redundancy review, temporal representation, candidate-C selection, Isolation Forest baseline/final detector, inference-engine validation",
         "status": "READY",
     },
     {
@@ -100,39 +89,6 @@ artifacts = [
         "target": "2-minute, 10-minute, 30-minute future power output",
         "processing": "Lagged features and future targets with boundary rows removed",
         "status": "READY",
-    },
-    {
-        "dataset": "HAI 23.05 model-ready dataset",
-        "source": "Derived from HAI 23.05",
-        "raw_location": "data/raw/hai/hai-23.05",
-        "processed_location": "data/features/hai/hai-23.05/model_ready",
-        "project_role": "Baseline/model development input",
-        "structure": "58 selected original features plus timestamp",
-        "target": "Anomaly label only in evaluation datasets",
-        "processing": "Training-only engineering feature resolution and feature selection",
-        "status": "READY",
-    },
-    {
-        "dataset": "HAI Candidate C temporal dataset",
-        "source": "Derived from HAI 23.05 model-ready data",
-        "raw_location": "data/features/hai/hai-23.05/model_ready",
-        "processed_location": "data/features/hai/hai-23.05/temporal_representation/final_candidate",
-        "project_role": "Final anomaly-detection candidate",
-        "structure": "118 model features: 58 original + 30 abs-difference + 30 rolling-standard-deviation features",
-        "target": "Anomaly label for evaluation",
-        "processing": "Temporal feature engineering, redundancy review, candidate selection, robustness evaluation",
-        "status": "READY",
-    },
-    {
-        "dataset": "HAI Candidate C inference engine",
-        "source": "Derived from final Candidate C pipeline",
-        "raw_location": "data/features/hai/hai-23.05/temporal_representation/final_candidate",
-        "processed_location": "scripts/inference/hai_candidate_C_inference.py",
-        "project_role": "Reusable batch/streaming inference component",
-        "structure": "118-feature inference schema",
-        "target": "NORMAL / ANOMALY status",
-        "processing": "Manifest-driven feature construction and deterministic batch/streaming validation",
-        "status": "VALIDATED",
     },
 ]
 
@@ -214,7 +170,6 @@ lines.append("")
 lines.append("DATASET ROLES")
 lines.append("-" * 80)
 lines.append("600 MW        -> primary power-output forecasting")
-lines.append("HAI 23.05     -> primary SCADA anomaly detection")
 lines.append("6.6 MPa       -> supporting engineering reference")
 lines.append("UCI CCPP      -> supporting power-generation modeling")
 lines.append("Coal metadata -> supporting plant context")
@@ -225,11 +180,10 @@ lines.append("-" * 80)
 lines.append("1. Raw datasets are preserved.")
 lines.append("2. Processed datasets are kept separate from raw data.")
 lines.append("3. Dataset-specific processing is documented.")
-lines.append("4. HAI labels are treated as anomaly/attack labels, not fabricated outage labels.")
-lines.append("5. 600 MW power output is treated as the forecasting target serving the load-estimation component.")
-lines.append("6. Supporting datasets are not blindly concatenated with the primary ML datasets.")
-lines.append("7. Structural blanks in the 6.6 MPa engineering tables were not blindly imputed.")
-lines.append("8. Exact UCI duplicate observations were retained after review.")
+lines.append("4. 600 MW power output is treated as the forecasting target serving the load-estimation component.")
+lines.append("5. Supporting datasets are not blindly concatenated with the primary ML datasets.")
+lines.append("6. Structural blanks in the 6.6 MPa engineering tables were not blindly imputed.")
+lines.append("7. Exact UCI duplicate observations were retained after review.")
 
 lines.append("")
 lines.append("PHASE CLOSURE")
@@ -251,8 +205,8 @@ print("=" * 80)
 print("STEP 3 - FINAL DATASET REGISTRY")
 print("=" * 80)
 print("")
-print("Core datasets registered: 5")
-print("Derived artifacts registered: 4")
+print(f"Core datasets registered: {len(datasets)}")
+print(f"Derived artifacts registered: {len(artifacts)}")
 print("")
 print("Registry:")
 print(registry_csv)
