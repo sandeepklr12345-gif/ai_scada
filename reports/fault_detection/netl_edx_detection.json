@@ -1,0 +1,1394 @@
+{
+  "run_id": "20261121T220519Z-bd8cf1c5",
+  "created_utc": "2026-11-21T22:05:19.648420+00:00",
+  "protocol": {
+    "file": "config/netl_edx_protocol.json",
+    "sha256": "7bf2d6b2973f77e66ca2245b00754004f5379bf09a8154fa70ba041504280dc2",
+    "declared_utc": "2026-11-21T21:52:44Z"
+  },
+  "inputs_verified": {
+    "plant_data/train_data_round.csv": {
+      "bytes": 115161432,
+      "sha256": "51b258a2cabba48b85b940e15058c33d5f06be8112700dd1366cc4ef69c84f51"
+    },
+    "plant_data/test_data_round.csv": {
+      "bytes": 101042172,
+      "sha256": "304bc84c1ed99ea73b835bd8db4886e094b71830f043c6f2153ddfe3f541a9e0"
+    },
+    "plant_data/tags.csv": {
+      "bytes": 500,
+      "sha256": "57e54100860adfec994df20763b283ed1cda2bee9600b567d1460e3b865acb0c"
+    },
+    "config/netl_edx_incidents.json": {
+      "sha256": "2ff9429abec98d3c2e615e70679316ea52ef65913f4cfff6d3362fa34d33621f"
+    },
+    "reports/data_audit/netl_edx_audit.json": {
+      "sha256": "8f654b52460a0b42ad3c88c01bf48553b8a0e9b8a467e69c9a8d7240af1db2e3"
+    }
+  },
+  "data": {
+    "tags": [
+      "DEA-LVL",
+      "BRG-OIL-P",
+      "DISC-P",
+      "DMD",
+      "F",
+      "IB-BRG",
+      "KPPH-F",
+      "OB-BRG",
+      "SEAL-WTR-T",
+      "SPD",
+      "TBRG",
+      "BRG-2-MTL-T",
+      "BRG-3-MTL-T",
+      "BRG-4-MTL-T",
+      "CAS-N-DRN-T",
+      "CAS-S-DRN-T",
+      "EXH-HOOD-T",
+      "HP-DRN-T",
+      "OIL-T",
+      "TURB-HP-BRG",
+      "TURB-LP-BRG"
+    ],
+    "train_minutes_scored": 686760,
+    "test_minutes_scored": 601860,
+    "blank_rows_dropped": {
+      "train": 11520,
+      "test": 12960
+    }
+  },
+  "thresholds": {
+    "A": {
+      "3": 19.62078986421054,
+      "4.5": 28.931184796315815,
+      "6": 38.24157972842109
+    },
+    "B": {
+      "3": 4.719269098222487,
+      "4.5": 6.578903647333769,
+      "6": 8.43853819644505
+    }
+  },
+  "cells": [
+    {
+      "detector": "A",
+      "a": 3.0,
+      "lead_hours": 24,
+      "threshold": 19.62078986421054,
+      "train_in_sample": {
+        "flagged_minutes": 374,
+        "flagged_share": 0.000544586172753218,
+        "alarms": 11,
+        "alarms_per_30_days": 0.6919447842040888
+      },
+      "test": {
+        "flagged_minutes": 1459,
+        "flagged_share": 0.0024241517960987605,
+        "alarms": 31,
+        "alarms_per_30_days": 2.225102183231981,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 2.6166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 9.483333333333333,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 3,
+      "hits_of_incidents_with_data": 2,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 28,
+      "chance": {
+        "draws": 10000,
+        "p": 0.001999800019998,
+        "mean_hits_when_shifted": 0.2748,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "A",
+      "a": 3.0,
+      "lead_hours": 72,
+      "threshold": 19.62078986421054,
+      "train_in_sample": {
+        "flagged_minutes": 374,
+        "flagged_share": 0.000544586172753218,
+        "alarms": 11,
+        "alarms_per_30_days": 0.6919447842040888
+      },
+      "test": {
+        "flagged_minutes": 1459,
+        "flagged_share": 0.0024241517960987605,
+        "alarms": 31,
+        "alarms_per_30_days": 2.225102183231981,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 2.6166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 9.483333333333333,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 4,
+      "hits_of_incidents_with_data": 3,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 27,
+      "chance": {
+        "draws": 10000,
+        "p": 0.005599440055994401,
+        "mean_hits_when_shifted": 0.8016,
+        "share_of_draws_with_all_4_hits": 0.0055
+      }
+    },
+    {
+      "detector": "A",
+      "a": 3.0,
+      "lead_hours": 168,
+      "threshold": 19.62078986421054,
+      "train_in_sample": {
+        "flagged_minutes": 374,
+        "flagged_share": 0.000544586172753218,
+        "alarms": 11,
+        "alarms_per_30_days": 0.6919447842040888
+      },
+      "test": {
+        "flagged_minutes": 1459,
+        "flagged_share": 0.0024241517960987605,
+        "alarms": 31,
+        "alarms_per_30_days": 2.225102183231981,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 2,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 2.6166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 9.483333333333333,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 4,
+      "hits_of_incidents_with_data": 3,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 26,
+      "chance": {
+        "draws": 10000,
+        "p": 0.015798420157984203,
+        "mean_hits_when_shifted": 1.4683,
+        "share_of_draws_with_all_4_hits": 0.0157
+      }
+    },
+    {
+      "detector": "A",
+      "a": 4.5,
+      "lead_hours": 24,
+      "threshold": 28.931184796315815,
+      "train_in_sample": {
+        "flagged_minutes": 336,
+        "flagged_share": 0.0004892538878210729,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5032325703302464
+      },
+      "test": {
+        "flagged_minutes": 1161,
+        "flagged_share": 0.001929020037882564,
+        "alarms": 19,
+        "alarms_per_30_days": 1.3637723058518594,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 2.2333333333333334,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 2,
+      "hits_of_incidents_with_data": 2,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 17,
+      "chance": {
+        "draws": 10000,
+        "p": 0.010998900109989001,
+        "mean_hits_when_shifted": 0.1709,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "A",
+      "a": 4.5,
+      "lead_hours": 72,
+      "threshold": 28.931184796315815,
+      "train_in_sample": {
+        "flagged_minutes": 336,
+        "flagged_share": 0.0004892538878210729,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5032325703302464
+      },
+      "test": {
+        "flagged_minutes": 1161,
+        "flagged_share": 0.001929020037882564,
+        "alarms": 19,
+        "alarms_per_30_days": 1.3637723058518594,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 2.2333333333333334,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 3,
+      "hits_of_incidents_with_data": 3,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 16,
+      "chance": {
+        "draws": 10000,
+        "p": 0.0216978302169783,
+        "mean_hits_when_shifted": 0.5173,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "A",
+      "a": 4.5,
+      "lead_hours": 168,
+      "threshold": 28.931184796315815,
+      "train_in_sample": {
+        "flagged_minutes": 336,
+        "flagged_share": 0.0004892538878210729,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5032325703302464
+      },
+      "test": {
+        "flagged_minutes": 1161,
+        "flagged_share": 0.001929020037882564,
+        "alarms": 19,
+        "alarms_per_30_days": 1.3637723058518594,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 2,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 2.2333333333333334,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 3,
+      "hits_of_incidents_with_data": 3,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 15,
+      "chance": {
+        "draws": 10000,
+        "p": 0.0912908709129087,
+        "mean_hits_when_shifted": 0.9984,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "A",
+      "a": 6.0,
+      "lead_hours": 24,
+      "threshold": 38.24157972842109,
+      "train_in_sample": {
+        "flagged_minutes": 330,
+        "flagged_share": 0.0004805172112528394,
+        "alarms": 7,
+        "alarms_per_30_days": 0.4403284990389656
+      },
+      "test": {
+        "flagged_minutes": 1141,
+        "flagged_share": 0.001895789718539195,
+        "alarms": 15,
+        "alarms_per_30_days": 1.0766623467251522,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 14,
+      "chance": {
+        "draws": 10000,
+        "p": 0.13108689131086892,
+        "mean_hits_when_shifted": 0.1319,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "A",
+      "a": 6.0,
+      "lead_hours": 72,
+      "threshold": 38.24157972842109,
+      "train_in_sample": {
+        "flagged_minutes": 330,
+        "flagged_share": 0.0004805172112528394,
+        "alarms": 7,
+        "alarms_per_30_days": 0.4403284990389656
+      },
+      "test": {
+        "flagged_minutes": 1141,
+        "flagged_share": 0.001895789718539195,
+        "alarms": 15,
+        "alarms_per_30_days": 1.0766623467251522,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 2,
+      "hits_of_incidents_with_data": 2,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 13,
+      "chance": {
+        "draws": 10000,
+        "p": 0.0565943405659434,
+        "mean_hits_when_shifted": 0.4083,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "A",
+      "a": 6.0,
+      "lead_hours": 168,
+      "threshold": 38.24157972842109,
+      "train_in_sample": {
+        "flagged_minutes": 330,
+        "flagged_share": 0.0004805172112528394,
+        "alarms": 7,
+        "alarms_per_30_days": 0.4403284990389656
+      },
+      "test": {
+        "flagged_minutes": 1141,
+        "flagged_share": 0.001895789718539195,
+        "alarms": 15,
+        "alarms_per_30_days": 1.0766623467251522,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 2,
+          "hours_from_last_alarm_start_to_event": 57.78333333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.5166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 2,
+      "hits_of_incidents_with_data": 2,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 12,
+      "chance": {
+        "draws": 10000,
+        "p": 0.20937906209379062,
+        "mean_hits_when_shifted": 0.8689,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 3.0,
+      "lead_hours": 24,
+      "threshold": 4.719269098222487,
+      "train_in_sample": {
+        "flagged_minutes": 21215,
+        "flagged_share": 0.030891432232512086,
+        "alarms": 39,
+        "alarms_per_30_days": 2.4532587803599513
+      },
+      "test": {
+        "flagged_minutes": 2780,
+        "flagged_share": 0.0046190143887282755,
+        "alarms": 14,
+        "alarms_per_30_days": 1.0048848569434752,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.7388489208633093
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.8166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 259.71666666666664,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 13,
+      "chance": {
+        "draws": 10000,
+        "p": 0.12138786121387861,
+        "mean_hits_when_shifted": 0.1227,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 3.0,
+      "lead_hours": 72,
+      "threshold": 4.719269098222487,
+      "train_in_sample": {
+        "flagged_minutes": 21215,
+        "flagged_share": 0.030891432232512086,
+        "alarms": 39,
+        "alarms_per_30_days": 2.4532587803599513
+      },
+      "test": {
+        "flagged_minutes": 2780,
+        "flagged_share": 0.0046190143887282755,
+        "alarms": 14,
+        "alarms_per_30_days": 1.0048848569434752,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.7388489208633093
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.8166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 259.71666666666664,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 13,
+      "chance": {
+        "draws": 10000,
+        "p": 0.3147685231476852,
+        "mean_hits_when_shifted": 0.3574,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 3.0,
+      "lead_hours": 168,
+      "threshold": 4.719269098222487,
+      "train_in_sample": {
+        "flagged_minutes": 21215,
+        "flagged_share": 0.030891432232512086,
+        "alarms": 39,
+        "alarms_per_30_days": 2.4532587803599513
+      },
+      "test": {
+        "flagged_minutes": 2780,
+        "flagged_share": 0.0046190143887282755,
+        "alarms": 14,
+        "alarms_per_30_days": 1.0048848569434752,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.7388489208633093
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 2,
+          "hours_from_last_alarm_start_to_event": 0.8166666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 259.71666666666664,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 12,
+      "chance": {
+        "draws": 10000,
+        "p": 0.5597440255974403,
+        "mean_hits_when_shifted": 0.702,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 4.5,
+      "lead_hours": 24,
+      "threshold": 6.578903647333769,
+      "train_in_sample": {
+        "flagged_minutes": 71,
+        "flagged_share": 0.00010338400605742909,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5032325703302464
+      },
+      "test": {
+        "flagged_minutes": 57,
+        "flagged_share": 9.470641012860134e-05,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5742199182534145,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.8,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 377.01666666666665,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 7,
+      "chance": {
+        "draws": 10000,
+        "p": 0.06929307069293071,
+        "mean_hits_when_shifted": 0.0705,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 4.5,
+      "lead_hours": 72,
+      "threshold": 6.578903647333769,
+      "train_in_sample": {
+        "flagged_minutes": 71,
+        "flagged_share": 0.00010338400605742909,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5032325703302464
+      },
+      "test": {
+        "flagged_minutes": 57,
+        "flagged_share": 9.470641012860134e-05,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5742199182534145,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 0.8,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 377.01666666666665,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 7,
+      "chance": {
+        "draws": 10000,
+        "p": 0.20517948205179481,
+        "mean_hits_when_shifted": 0.2194,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 4.5,
+      "lead_hours": 168,
+      "threshold": 6.578903647333769,
+      "train_in_sample": {
+        "flagged_minutes": 71,
+        "flagged_share": 0.00010338400605742909,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5032325703302464
+      },
+      "test": {
+        "flagged_minutes": 57,
+        "flagged_share": 9.470641012860134e-05,
+        "alarms": 8,
+        "alarms_per_30_days": 0.5742199182534145,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 2,
+          "hours_from_last_alarm_start_to_event": 0.8,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 377.01666666666665,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 2028.9666666666667,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 6,
+      "chance": {
+        "draws": 10000,
+        "p": 0.42545745425457454,
+        "mean_hits_when_shifted": 0.4698,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 6.0,
+      "lead_hours": 24,
+      "threshold": 8.43853819644505,
+      "train_in_sample": {
+        "flagged_minutes": 0,
+        "flagged_share": 0.0,
+        "alarms": 0,
+        "alarms_per_30_days": 0.0
+      },
+      "test": {
+        "flagged_minutes": 15,
+        "flagged_share": 2.4922739507526666e-05,
+        "alarms": 4,
+        "alarms_per_30_days": 0.2871099591267072,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 109.21666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 563.8833333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 3317.5666666666666,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 0,
+      "hits_of_incidents_with_data": 0,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 4,
+      "chance": {
+        "draws": 10000,
+        "p": 1.0,
+        "mean_hits_when_shifted": 0.034,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 6.0,
+      "lead_hours": 72,
+      "threshold": 8.43853819644505,
+      "train_in_sample": {
+        "flagged_minutes": 0,
+        "flagged_share": 0.0,
+        "alarms": 0,
+        "alarms_per_30_days": 0.0
+      },
+      "test": {
+        "flagged_minutes": 15,
+        "flagged_share": 2.4922739507526666e-05,
+        "alarms": 4,
+        "alarms_per_30_days": 0.2871099591267072,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 109.21666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 563.8833333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 3317.5666666666666,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 0,
+      "hits_of_incidents_with_data": 0,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 4,
+      "chance": {
+        "draws": 10000,
+        "p": 1.0,
+        "mean_hits_when_shifted": 0.1105,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    },
+    {
+      "detector": "B",
+      "a": 6.0,
+      "lead_hours": 168,
+      "threshold": 8.43853819644505,
+      "train_in_sample": {
+        "flagged_minutes": 0,
+        "flagged_share": 0.0,
+        "alarms": 0,
+        "alarms_per_30_days": 0.0
+      },
+      "test": {
+        "flagged_minutes": 15,
+        "flagged_share": 2.4922739507526666e-05,
+        "alarms": 4,
+        "alarms_per_30_days": 0.2871099591267072,
+        "share_of_flagged_minutes_with_a_quarter_of_tags_flat": 0.0
+      },
+      "incidents": [
+        {
+          "observation_id": "106788464",
+          "event_time": "2019-07-10T10:05",
+          "data_on_event_day": true,
+          "detected": true,
+          "alarm_starts_in_lead_window": 1,
+          "hours_from_last_alarm_start_to_event": 109.21666666666667,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "108892970",
+          "event_time": "2019-07-29T08:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 563.8833333333333,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "111694403",
+          "event_time": "2019-08-27T04:45",
+          "data_on_event_day": true,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 420.31666666666666,
+          "late_alarm": false
+        },
+        {
+          "observation_id": "123945955",
+          "event_time": "2020-02-01T06:30",
+          "data_on_event_day": false,
+          "detected": false,
+          "alarm_starts_in_lead_window": 0,
+          "hours_from_last_alarm_start_to_event": 3317.5666666666666,
+          "late_alarm": false
+        }
+      ],
+      "hits_of_4": 1,
+      "hits_of_incidents_with_data": 1,
+      "incidents_with_data": 3,
+      "late_alarms": 0,
+      "unconfirmed_alarms": 3,
+      "chance": {
+        "draws": 10000,
+        "p": 0.25347465253474655,
+        "mean_hits_when_shifted": 0.2616,
+        "share_of_draws_with_all_4_hits": 0.0
+      }
+    }
+  ],
+  "primary": {
+    "detector": "A",
+    "a": 4.5,
+    "lead_hours": 72
+  },
+  "decision": {
+    "detection_shown": true,
+    "drift_check_failed": false,
+    "verdict": "detection shown on this data (four incidents)",
+    "hits": 3,
+    "needs_at_least": 3,
+    "chance_p": 0.0216978302169783,
+    "needs_p_at_most": 0.05,
+    "flagged_share": 0.001929020037882564,
+    "drift_share_limit": 0.1
+  },
+  "primary_alarm_tags": [
+    {
+      "observation_id": "106788464",
+      "alarms_in_window": 1,
+      "listed_last": 1,
+      "alarms": [
+        {
+          "time": "2019-07-08 00:18:00",
+          "top_tags": [
+            {
+              "tag": "OB-BRG",
+              "squared_residual": 3611.8477192048113
+            },
+            {
+              "tag": "IB-BRG",
+              "squared_residual": 2141.263817356299
+            },
+            {
+              "tag": "TURB-LP-BRG",
+              "squared_residual": 568.4791849532259
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observation_id": "108892970",
+      "alarms_in_window": 1,
+      "listed_last": 1,
+      "alarms": [
+        {
+          "time": "2019-07-29 08:14:00",
+          "top_tags": [
+            {
+              "tag": "IB-BRG",
+              "squared_residual": 651.9309380415265
+            },
+            {
+              "tag": "OB-BRG",
+              "squared_residual": 379.34396490774174
+            },
+            {
+              "tag": "TURB-HP-BRG",
+              "squared_residual": 102.11289382724267
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observation_id": "111694403",
+      "alarms_in_window": 1,
+      "listed_last": 1,
+      "alarms": [
+        {
+          "time": "2019-08-27 02:31:00",
+          "top_tags": [
+            {
+              "tag": "EXH-HOOD-T",
+              "squared_residual": 242.03803430251966
+            },
+            {
+              "tag": "SPD",
+              "squared_residual": 82.0148506312443
+            },
+            {
+              "tag": "DEA-LVL",
+              "squared_residual": 59.697075035141104
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observation_id": "123945955",
+      "alarms_in_window": 0,
+      "listed_last": 0,
+      "alarms": []
+    }
+  ]
+}
