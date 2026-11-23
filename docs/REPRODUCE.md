@@ -21,7 +21,7 @@ It needs no outside data and no network, and takes under a minute. It checks:
 | protocols | Every settings file a report names still has the SHA-256 the report recorded (18 hashes in 16 reports), so the settings are the ones the run used | That the run was done as declared; the reports say that |
 | run ids | Every run id the register cites belongs to a report | |
 | code | For each report, whether the code that made it is unchanged (14 of 16 are; informational, not a failure) | |
-| tests | The whole suite passes (423 tests) | That the studies give the same numbers; they need the outside data |
+| tests | The whole suite passes (439 tests) | That the studies give the same numbers; they need the outside data |
 
 Raw files, settings files, reports and the hashed scripts are stored byte for byte (`.gitattributes`, `-text`): their hashes are over raw bytes, and a clone must have those bytes. A clone taken with `GIT_LFS_SKIP_SMUDGE=1` has pointer files in place of the four raw files and the checksum line fails; run `git lfs pull` (or `git lfs checkout`) to fix it.
 
@@ -74,7 +74,7 @@ This shows the code gives the same answer from the same files on the same machin
 
 | Paper | Where it comes from | Why it is not reproduced here |
 |---|---|---|
-| "596 automated tests passed" (claim T-01) | The merged project's commit `730efb3`: "fast suite on 90b37c7 run by the developer: 596 passed, 67 skipped, 26 deselected, 0 failed (7:40)" | That project needs Python 3.12 and this machine has 3.11.9. The paper leaves out the 67 skipped and 26 deselected tests. This repository has its own suite, 423 tests, all passing, after HAI and its tests were removed. |
+| "596 automated tests passed" (claim T-01) | The merged project's commit `730efb3`: "fast suite on 90b37c7 run by the developer: 596 passed, 67 skipped, 26 deselected, 0 failed (7:40)" | That project needs Python 3.12 and this machine has 3.11.9. The paper leaves out the 67 skipped and 26 deselected tests. This repository has its own suite, 439 tests, all passing, after HAI and its tests were removed. |
 | "0 mismatches over 38,393 stored records" (claim P-01) | The merged project's `PROJECT_STATUS.md`: re-running the engine over the stored records. | Same reason. The count itself is consistent: 36,733 Unit 2 rows plus 1,660 Unit 1 holdout rows is 38,393. |
 
 Both stay `recorded_not_rerun` in the claims register until someone with Python 3.12 runs the merged project's suite and its replay-parity test (`tests/test_replay_parity.py`).

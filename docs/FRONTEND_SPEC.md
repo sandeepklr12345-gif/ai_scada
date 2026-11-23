@@ -35,18 +35,18 @@ These come from the data contract and from the plan (table row 5: no control pat
 |---|---|---|---|
 | Replay banner | `GET /contract/banner` | CONTEXT | `mode`, `text`, `live_plant_connection`, `control_path`, `writes_to_plant` |
 | Origin vocabulary and field map | `GET /contract/origins`, `/contract/routes` | CONTEXT | 18 routes, per-field origin, lane, writes |
-| 600 MW latest values | `GET /runtime/latest`, `/runtime/raw` | MEASURED (replayed) | **No `contract` block in the body yet** (B1) |
-| Forecasts | `GET /predictions/latest` | DERIVED | No run id, interval or baseline in the body (B1) |
-| Decisions | `GET /decision/history` | DERIVED | Each event has `model_domain` |
+| 600 MW latest values | `GET /runtime/latest`, `/runtime/raw` | MEASURED (replayed) | `contract` block in the body since B1 (source, unit, replay time basis, quality flags) |
+| Forecasts | `GET /predictions/latest` | DERIVED | `contract` block since B1: run id, lineage, skill against holding the last value, quality flags. Still no interval |
+| Decisions | `GET /decision/history` | DERIVED | Each event has `model_domain`; `contract` block since B1 |
 | Elia outage risk | `GET /outage-risk/summary`, `/units`, `/robustness` | DERIVED | Has `contract`, `run_id`, snapshot time, licence, attribution, intervals, notes |
 | Unit 2 sensor card | `GET /virtual-sensors/unit2-tey` | DERIVED | `readiness` is `NOT_READY` (no candidate passes); `estimate_available` is always `false`, so there is no number to show |
 | Lineage | `GET /lineage/runs`, `/lineage/runs/{run_id}`, `/lineage/claims` | CONTEXT | 16 runs, 64 claims today |
 
 There is no route for the Unit 1 sensor card; the run is listed under `/lineage/runs` (area `virtual_sensors`) and that is enough for the screen (B3).
 
-## 4. Backend work that comes first (backend only; not done)
+## 4. Backend work that comes first (backend only)
 
-- **B1. Put the `contract` block in the six 600 MW routes** (`/runtime/latest`, `/runtime/raw`, `/predictions/latest`, `/decision/history`, `POST /forecast`, `POST /decision`). One added key per body; no existing key changes, so the current dashboard keeps working. It needs a `unit_id`, a replay time basis, and for forecasts a run id and lineage (the forecast model's card is `docs/MODEL_CARD_unit1_forecast.md`). The contract guide deferred this "until the front end is ready". The database routes cannot be exercised without the database, so the tests would use the existing fakes.
+- **B1. Built 2026-11-24** (`scripts/api/plant_contract.py`, described in `docs/API_CONTRACT.md`): the `contract` block in the six 600 MW routes (`/runtime/latest`, `/runtime/raw`, `/predictions/latest`, `/decision/history`, `POST /forecast`, `POST /decision`). One added key per body; no existing key changes, so the current dashboard keeps working. Measured replies carry source, unit, the replay time basis and quality flags; derived replies carry the run id (the evaluation of the frozen forecast models), the lineage and flags, including that the models' mean skill against holding the last value is not positive at any horizon. The block holds no interval, because these models have none.
 - **B2. A read-only series route** (for example `/runtime/series?tag=&last=`). The plan's first view is a trend of measured, derived and signed residual (6.6), and the seven chart cards are empty for the same reason, so this is needed for that view; without it only the latest values can be shown. It must stay in the `plant_signals` lane, return the forecast and the measured value for the same target time so the residual can be drawn, and be added to the registry.
 - **B3. A Unit 1 sensor-card route** like the Unit 2 one. Optional: no sensor is claimed (U1-02), so the lineage page may be enough.
 - **B4. Structured decision fields** (`action`, `reason`, `level`) beside the text, so the screen stops parsing it, and drop `predicted_attack_mechanism` from new events.
@@ -68,7 +68,7 @@ There is no route for the Unit 1 sensor card; the run is listed under `/lineage/
 
 **C5. 3D as a locator.** The 3D model only selects equipment and opens the 2D inspector. Add a legend line "Animation is illustrative, not measured" and keep values out of the 3D scene. The plan keeps the 3D view only if the pilot (section 7) shows it helps; the rule for that is in section 7.
 
-**C6. Forecast cards.** Show the `DERIVED` chip, the horizon, and beside the forecast "last measured value held flat" (the screen already has the latest measured power), with one sentence: "Not shown to beat holding the last value (see model card)". Show the interval when B1 supplies it.
+**C6. Forecast cards.** Show the `DERIVED` chip, the horizon, and beside the forecast "last measured value held flat" (the screen already has the latest measured power), with one sentence: "Not shown to beat holding the last value (see model card)". The block gives the skill figures and the flags (`SKILL_VS_PERSISTENCE_NOT_POSITIVE_<horizon>`) to show; it holds no interval, because these models have none.
 
 **C7. Outage-risk screen** (separate tab, never on the plant view). A fixed strip: "Elia (Belgium) fleet, historical snapshot of 2026-10-06. Not the 600 MW unit. Research only." Contents: the unit ranking from `/outage-risk/units`; the rolling-window result from `/outage-risk/robustness` (`primary_rolling_windows`) led by its interval and by the route's own verdict (`evidence_of_gain: false` with its `evidence_rule` text; delta AUC against each unit's own rate +0.012, 95% interval −0.013 to +0.045, claim E08; Brier skill +0.019, −0.027 to +0.073, claim E14); the note that the model ranks units and does not time failures (within-unit AUC 0.27 to 0.30, claim E11); `licence` and `attribution` in the footer. The `paper_reference` block is shown only as "figure in the paper", never as a result of this run.
 
@@ -80,7 +80,7 @@ There is no route for the Unit 1 sensor card; the run is listed under `/lineage/
 
 ## 6. Order of work
 
-1. B1 (backend), then C1, C2, C3: cheap, and they remove the misleading text and the dead panels.
+1. B1 (backend, done), then C1, C2, C3: cheap, and they remove the misleading text and the dead panels.
 2. C4 and C6: the inspector and the forecast cards.
 3. C7 to C9: the new screens.
 4. The pilot task test (section 7) once C1 to C6 are in.
@@ -111,4 +111,5 @@ Checks per step: `npm run build` and `npm run lint` pass; a text search for the 
 - The dashboard was not run or built; nothing here was tested on screen.
 - No database route was called (no password was used).
 - The pilot was not run and its settings file is not written.
-- Which of B1 to B4 to build, and whether the rule that `frontend/` is off limits is lifted, are the owner's decisions.
+- B1 was built afterwards (section 4); B2 to B4 were not.
+- Which of B2 to B4 to build, and whether the rule that `frontend/` is off limits is lifted, are the owner's decisions.

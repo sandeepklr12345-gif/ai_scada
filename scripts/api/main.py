@@ -40,6 +40,7 @@ from scripts.database.postgres_storage import PostgreSQLStorage
 from scripts.api.decision_events import recent_decision_events
 
 from scripts.api.lane_keys import write_key
+from scripts.api import plant_contract
 
 
 
@@ -544,7 +545,7 @@ def forecast(request: ForecastRequest):
         "status": "success",
 
         "forecast": predictions,
-
+        "contract": plant_contract.forecast_stamp(),
     }
 
 
@@ -683,6 +684,10 @@ def decision(request: DecisionRequest):
             "but no compatible anomaly detector is available."
 
         )
+
+    # Built before anything is stored: with no recorded run behind the forecasts the reply is refused (500) and no
+    # decision record is written.
+    contract_block = plant_contract.decision_stamp(anomaly_state=anomaly_state)
 
 
 
@@ -923,6 +928,8 @@ def decision(request: DecisionRequest):
 
         },
 
+        "contract": contract_block,
+
     }
 
 
@@ -975,6 +982,11 @@ def runtime_latest():
 
         "measurement": measurement,
 
+        "contract": plant_contract.measured_stamp(
+            available=measurement is not None,
+            quality_status=(measurement or {}).get("quality_status"),
+        ),
+
     }
 
 
@@ -996,6 +1008,7 @@ def runtime_raw():
     return {
         "status": "success",
         **snapshot,
+        "contract": plant_contract.measured_stamp(available=snapshot["available"]),
     }
 
 
@@ -1034,6 +1047,8 @@ def predictions_latest():
 
         "predictions": predictions,
 
+        "contract": plant_contract.forecast_stamp(has_values=bool(predictions)),
+
     }
 
 
@@ -1069,6 +1084,8 @@ def decision_history(model_domain: Optional[str] = None):
         "status": "success",
 
         "events": events,
+
+        "contract": plant_contract.decision_stamp(has_values=bool(events)),
 
     }
 

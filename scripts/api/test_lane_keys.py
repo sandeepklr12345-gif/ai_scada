@@ -208,6 +208,7 @@ def test_history_route_reads_through_the_lane_keys_and_rejects_an_unknown_domain
     storage = FakeStorage({(1, 3): [_event(1, 1, 1, 3)], (2, 11): [_event(2, 2, 2, 11)]})
     fn = _function_from_main("decision_history", {"Optional": Optional, "HTTPException": HTTPException,
                                                   "recent_decision_events": decision_events.recent_decision_events,
+                                                  "plant_contract": SimpleNamespace(decision_stamp=lambda **_: {"faked": True}),
                                                   "postgres_storage": storage})
     body = fn()
     assert body["status"] == "success" and [e["model_domain"] for e in body["events"]] == ["SECOND", "600MW"]

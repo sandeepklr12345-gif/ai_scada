@@ -401,7 +401,7 @@ def test_a_registered_post_route_passes_the_guard_and_a_new_one_does_not():
     C.install_contract(app)
     local = TestClient(app)
     ok = local.post("/forecast")
-    assert ok.status_code == 200 and ok.headers["x-lane"] == "plant_signals" and ok.headers["x-value-origin"] == "DERIVED,STATUS"
+    assert ok.status_code == 200 and ok.headers["x-lane"] == "plant_signals" and ok.headers["x-value-origin"] == "CONTEXT,DERIVED,STATUS"
     assert local.post("/brand-new-write").status_code == 405
 
 

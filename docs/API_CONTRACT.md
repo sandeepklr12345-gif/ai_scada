@@ -1,6 +1,6 @@
 # API data contract (read-only), 2026-11-19
 
-Backend only. Nothing under `frontend/` changed, and no existing response body lost or changed a field. The contract is in `scripts/api/contract.py`; lineage and the sensor card are in `scripts/api/lineage.py`; both are installed by two lines at the end of `scripts/api/main.py`. Committed on branch `backend/elia-outage-risk` on 2026-11-22; not pushed.
+Backend only. Nothing under `frontend/` changed, and no existing response body lost or changed a field. Since 2026-11-24 the six 600 MW routes also carry the `contract` block (section "The 600 MW routes" below). The contract is in `scripts/api/contract.py`; lineage and the sensor card are in `scripts/api/lineage.py`; both are installed by two lines at the end of `scripts/api/main.py`. Committed on branch `backend/elia-outage-risk` on 2026-11-22; not pushed.
 
 ## What it guarantees
 
@@ -44,6 +44,26 @@ readiness (estimates only)
 
 Reports are read from `reports/` and the register from `docs/claims_register.csv` (override with `AI_SCADA_REPORTS_DIR` and `AI_SCADA_CLAIMS_REGISTER`). Parsed files are cached by path, size and modification time, so an edited file is re-read.
 
+## The 600 MW routes
+
+Built 2026-11-24 in `scripts/api/plant_contract.py`; each of `GET /runtime/latest`, `GET /runtime/raw`, `GET /predictions/latest`, `GET /decision/history`, `POST /forecast` and `POST /decision` returns its old body plus `contract`. No existing key changes, so the current dashboard keeps working (it reads only the keys it knew). `contract` is registered as `CONTEXT` for each route, so `X-Value-Origin` now lists `CONTEXT` for `/forecast` and `/decision` too.
+
+| Routes | `value_origin` | What the block says |
+|---|---|---|
+| `/runtime/latest`, `/runtime/raw` | `MEASURED` | `source_id` (the one-week 600 MW file, historical replay), `unit_id` (Unit 1, 600 MW coal-fired), `time_basis` (the replay clock: the time the replay was started plus the stored week's offsets, not a plant clock; the source file's own label has no year or time zone), `quality`: `REPLAYED_NOT_LIVE`, `REPLAY_CLOCK_NOT_PLANT_CLOCK`, plus `NO_DATA` when nothing is stored or the snapshot is unavailable, and `SOURCE_QUALITY_<flag>` when a stored value's own quality is not `GOOD` |
+| `/predictions/latest`, `POST /forecast` | `DERIVED` | `run_id` of the evaluation of the frozen forecast models (`reports/forecasting/unit1_forecast_eval.json`) and a `lineage` block: the evaluation's date and data hash, the model card, the SHA-256 of the three `_final.joblib` files, the feature manifest and the model metadata, and the mean skill over the evaluation folds against holding the last value, per horizon. `quality`: `TRAINED_AND_EVALUATED_ON_ONE_WEEK`, and `SKILL_VS_PERSISTENCE_NOT_POSITIVE_<horizon>` for each horizon where that skill is zero or below (today all three: -1.2%, -7.3%, -23.6%), `SKILL_VS_PERSISTENCE_UNKNOWN_<horizon>` if the report lacks it, `NO_STORED_PREDICTIONS` when the list is empty |
+| `/decision/history`, `POST /decision` | `DERIVED` | The same run and lineage (it is the evaluation of the forecasts that feed the rules), plus `rule_engine_file`, `rule_engine_sha256` and `rules_evaluation_run: null` (the rules themselves have no recorded evaluation run), and `inputs` (the forecasts and a caller-supplied anomaly state; no detector is bundled). `quality` adds `ANOMALY_STATE_UNAVAILABLE` or `ANOMALY_STATE_INSUFFICIENT_HISTORY` when the reply's state says no detector signal exists (always, for the 600 MW stream), and `NO_STORED_EVENTS` for an empty history |
+
+**The run is the evaluation, not the producer.** A forecast is computed by the frozen models when asked; the recorded run behind it is the evaluation that measured how good those models are, and `lineage.run_role` says so. The decision rules have no run of their own.
+
+**Fail closed.** A DERIVED reply needs that report. If it is missing, unreadable or has no run id, the route answers 500 with a message that names no path, the same rule as the outage routes. `POST /decision` builds its block *before* it stores anything, so a refused decision leaves no record. The dashboard would show an API error rather than an unlabelled forecast.
+
+**Hashes** are of the bytes on disk, cached by file identity (path, modified time, size), so an edited file is re-hashed. `rule_engine_sha256` covers a text file: with `core.autocrlf=true` on Windows it differs from the same file checked out with LF line endings. The model files are binary and do not.
+
+**Cost.** About 7 microseconds per measured reply and 0.7 to 1.2 ms per derived reply on this machine (file stats; the dashboard polls about six routes a second), and 0.5 to 2 KB of JSON each.
+
+What the tests cover (`scripts/api/test_plant_contract.py`): the three stamp functions, the flags, the 500 on a missing, malformed or run-less report with no path in the message, that edits to the report and model files are followed, and the six real route functions of `main.py`, cut out and run against fakes, each returning exactly its old keys plus `contract`; and that a refused `POST /decision` stores nothing. The whole app was also run once with a fake storage object and the real frozen models: all six routes answered 200 with valid blocks, the skill figures matched the model card, a removed route (`POST /anomaly`) answered 405. The database itself was not used.
+
 ## Lane keys and LANE-01
 
 `/decision` serves one model domain, the 600 MW plant (`600MW`). Until 2026-11-19 it stored every non-normal decision under the 600 MW key `(source 1, equipment 3)`, which let events of a second lane sit in the plant lane and mix in `/decision/history`. The fix is in place and closed. It was built for two domains, the plant and HAI security; the HAI domain, its equipment row and its routes were removed on 2026-11-22 (the `security` lane stays in the registry, reserved, and no route uses it). The per-key mechanism stays so a second domain can be added without that mistake.
@@ -63,7 +83,7 @@ What the tests cover: the config rules; `persist` and `decision_history` are cut
 ## What this does not do
 
 - `scripts.api.main` used to need the GPU libraries, because the HAI engines imported cuML. Since the HAI removal it imports on the machine used here. On 2026-11-22 it was imported and called with a test client: `/health`, `/models`, `/contract/routes` and `/contract/banner` answered 200 with the contract headers, `/contract/routes` showed no known gaps and one configured lane key, `POST /anomaly` answered 405 (no such route), and `POST /decision` with a non-600 MW feature set answered 422. `POST /forecast`, `POST /decision` with a full 600 MW row and the database routes were **not** called in that check; the API tests cover them against fakes.
-- The existing 600 MW routes keep their bodies unchanged. They get the origin of each field from the registry and the headers, but not the full `contract` block in the body, because that would add a key to what the dashboard receives. `/runtime/latest` already carries `source_id` and `quality_status`; neither it nor `/runtime/raw` carries a `unit_id` or a replay time basis in the body. Adding the block is one change per route; do it when the front end is ready for it.
+- The six 600 MW routes keep every existing key and gain one, `contract` (section below). Their field origins come from the registry and the headers as before.
 - Nested fields of the two POST replies are mapped by prefix (`decision.decision_event_id` is `CONTEXT`, the rest of `decision` is `DERIVED`) and checked only at the top level.
 - It is a contract for the API, not a security control. The guard is a middleware in the same process; a firewall or a read-only database role is still the real barrier.
 
