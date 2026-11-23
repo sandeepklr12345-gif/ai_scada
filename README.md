@@ -168,6 +168,8 @@ The HAI 22.04 and 23.05 datasets and everything built on them were removed from 
 
 The `frontend/` directory contains the React dashboard and interactive plant view. It polls API health, model information, latest runtime records, predictions, decision history, and raw 600 MW telemetry approximately once per second. The displayed values depend on data available through the API and may come from historical replay; this is not proof of live physical SCADA ingestion. MQTT and database status indicators and several live time-series panels remain unavailable or incomplete.
 
+The dashboard still has wording and panels from before the data contract and the HAI removal (a green "LIVE" chip, an attack-classifier row for a model that no longer exists, forecasts with no origin label). `docs/FRONTEND_SPEC.md` lists each one with its file and line, the backend work that comes first, the changes needed, and a small pilot task test. Nothing under `frontend/` has been changed to match it yet.
+
 ## Validation and testing
 
 The repository's validation work covers:
