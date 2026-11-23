@@ -17,11 +17,11 @@ It needs no outside data and no network, and takes under a minute. It checks:
 | Check | What it proves | What it does not prove |
 |---|---|---|
 | checksums | The tracked raw files (Git LFS) are the bytes listed in `SHA256SUMS` | That the data are correct, only that they are the data that was used |
-| claims | `docs/claims_register.csv` is well formed: 60 claims, known statuses, each run id present | That a claim is true |
-| protocols | Every settings file a report names still has the SHA-256 the report recorded (17 hashes in 15 reports), so the settings are the ones the run used | That the run was done as declared; the reports say that |
+| claims | `docs/claims_register.csv` is well formed: 64 claims, known statuses, each run id present | That a claim is true |
+| protocols | Every settings file a report names still has the SHA-256 the report recorded (18 hashes in 16 reports), so the settings are the ones the run used | That the run was done as declared; the reports say that |
 | run ids | Every run id the register cites belongs to a report | |
-| code | For each report, whether the code that made it is unchanged (13 of 15 are; informational, not a failure) | |
-| tests | The whole suite passes (411 tests) | That the studies give the same numbers; they need the outside data |
+| code | For each report, whether the code that made it is unchanged (14 of 16 are; informational, not a failure) | |
+| tests | The whole suite passes (423 tests) | That the studies give the same numbers; they need the outside data |
 
 Raw files, settings files, reports and the hashed scripts are stored byte for byte (`.gitattributes`, `-text`): their hashes are over raw bytes, and a clone must have those bytes. A clone taken with `GIT_LFS_SKIP_SMUDGE=1` has pointer files in place of the four raw files and the checksum line fails; run `git lfs pull` (or `git lfs checkout`) to fix it.
 
@@ -39,6 +39,7 @@ Each study reads settings written before the run (`config/*.json`), checks the i
 | Unit 1 forecast vs persistence | `scripts.forecasting_eval.unit1_eval --out OUT` | the tracked 600 MW workbook (1,000 bootstrap draws by default) | `reports/forecasting/unit1_forecast_eval.*` | `20261119T111310Z-770edf73` | R-01, R-02 |
 | Unit 2 audit | `scripts.data_audit.gas_turbine_audit --merged-repo <MERGED> --out OUT` | UCI gas-turbine CSVs | `reports/data_audit/gas_turbine_audit.*` | `20261119T105826Z-f8fd7cf2` | |
 | Unit 2 TEY sensor card | `scripts.virtual_sensors.tey_eval --merged-repo <MERGED> --out OUT` | UCI gas-turbine CSVs, `config/tey_protocol.json` | `reports/virtual_sensors/unit2_tey_card.*` | `20261119T123123Z-69e924b3` | U2-01 to U2-05 |
+| Unit 1 sensor study (steam to power, oxygen, air preheater) | `scripts.virtual_sensors.unit1_sensor_eval --out OUT` | the tracked 600 MW workbook, `config/unit1_sensor_protocol.json` | `reports/virtual_sensors/unit1_sensor_card.*` | `20261123T202000Z-82eae56d` | U1-02 to U1-04 |
 | Outage register audit | `scripts.data_audit.outage_register_audit --register-dir <REGISTER> [--merged-repo <MERGED>] [--skip-census] --out OUT` | the register; the census needs poppler's `pdftotext` on PATH | `reports/data_audit/outage_register_audit.*` | `20261119T105748Z-6cb3329a` | |
 | Elia risk evaluation | `scripts.outage_risk.evaluate --ods202 <ods202.csv> --ods039 <ods039.csv> --out OUT` | Elia ODS202 and ODS039, snapshot of 2026-10-06 (`config/elia_snapshot.json`) | `reports/outage_risk/elia_risk_evaluation.*` | `20261119T100525Z-79156adb` | E01 to E07, D01 |
 | Elia robustness | `scripts.outage_risk.robustness --ods202 <ods202.csv> --ods039 <ods039.csv> --out OUT` | the same, `config/elia_protocol.json` | `reports/outage_risk/elia_robustness.*` | `20261119T120944Z-45d51270` | E08 to E13 |
@@ -53,11 +54,13 @@ Each study reads settings written before the run (`config/*.json`), checks the i
 
 The Elexon revision histories (claim S18) come from `scripts.data_fetch.elexon_revisions fetch --register-dir <REGISTER>`, which calls the Elexon API (13,951 requests the first time, resumable) and is not part of a re-check; `verify` reads the files already fetched and makes no request.
 
-Running a study again from the same inputs with the same code should give the same numbers: the random seeds are fixed, either in the settings files or as constants in the code. Section 3 records that this was checked for all 15 reports.
+Running a study again from the same inputs with the same code should give the same numbers: the random seeds are fixed, either in the settings files or as constants in the code. Section 3 records that this was checked for all 16 reports.
 
 ## 3. Determinism checks done
 
-On 2026-11-24 every one of the 15 committed reports was re-run from its raw inputs into a scratch folder, with the code as committed, and compared with the committed JSON field by field. Only the run id, the time, the code header and the environment were left out of the comparison. All 15 give the same numbers (the Elia, CEA and Elexon runs take about a minute each or less; the whole set took a few minutes).
+On 2026-11-24 every one of the first 15 committed reports was re-run from its raw inputs into a scratch folder, with the code as committed, and compared with the committed JSON field by field. Only the run id, the time, the code header and the environment were left out of the comparison. All 15 give the same numbers (the Elia, CEA and Elexon runs take about a minute each or less; the whole set took a few minutes).
+
+The Unit 1 sensor study (the 16th report) was made later, on 2026-11-24, and re-run once from the tracked workbook into a scratch folder: every compared field is identical. Its first three runs, made while the settings file was being corrected, also gave identical results (see the amendments entry in `config/unit1_sensor_protocol.json`).
 
 Three things are not plain matches:
 
@@ -71,7 +74,9 @@ This shows the code gives the same answer from the same files on the same machin
 
 | Paper | Where it comes from | Why it is not reproduced here |
 |---|---|---|
-| "596 automated tests passed" (claim T-01) | The merged project's commit `730efb3`: "fast suite on 90b37c7 run by the developer: 596 passed, 67 skipped, 26 deselected, 0 failed (7:40)" | That project needs Python 3.12 and this machine has 3.11.9. The paper leaves out the 67 skipped and 26 deselected tests. This repository has its own suite, 411 tests, all passing, after HAI and its tests were removed. |
+| "596 automated tests passed" (claim T-01) | The merged project's commit `730efb3`: "fast suite on 90b37c7 run by the developer: 596 passed, 67 skipped, 26 deselected, 0 failed (7:40)" | That project needs Python 3.12 and this machine has 3.11.9. The paper leaves out the 67 skipped and 26 deselected tests. This repository has its own suite, 423 tests, all passing, after HAI and its tests were removed. |
 | "0 mismatches over 38,393 stored records" (claim P-01) | The merged project's `PROJECT_STATUS.md`: re-running the engine over the stored records. | Same reason. The count itself is consistent: 36,733 Unit 2 rows plus 1,660 Unit 1 holdout rows is 38,393. |
 
 Both stay `recorded_not_rerun` in the claims register until someone with Python 3.12 runs the merged project's suite and its replay-parity test (`tests/test_replay_parity.py`).
+
+**A trial under Python 3.11.** On 2026-11-24 the merged project's tests were tried under Python 3.11.9 on a `git archive` export of its head, commit `1e9be5f` (no git history, and the generated data files absent): 464 passed, 195 skipped, 3 failed, 1 error, 26 deselected. The 3 failures and the error need git history, and 128 of the skips need data files that are generated, so this is not a faithful re-run and is not evidence for the 596 figure. The merged project's own status file records 594 passed and 67 or 68 skipped on commit `7615c42` and 596 passed on `90b37c7`, both run by the developer.

@@ -10,7 +10,9 @@ from __future__ import annotations
 import ast
 import json
 import logging
+import os
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
@@ -42,8 +44,14 @@ def config(tmp_path, monkeypatch):
     path = tmp_path / "lane_keys.json"
     monkeypatch.setenv(lane_keys.CONFIG_ENV, str(path))
 
+    stamp = [time.time_ns()]
+
     def write(doc):
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        # The loader caches on (modified time, size). File times tick coarsely, so two writes of the same size can
+        # share a time and the second would be served from the cache; give every write its own time.
+        stamp[0] += 10_000_000
+        os.utime(path, ns=(stamp[0], stamp[0]))
         return path
     write(_doc())
     write.path = path

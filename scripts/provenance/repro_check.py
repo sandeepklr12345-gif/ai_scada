@@ -54,6 +54,7 @@ SCRIPT_OF = {
     "fault_detection/netl_edx_detection.json": "scripts/fault_detection/netl_edx_detection.py",
     "forecasting/unit1_forecast_eval.json": "scripts/forecasting_eval/unit1_eval.py",
     "virtual_sensors/unit2_tey_card.json": "scripts/virtual_sensors/tey_eval.py",
+    "virtual_sensors/unit1_sensor_card.json": "scripts/virtual_sensors/unit1_sensor_eval.py",
 }
 
 
