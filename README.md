@@ -181,6 +181,14 @@ The repository's validation work covers:
 
 The 600 MW MQTT checks use a local broker and the historical publisher. Start the broker if needed, start the selected subscriber or validation script, and run the replay publisher separately. The subscriber tests wait for MQTT messages; they do not launch the publisher. Database-backed validation additionally requires the PostgreSQL environment variables above.
 
+Results of the studies in `reports/` can be checked without the outside data:
+
+```powershell
+python -X utf8 -m scripts.provenance.repro_check --tests
+```
+
+It checks the raw-file hashes, the claims register, the settings-file hashes recorded in each report and the whole test suite. `docs/REPRODUCE.md` has the command for re-running each study and what each check does and does not prove.
+
 ## Repository structure
 
 ```text
@@ -221,6 +229,8 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
+
+`requirements-lock.txt` pins the exact versions the checks in `docs/REPRODUCE.md` ran with (Python 3.11.9, Windows); use it instead of `requirements.txt` to match them.
 
 The requirements cover the implemented Python API, frozen model inference, data preparation and validation, PostgreSQL access, and MQTT replay integration. The MQTT subscriber uses the Paho MQTT 2.x callback API. CUDA, PyTorch, CuPy, and cuDF are not required by the documented runtime path; GPU experiments are separate from the supported runtime dependencies.
 
