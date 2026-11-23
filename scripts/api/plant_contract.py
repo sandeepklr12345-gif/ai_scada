@@ -1,7 +1,7 @@
 """The standard ``contract`` block for the six 600 MW routes.
 
 Routes: ``GET /runtime/latest``, ``GET /runtime/raw``, ``GET /predictions/latest``, ``GET /decision/history``,
-``POST /forecast`` and ``POST /decision``. Additive: each reply gains one key, ``contract``, and no existing key
+``POST /forecast`` and ``POST /decision``, and ``GET /runtime/series`` (B2). Additive: each reply gains one key, ``contract``, and no existing key
 changes (see ``docs/API_CONTRACT.md``).
 
 * Measured values (``/runtime/*``) are stamped MEASURED: source, unit, time basis and quality flags. The time
@@ -20,7 +20,7 @@ import hashlib
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from fastapi import HTTPException
 
@@ -44,6 +44,11 @@ UNIT_ID = "Unit 1, 600 MW coal-fired unit"
 TIME_BASIS = ("replay clock: the time the replay was started plus the offsets of the stored week (two-minute steps), "
               "not a plant clock; the source file's own time label has no year or time zone")
 NO_DETECTOR_STATES = ("UNAVAILABLE", "INSUFFICIENT_HISTORY")
+SERIES_PAIRING = (
+    "Each point holds the measured value at its time and, per horizon, the forecast issued that many minutes earlier in "
+    "the same replay (exact timestamp match); residual is measured minus forecast; a forecast with no stored "
+    "counterpart is null. Only the newest replay is returned. The hold-last-value baseline is the measured value one "
+    "horizon earlier, so it is the measured column shifted and is not returned again.")
 
 
 @lru_cache(maxsize=16)
@@ -163,3 +168,17 @@ def decision_stamp(*, anomaly_state: Optional[str] = None, has_values: bool = Tr
     )
     return stamp(Origin.DERIVED, Lane.PLANT, run_id=report["run_id"], source_id=SOURCE_ID, unit_id=UNIT_ID,
                  time_basis=TIME_BASIS, quality=quality, lineage=lineage_block)
+
+
+def series_stamp(*, has_measurements: bool = True, has_forecasts: bool = True, source_quality: Optional[str] = None,
+                 flags: Sequence[str] = ()) -> Dict[str, Any]:
+    """Contract block for ``GET /runtime/series``, which mixes measured values with forecasts and residuals.
+
+    The block is the DERIVED one of the forecasts (so it is refused with 500 when the evaluation run cannot be found).
+    The measured column is described by the MEASURED block under ``lineage.measured_values``; ``flags`` are extra
+    quality flags from the series itself."""
+    block = forecast_stamp(has_values=has_forecasts)
+    block["quality"].extend(f for f in (() if has_measurements else ("NO_DATA",)) + tuple(flags) if f not in block["quality"])
+    block["lineage"]["measured_values"] = measured_stamp(available=has_measurements, quality_status=source_quality)
+    block["lineage"]["pairing"] = SERIES_PAIRING
+    return block

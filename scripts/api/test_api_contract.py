@@ -217,7 +217,7 @@ def test_measured_values_are_never_marked_as_derived_and_estimates_never_as_meas
     tey = C.route_lookup()[("GET", "/virtual-sensors/unit2-tey")]
     assert C.Origin.MEASURED not in set(tey.fields.values())
     measured = {r.path for r in C.ROUTES if C.Origin.MEASURED in r.fields.values()}
-    assert measured == {"/runtime/latest", "/runtime/raw"}
+    assert measured == {"/runtime/latest", "/runtime/raw", "/runtime/series"}
     for path in ("/forecast", "/predictions/latest", "/decision/history"):
         assert C.Origin.MEASURED not in {o for r in C.ROUTES if r.path == path for o in r.fields.values()}
 
@@ -317,7 +317,8 @@ def test_api_modules_contain_no_write_or_network_path():
     banned_imports = {"psycopg2", "psycopg", "sqlalchemy", "paho", "socket", "subprocess", "requests", "httpx", "urllib", "ftplib", "smtplib"}
     banned_calls = {"write_text", "write_bytes", "unlink", "rename", "mkdir", "touch", "rmtree"}
     banned_os = {"remove", "replace", "rename", "system", "unlink", "makedirs", "mkdir", "popen", "startfile", "move", "copy", "copyfile"}
-    for name in ("contract.py", "lineage.py", "outage_risk.py", "lane_keys.py", "decision_events.py"):
+    for name in ("contract.py", "lineage.py", "outage_risk.py", "lane_keys.py", "decision_events.py", "series.py",
+                 "plant_contract.py"):
         tree = ast.parse((PROJECT_ROOT / "scripts" / "api" / name).read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

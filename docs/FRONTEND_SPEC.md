@@ -24,7 +24,7 @@ These come from the data contract and from the plan (table row 5: no control pat
 | F4 | `Panels.tsx:1050-1283`, `:1335-1393` | Forecast numbers shown as bare MW values with the horizon | They are `DERIVED`, have no interval and no baseline beside them. Unit 1 forecast skill over holding the last value is not shown (claim U1-01: interval at +30 min includes zero; independent check: no variant beats persistence with an interval that excludes zero) | C6 |
 | F5 | `Panels.tsx:742-786` | Decision reason is cut out of the stored text with a regular expression (`reason=…; anomaly_score=`) | The stored text still carries `anomaly_score=` and `predicted_attack_mechanism=` (`scripts/api/main.py:317-323`) from the removed models. I did not check what values a 600 MW decision puts there. Fragile if the text changes | B4 |
 | F6 | `api.ts:224-226` | Polls six endpoints every second | Replay data do not change that fast; harmless but wasteful. Reads no `contract` block and ignores the `X-Data-Mode` header | C1, B1 |
-| F7 | `Panels.tsx:1395-1469` | Seven chart cards read "Waiting for SCADA time series" | No route returns a time series (only the latest row), so they can never fill | B2 |
+| F7 | `Panels.tsx:1395-1469` | Seven chart cards read "Waiting for SCADA time series" | No route returned a time series (only the latest row), so they could never fill. B2 (built) serves one, the generator power; the replay stores no other tag, so the other cards still have nothing to draw | B2 |
 | F8 | `motion.tsx:6-8` | The 3D animation uses fixed numbers (`VISUAL_ONLY_DRIVE`) | The code says they are animation multipliers, not plant readings, but nothing on screen says so | C5 |
 | F9 | none | No panel for Elia outage risk, the Unit 2 sensor card, lineage runs or the claims register | The routes exist (section 3) | C7 to C9 |
 | F10 | `aiScadaApi.ts` | A second API file with the old model types | Nothing imports it (only `Panels.tsx` imports `./api`); dead code | C3 |
@@ -34,8 +34,9 @@ These come from the data contract and from the plan (table row 5: no control pat
 | Need | Route | Origin | Notes |
 |---|---|---|---|
 | Replay banner | `GET /contract/banner` | CONTEXT | `mode`, `text`, `live_plant_connection`, `control_path`, `writes_to_plant` |
-| Origin vocabulary and field map | `GET /contract/origins`, `/contract/routes` | CONTEXT | 18 routes, per-field origin, lane, writes |
+| Origin vocabulary and field map | `GET /contract/origins`, `/contract/routes` | CONTEXT | 19 routes, per-field origin, lane, writes |
 | 600 MW latest values | `GET /runtime/latest`, `/runtime/raw` | MEASURED (replayed) | `contract` block in the body since B1 (source, unit, replay time basis, quality flags) |
+| Trend: measured, forecast made for that moment, signed residual (generator power only) | `GET /runtime/series?tag=power&last=120` | MEASURED and DERIVED | Built as B2: points oldest first, newest replay only, `contract` is the DERIVED block with the measured block inside `lineage.measured_values` |
 | Forecasts | `GET /predictions/latest` | DERIVED | `contract` block since B1: run id, lineage, skill against holding the last value, quality flags. Still no interval |
 | Decisions | `GET /decision/history` | DERIVED | Each event has `model_domain`; `contract` block since B1 |
 | Elia outage risk | `GET /outage-risk/summary`, `/units`, `/robustness` | DERIVED | Has `contract`, `run_id`, snapshot time, licence, attribution, intervals, notes |
@@ -47,7 +48,7 @@ There is no route for the Unit 1 sensor card; the run is listed under `/lineage/
 ## 4. Backend work that comes first (backend only)
 
 - **B1. Built 2026-11-24** (`scripts/api/plant_contract.py`, described in `docs/API_CONTRACT.md`): the `contract` block in the six 600 MW routes (`/runtime/latest`, `/runtime/raw`, `/predictions/latest`, `/decision/history`, `POST /forecast`, `POST /decision`). One added key per body; no existing key changes, so the current dashboard keeps working. Measured replies carry source, unit, the replay time basis and quality flags; derived replies carry the run id (the evaluation of the frozen forecast models), the lineage and flags, including that the models' mean skill against holding the last value is not positive at any horizon. The block holds no interval, because these models have none.
-- **B2. A read-only series route** (for example `/runtime/series?tag=&last=`). The plan's first view is a trend of measured, derived and signed residual (6.6), and the seven chart cards are empty for the same reason, so this is needed for that view; without it only the latest values can be shown. It must stay in the `plant_signals` lane, return the forecast and the measured value for the same target time so the residual can be drawn, and be added to the registry.
+- **B2. Built 2026-11-24** (`scripts/api/series.py`, described in `docs/API_CONTRACT.md`): `GET /runtime/series?tag=power&last=120`, plant lane, GET only, registered. Each point has the measured value, the forecast issued one horizon earlier for that moment (2, 10 and 30 minutes) and the signed residual (measured minus forecast), so the plan's first view (6.6) can be drawn. Only the newest replay is returned, because replay clocks of two runs overlap; `tag` is `power` only, because the replay stores no other tag. The `contract` block is the DERIVED one with the MEASURED block inside `lineage.measured_values`. The two SQL statements were not run against PostgreSQL.
 - **B3. A Unit 1 sensor-card route** like the Unit 2 one. Optional: no sensor is claimed (U1-02), so the lineage page may be enough.
 - **B4. Structured decision fields** (`action`, `reason`, `level`) beside the text, so the screen stops parsing it, and drop `predicted_attack_mechanism` from new events.
 
@@ -63,7 +64,7 @@ There is no route for the Unit 1 sensor card; the run is listed under `/lineage/
 
 1. **Measured:** value, unit, tag name, replay time, quality status (`MEASURED`).
 2. **Derived:** only what exists for that equipment. For the generator it is the three forecasts; for everything else it says "no derived value". Each derived value shows its interval or "no interval", readiness, and the run id (`DERIVED`). Nothing is invented to fill the block.
-3. **Residual:** actual minus forecast at the target time, only when the API gives both values; otherwise "not available".
+3. **Residual:** actual minus forecast at the target time, only when the API gives both values; otherwise "not available". `GET /runtime/series` gives both for the generator power (`residual_2min`, `_10min`, `_30min`, measured minus forecast).
 4. **Lineage:** run id, code commit, settings and data hashes, the register claims that cite the run and their status; links to `/lineage/runs/{run_id}`.
 
 **C5. 3D as a locator.** The 3D model only selects equipment and opens the 2D inspector. Add a legend line "Animation is illustrative, not measured" and keep values out of the 3D scene. The plan keeps the 3D view only if the pilot (section 7) shows it helps; the rule for that is in section 7.
@@ -111,5 +112,6 @@ Checks per step: `npm run build` and `npm run lint` pass; a text search for the 
 - The dashboard was not run or built; nothing here was tested on screen.
 - No database route was called (no password was used).
 - The pilot was not run and its settings file is not written.
-- B1 was built afterwards (section 4); B2 to B4 were not.
-- Which of B2 to B4 to build, and whether the rule that `frontend/` is off limits is lifted, are the owner's decisions.
+- B1 and B2 were built afterwards (section 4); B3 and B4 were not.
+- B2's two SQL statements were tested against a fake connection only; none ran against PostgreSQL.
+- Which of B3 and B4 to build, and whether the rule that `frontend/` is off limits is lifted, are the owner's decisions.

@@ -40,7 +40,7 @@ from scripts.database.postgres_storage import PostgreSQLStorage
 from scripts.api.decision_events import recent_decision_events
 
 from scripts.api.lane_keys import write_key
-from scripts.api import plant_contract
+from scripts.api import plant_contract, series as series_view
 
 
 
@@ -1009,6 +1009,36 @@ def runtime_raw():
         "status": "success",
         **snapshot,
         "contract": plant_contract.measured_stamp(available=snapshot["available"]),
+    }
+
+
+# ------------------------------------------------------------
+
+# 8.2b MEASURED POWER WITH THE FORECASTS MADE FOR THE SAME MOMENTS
+
+# ------------------------------------------------------------
+
+
+@app.get("/runtime/series")
+def runtime_series(tag: str = "power", last: int = series_view.DEFAULT_LAST):
+    """Newest replay only: measured value, the forecast issued one horizon earlier, and measured minus forecast."""
+    try:
+        result = series_view.read(postgres_storage, tag, last)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    return {
+        "status": "success",
+        "tag": result.tag,
+        "unit": result.unit,
+        "horizons_minutes": list(series_view.HORIZONS_MINUTES),
+        "points": result.points,
+        "window": result.window,
+        "contract": plant_contract.series_stamp(
+            has_measurements=bool(result.points),
+            has_forecasts=result.has_forecasts,
+            source_quality=result.source_quality,
+            flags=result.flags,
+        ),
     }
 
 

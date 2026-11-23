@@ -352,6 +352,92 @@ class PostgreSQLStorage:
                 connection.close()
 
     # --------------------------------------------------------
+    # READ SERIES (read-only; one table per statement)
+    # --------------------------------------------------------
+
+    def get_measurement_series(self, source_id, equipment_id, parameter_id, limit):
+        """The newest ``limit`` stored values of one parameter, oldest first.
+
+        Rows are taken by measurement_id, not by timestamp: replay timestamps are the replay's start time plus the
+        stored week's offsets, so two replays can overlap on the clock.
+        """
+        connection = None
+
+        try:
+            connection = self._connect()
+
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT measurement_id, timestamp, value, quality_status
+                    FROM measurements
+                    WHERE source_id = %s AND equipment_id = %s AND parameter_id = %s
+                    ORDER BY measurement_id DESC
+                    LIMIT %s;
+                    """,
+                    (source_id, equipment_id, parameter_id, int(limit)),
+                )
+                rows = cursor.fetchall()
+
+            return [
+                {
+                    "measurement_id": row[0],
+                    "timestamp": row[1],
+                    "value": float(row[2]),
+                    "quality_status": row[3],
+                }
+                for row in reversed(rows)
+            ]
+
+        finally:
+            if connection is not None:
+                connection.close()
+
+    def get_prediction_series(
+        self,
+        source_id,
+        equipment_id,
+        prediction_type,
+        since,
+        until,
+        limit,
+    ):
+        """The newest ``limit`` stored forecasts issued from ``since`` to ``until`` (both included), oldest first."""
+        connection = None
+
+        try:
+            connection = self._connect()
+
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT prediction_id, timestamp, prediction_horizon_minutes, predicted_value
+                    FROM ai_predictions
+                    WHERE prediction_type = %s
+                      AND source_id = %s AND equipment_id = %s
+                      AND timestamp >= %s AND timestamp <= %s
+                    ORDER BY prediction_id DESC
+                    LIMIT %s;
+                    """,
+                    (prediction_type, source_id, equipment_id, since, until, int(limit)),
+                )
+                rows = cursor.fetchall()
+
+            return [
+                {
+                    "prediction_id": row[0],
+                    "timestamp": row[1],
+                    "prediction_horizon_minutes": row[2],
+                    "predicted_value": float(row[3]),
+                }
+                for row in reversed(rows)
+            ]
+
+        finally:
+            if connection is not None:
+                connection.close()
+
+    # --------------------------------------------------------
     # SAVE ALARM / EVENT
     # --------------------------------------------------------
 

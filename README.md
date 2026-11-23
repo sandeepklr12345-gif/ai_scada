@@ -100,6 +100,7 @@ The application is `scripts/api/main.py`. It loads the 600 MW forecast models, d
 | POST | `/decision` | Evaluates a 600 MW feature set and returns a decision level and action. Any other feature schema is refused with 422. |
 | GET | `/runtime/latest` | Reads the latest configured measurement from PostgreSQL. |
 | GET | `/predictions/latest` | Reads the latest three configured forecast predictions from PostgreSQL. |
+| GET | `/runtime/series` | Reads the newest replay's measured generator power from PostgreSQL with the forecast made for each moment and the signed residual (`tag=power`, `last=1..720`). Read-only. |
 
 The `/forecast` handler performs model inference in process and does not access PostgreSQL. PostgreSQL is used by the MQTT subscriber for persistence and by the latest-record API endpoints for reads.
 

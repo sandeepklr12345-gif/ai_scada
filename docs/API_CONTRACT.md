@@ -64,6 +64,40 @@ Built 2026-11-24 in `scripts/api/plant_contract.py`; each of `GET /runtime/lates
 
 What the tests cover (`scripts/api/test_plant_contract.py`): the three stamp functions, the flags, the 500 on a missing, malformed or run-less report with no path in the message, that edits to the report and model files are followed, and the six real route functions of `main.py`, cut out and run against fakes, each returning exactly its old keys plus `contract`; and that a refused `POST /decision` stores nothing. The whole app was also run once with a fake storage object and the real frozen models: all six routes answered 200 with valid blocks, the skill figures matched the model card, a removed route (`POST /anomaly`) answered 405. The database itself was not used.
 
+## The series route (B2)
+
+`GET /runtime/series?tag=power&last=120`, built 2026-11-24 (`scripts/api/series.py`, two read methods on `PostgreSQLStorage`, the route in `main.py`). It feeds the trend view of the plan: the measured value, the forecast that was made for that moment, and the signed residual. Plant-signals lane, GET only, no new write path. The route is registered, so it appears in `/contract/routes` (19 routes now) and the guard refuses any write to it with 405.
+
+**Parameters.** `tag` is `power` only: the replay stores one measured tag (parameter 1, the generator power output in MW); the other 71 raw tags exist only in the latest snapshot (`/runtime/raw`), so they have no history to serve. An unknown tag is 422 and the message lists the known ones. `last` is a whole number from 1 to 720 (default 120, four hours at two-minute steps); anything else is 422.
+
+**Reply.** Keys `status`, `tag`, `unit`, `horizons_minutes` (`[2, 10, 30]`), `points`, `window` and `contract`. A point, oldest first:
+
+| Field | Origin | Meaning |
+|---|---|---|
+| `measurement_id`, `timestamp` | `CONTEXT` | Row id and replay-clock time of the stored measurement |
+| `measured` | `MEASURED` | The stored value (MW) at that time |
+| `quality_status` | `STATUS` | The stored value's own flag |
+| `forecast_2min`, `forecast_10min`, `forecast_30min` | `DERIVED` | The forecast that was **issued that many minutes earlier** in the same replay, so it is the forecast *for* this time; `null` when none is stored (the first steps of a replay, or a lost message) |
+| `residual_2min`, `residual_10min`, `residual_30min` | `DERIVED` | `measured` minus the forecast above (signed); `null` when the forecast is |
+
+`window` (`CONTEXT`) holds `requested_last`, `n_points`, `first_timestamp`, `last_timestamp` and `earlier_rows_left_out`. Fields not listed in the registry default to `DERIVED`, the stricter label.
+
+**One block for a mixed reply.** `contract` is the `DERIVED` block of the forecasts (so the run, lineage and skill flags are as for `/predictions/latest`, and the same fail-closed 500 applies when the evaluation report cannot be found). The measured column is described by a full `MEASURED` block under `contract.lineage.measured_values` (source, unit, replay time basis, quality), and `contract.lineage.pairing` states the pairing rule in words. Series flags in `quality`: `WINDOW_CUT_AT_REPLAY_RESTART` and `FORECAST_UNPAIRED_FOR_SOME_POINTS`, plus `NO_DATA` and `NO_STORED_PREDICTIONS` for an empty or forecast-free reply. The hold-last-value baseline is the measured value one horizon earlier, i.e. the `measured` column shifted, so it is not sent again; the flags `SKILL_VS_PERSISTENCE_NOT_POSITIVE_<H>` say why it matters.
+
+**Only the newest replay.** Replay timestamps are the time the replay was started plus the stored week's offsets, so two replays started within eight days overlap on the clock and cannot be ordered by timestamp. Rows are therefore taken by insertion order (`measurement_id`), and the series stops at the last restart: a step back in time, a repeat, or a jump of more than an hour. Older rows are counted in `earlier_rows_left_out` and flagged. Forecasts are matched by exact timestamp and horizon, so a forecast of an older replay can never be paired with a measurement of the newer one. A lost message (a four-minute step) is not a restart: the point stays and its short-horizon forecast is `null`.
+
+**Reads.** Two statements, one table each, never joined: the newest `last` rows of `measurements` under the 600 MW lane key (`config/lane_keys.json`, read through `lane_keys.key_for`, so the route reads whatever key the domain has and refuses a domain that is not in the plant lane or has no equipment id), then the newest `3 * (rows + 15)` rows of `ai_predictions` issued from 30 minutes before the first point to the last. The SQL-scan test still passes (no statement touches two lane tables or uses UNION).
+
+**Cost.** On this machine, building the reply from an in-memory fake (no database): about 2.6 ms and 37 KB of JSON for the default 120 points, about 10 ms and 221 KB for 720 (0.3 KB a point). The database time is not included.
+
+**Known limits.**
+- A replay restarted so that its first timestamp lands within an hour after the previous replay's last timestamp looks like one more step and is not cut. The subscriber records no run id that would settle it.
+- The time axis is the replay clock, not a plant clock (the block says so).
+- The two SQL statements were tested against a fake connection (parameters, ordering, single table, connection closed on error). **None was run against PostgreSQL**, because that needs the owner's database password, which this work does not use.
+- Only power has a history. Other cards of the screen stay empty until the replay subscriber stores more tags.
+
+What the tests cover (`scripts/api/test_series.py`, 40 tests): the pairing and the residual sign, forecasts issued before the window, the start of a replay, a repeated forecast (the later one wins), the three kinds of restart and the lost message, forecasts of an older overlapping replay never paired, the inputs, an empty database, the lane key (other key, other lane, no equipment id), that the series reads what the two subscribers write (parsed from their source), the two storage methods against a fake connection, the route function of `main.py` cut out and run against the fake (keys, defaults, 422, 500, JSON without NaN), and the registry entry with an origin for every field. Six deliberate bugs put into the module (residual sign flipped, the horizon shift dropped, the restart cut removed, the jump rule dropped, the forecast window no longer reaching back one horizon, the later-forecast rule reversed) were each caught by the suite before the module was put back. The real app was also run with a test client and a fake storage: headers `x-lane: plant_signals` and `x-value-origin: CONTEXT,DERIVED,MEASURED,STATUS`, 422 for bad inputs, 405 for POST, PUT, PATCH and DELETE.
+
 ## Lane keys and LANE-01
 
 `/decision` serves one model domain, the 600 MW plant (`600MW`). Until 2026-11-19 it stored every non-normal decision under the 600 MW key `(source 1, equipment 3)`, which let events of a second lane sit in the plant lane and mix in `/decision/history`. The fix is in place and closed. It was built for two domains, the plant and HAI security; the HAI domain, its equipment row and its routes were removed on 2026-11-22 (the `security` lane stays in the registry, reserved, and no route uses it). The per-key mechanism stays so a second domain can be added without that mistake.
@@ -83,7 +117,7 @@ What the tests cover: the config rules; `persist` and `decision_history` are cut
 ## What this does not do
 
 - `scripts.api.main` used to need the GPU libraries, because the HAI engines imported cuML. Since the HAI removal it imports on the machine used here. On 2026-11-22 it was imported and called with a test client: `/health`, `/models`, `/contract/routes` and `/contract/banner` answered 200 with the contract headers, `/contract/routes` showed no known gaps and one configured lane key, `POST /anomaly` answered 405 (no such route), and `POST /decision` with a non-600 MW feature set answered 422. `POST /forecast`, `POST /decision` with a full 600 MW row and the database routes were **not** called in that check; the API tests cover them against fakes.
-- The six 600 MW routes keep every existing key and gain one, `contract` (section below). Their field origins come from the registry and the headers as before.
+- The six 600 MW routes keep every existing key and gain one, `contract` (section below). `GET /runtime/series` is a seventh, new route (B2), not a change to one of them. Their field origins come from the registry and the headers as before.
 - Nested fields of the two POST replies are mapped by prefix (`decision.decision_event_id` is `CONTEXT`, the rest of `decision` is `DERIVED`) and checked only at the top level.
 - It is a contract for the API, not a security control. The guard is a middleware in the same process; a firewall or a read-only database role is still the real barrier.
 
