@@ -18,10 +18,14 @@ const ASKS: Record<string, { level: Level; text: string }> = {
   LEVEL_3: { level: 3, text: 'Human only. A persistent detection at or above the threshold: a person decides, the system only informs.' },
 }
 
+/** How many log rows are drawn at first. The route may return many; the rest are one press away. */
+const PAGE = 50
+
 export function Alarms() {
   const decisions = useResource<DecisionHistory>('/decision/history')
   const models = useResource<ModelCatalog>('/models', POLL_SLOW_MS)
   const [filter, setFilter] = useState<Filter>('all')
+  const [limit, setLimit] = useState(PAGE)
 
   const data = dataOf(decisions)
   const rows = data?.events ?? []
@@ -51,7 +55,7 @@ export function Alarms() {
             aside={
               <div className="ds-toggle" role="radiogroup" aria-label="Level filter">
                 {(['all', 2, 3] as const).map((value) => (
-                  <button key={value} type="button" role="radio" aria-checked={filter === value} className={filter === value ? 'is-on' : ''} onClick={() => setFilter(value)}>
+                  <button key={value} type="button" role="radio" aria-checked={filter === value} className={filter === value ? 'is-on' : ''} onClick={() => { setFilter(value); setLimit(PAGE) }}>
                     {value === 'all' ? 'All levels' : `Level ${value}`}
                   </button>
                 ))}
@@ -65,14 +69,21 @@ export function Alarms() {
             ) : shown.length === 0 ? (
               <p className="t-body-md vw-note">No stored event at this level in the latest {rows.length}.</p>
             ) : (
-              <div className="vw-scroll" role="table" aria-label="Stored decision events, newest first">
-                <DecisionRowHeader />
-                {shown.map((row) => (
-                  <DecisionRow key={row.event_id} event={toEvent(row)} />
-                ))}
-              </div>
+              <>
+                <div className="vw-scroll vw-scroll--log" role="table" aria-label="Stored decision events, newest first" tabIndex={0}>
+                  <DecisionRowHeader />
+                  {shown.slice(0, limit).map((row) => (
+                    <DecisionRow key={row.event_id} event={toEvent(row)} />
+                  ))}
+                </div>
+                {shown.length > limit ? (
+                  <p className="t-body-sm vw-note">
+                    Showing the newest {limit} of {shown.length}. <button type="button" className="vw-more t-chip" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>
+                  </p>
+                ) : null}
+              </>
             )}
-            <p className="t-caption vw-note">Time is the replay clock as stored. The route returns the newest 20 stored events. Tag, value against limit and acknowledgement have no source in this API.</p>
+            <p className="t-caption vw-note">Time is the replay clock as stored. The list is the newest stored events the route returned, {rows.length} now. Tag, value against limit and acknowledgement have no source in this API.</p>
           </Section>
         </Sheet>
       </div>

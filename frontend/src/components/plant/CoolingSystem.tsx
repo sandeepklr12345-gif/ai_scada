@@ -36,10 +36,10 @@ function createTowerWeatheringTexture() {
   }
 
   const base = context.createLinearGradient(0, 0, 0, canvas.height)
-  base.addColorStop(0, '#f0eee7')
-  base.addColorStop(0.72, '#e7e5dc')
-  base.addColorStop(0.88, '#d9d7ce')
-  base.addColorStop(1, '#d0cec5')
+  base.addColorStop(0, '#C7CBC7')
+  base.addColorStop(0.72, '#B8BDB8')
+  base.addColorStop(0.88, '#A9AEA9')
+  base.addColorStop(1, '#9EA39E')
   context.fillStyle = base
   context.fillRect(0, 0, canvas.width, canvas.height)
 
@@ -124,7 +124,7 @@ function towerRadiusAt(y: number) {
 function CoolingTower() {
   const weatheredConcrete = useMemo(
     () => new THREE.MeshStandardMaterial({
-      color: '#85867f',
+      color: '#8A908A',
       map: createTowerWeatheringTexture(),
       metalness: 0.02,
       roughness: 0.97,

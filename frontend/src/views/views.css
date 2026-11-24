@@ -2,7 +2,7 @@
 
 .fc, .alm, .lab, .sc, .out, .ln { padding: var(--space-lg) var(--space-2xl) var(--space-4xl); }
 
-:where(.vw-link, .vw-tabs a, .vw-eqitem, .vw-details summary, .vw-search input, .vw-search select, .fc-charts):focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+:where(.vw-link, .vw-more, .vw-scroll--log, .vw-tabs a, .vw-eqitem, .vw-details summary, .vw-search input, .vw-search select, .fc-charts):focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
 /* shared pieces */
 .vw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
@@ -34,6 +34,9 @@
 .vw-details summary { padding: var(--space-sm) 0; cursor: pointer; }
 .vw-details .vw-search { margin: var(--space-sm) 0; }
 .vw-scroll { overflow-x: auto; }
+.vw-scroll--log { max-height: min(640px, 70vh); overflow: auto; border: 1px solid var(--color-border-subtle); }
+.vw-scroll--log .ds-row--header { position: sticky; top: 0; z-index: 1; }
+.vw-more { padding: var(--space-3xs) var(--space-sm); border: 1px solid var(--color-border-strong); background: var(--color-surface-panel); color: var(--color-text-primary); cursor: pointer; }
 .vw-scroll > .ds-row { min-width: 1450px; } /* the log's eight columns: 1330 px of fixed tracks, gaps and padding */
 .vw-table { width: 100%; border-collapse: collapse; }
 .vw-table caption { padding: var(--space-xs) 0; text-align: left; color: var(--color-text-muted); }

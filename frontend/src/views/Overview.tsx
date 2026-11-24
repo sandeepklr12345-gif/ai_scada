@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react'
 import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
 import type { DecisionHistory, DecisionEventRow, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series } from '../api/types'
 import { HORIZONS } from '../api/types'
-import type { EquipmentId } from '../components/plant/equipment'
+import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, ReplayRuler, Sheet, SourceBadge } from '../design/components'
 import type { RulerMark, RulerTick } from '../design/components'
 import { fmt, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
 import { lineageHref } from '../app/route'
+import { Plant3D } from './Plant3D'
 import { PlantDrawing } from './PlantDrawing'
+import { saveMode, savedMode, webglAvailable } from './environment'
+import type { PlantMode } from './environment'
 import type { Taps } from './PlantDrawing'
 import { TagBrowser } from './TagBrowser'
 import { EQUIPMENT, EQUIPMENT_ORDER, KPI, SPEC, indexFeatures, read } from './plantData'
@@ -189,8 +192,20 @@ export function Overview() {
   const decisions = useResource<DecisionHistory>('/decision/history')
   const series = useResource<Series>('/runtime/series?tag=power&last=120')
   const models = useResource<ModelCatalog>('/models', POLL_SLOW_MS)
-  const [selected, setSelected] = useState<EquipmentId>('Generator')
-  const [mode, setMode] = useState<'drawing' | 'list'>('drawing')
+  // The inspector always shows one piece of equipment; the Generator is the first. The 3D view also tells which mill or pump.
+  const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
+  const selected = selection.id
+  const select = (id: EquipmentId) => setSelection({ id })
+  const webgl = webglAvailable()
+  const [mode, setMode] = useState<PlantMode>(() => {
+    const saved = savedMode()
+    return saved === '3d' && !webgl ? 'drawing' : saved ?? (webgl ? '3d' : 'drawing')
+  })
+  const [sceneNote, setSceneNote] = useState<string | null>(null)
+  const choose = (next: PlantMode) => {
+    setMode(next)
+    saveMode(next)
+  }
 
   const rawData = dataOf(raw)
   const latestData = dataOf(latest)
@@ -223,18 +238,33 @@ export function Overview() {
               <div className="vw-meta">
                 <SourceBadge source="layer2" />
                 <div className="ds-toggle" role="radiogroup" aria-label="Plant view">
-                  <button type="button" role="radio" aria-checked={mode === 'drawing'} className={mode === 'drawing' ? 'is-on' : ''} onClick={() => setMode('drawing')}>Drawing</button>
-                  <button type="button" role="radio" aria-checked={mode === 'list'} className={mode === 'list' ? 'is-on' : ''} onClick={() => setMode('list')}>List</button>
+                  <button type="button" role="radio" aria-checked={mode === '3d'} className={mode === '3d' ? 'is-on' : ''} disabled={!webgl} title={webgl ? undefined : 'This browser cannot draw 3D (no WebGL)'} onClick={() => { setSceneNote(null); choose('3d') }}>3D</button>
+                  <button type="button" role="radio" aria-checked={mode === 'drawing'} className={mode === 'drawing' ? 'is-on' : ''} onClick={() => choose('drawing')}>Drawing</button>
+                  <button type="button" role="radio" aria-checked={mode === 'list'} className={mode === 'list' ? 'is-on' : ''} onClick={() => choose('list')}>List</button>
                 </div>
               </div>
             }
           >
-            {mode === 'drawing' ? (
+            {!webgl || sceneNote !== null ? (
+              <p className="t-caption vw-note" role="status">
+                {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
+              </p>
+            ) : null}
+            {mode === '3d' ? (
+              <Plant3D
+                selection={selection}
+                onSelect={setSelection}
+                onFail={(message) => {
+                  setSceneNote(message)
+                  setMode('drawing')
+                }}
+              />
+            ) : mode === 'drawing' ? (
               <div className="vw-draw">
-                <PlantDrawing selected={selected} onSelect={setSelected} taps={makeTaps(index, power, forecast10)} />
+                <PlantDrawing selected={selected} onSelect={select} taps={makeTaps(index, power, forecast10)} />
               </div>
             ) : (
-              <EquipmentList index={index} power={power} selected={selected} onSelect={setSelected} />
+              <EquipmentList index={index} power={power} selected={selected} onSelect={select} />
             )}
             <div className="vw-readouts">
               <Readout label="Generator power" value={fmt(power)} unit="MW" origin="MEASURED" time={clock} reason={measurement === null ? (latestData === null ? 'latest route: no answer' : 'no replay measurement stored yet') : undefined} scale={power === null ? undefined : { min: '0', max: '600', fraction: power / 600 }} />

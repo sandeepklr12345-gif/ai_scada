@@ -156,10 +156,11 @@ Both pages are loaded only when `import.meta.env.DEV` is true, so they are not i
 | Theme toggle | Segmented, press feedback |
 | Inspector block and row | Ruled, dotted leaders |
 | **Replay ruler** (new) | Scale, replay clock, decision marks, dashed forecast horizon |
-| **Plant drawing** (prototype only) | 2D line drawing with instrument bubbles; the model for the 3D labels |
+| **Plant drawing** | 2D line drawing with instrument bubbles; the fallback when 3D is off or unavailable |
+| **Plant 3D** | The hero of the overview. Neutral steel, fluid colours (steam, feedwater, cooling) and the selection outline read from the theme tokens; labels are page elements pinned over the scene; names only, never a value; legend "Animation is illustrative, not measured". Loaded on demand; falls back to the drawing |
 
 A component that has no data for a state shows **Not connected** in place of the value, never an empty box and never a sample number.
 
 ## Not yet checked
 
-The prototype uses placeholder values labelled "DESIGN SAMPLE, NOT DATA". It has not been run against the API, there are no frontend tests, no screen-reader pass was made, and the 3D plant has not been restyled to match. Bahnschrift is what the author's Windows machine renders; other systems fall back as described.
+Phases 2 and 3 were run only against a local synthetic mock of the API, never the real API or database. There are no frontend tests and no screen-reader pass. The 3D scene keeps its original animated boiler flames (orange), the one saturated colour in it that is not a fluid line; the animation is illustrative and the legend says so. Bahnschrift is what the author's Windows machine renders; other systems fall back as described.

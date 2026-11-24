@@ -193,9 +193,9 @@ function AxialRotorBladeRow({ outerRadius, chord, count }: (typeof rotorBladeRow
       name="CurvedAxialTurbineBlades"
     >
       <meshStandardMaterial
-        color="#bac3c2"
-        metalness={0.82}
-        roughness={0.31}
+        color="#BABFBA"
+        metalness={0.15}
+        roughness={0.5}
         side={THREE.DoubleSide}
       />
     </instancedMesh>

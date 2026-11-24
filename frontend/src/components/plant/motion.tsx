@@ -527,12 +527,12 @@ export function RotatingPumpCoupling({ drive = 0.48 }: { drive?: number }) {
     <group ref={rotor} position={[1.22, 0.72, 0]} name="VisualOnlyPumpCoupling">
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.2, 0.2, 0.08, 16]} />
-        <meshStandardMaterial color="#74838a" metalness={0.7} roughness={0.4} />
+        <meshStandardMaterial color="#7F8580" metalness={0.1} roughness={0.6} />
       </mesh>
       {[0, 1, 2, 3].map((blade) => (
         <mesh key={blade} position={[0, Math.cos((blade * Math.PI) / 2) * 0.12, Math.sin((blade * Math.PI) / 2) * 0.12]} rotation={[(blade * Math.PI) / 2, 0, 0]}>
           <boxGeometry args={[0.045, 0.25, 0.045]} />
-          <meshStandardMaterial color="#aab2b5" metalness={0.6} roughness={0.42} />
+          <meshStandardMaterial color="#BABFBA" metalness={0.1} roughness={0.6} />
         </mesh>
       ))}
     </group>
