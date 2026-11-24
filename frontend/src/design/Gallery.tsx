@@ -16,7 +16,7 @@ import './gallery.css'
 
 const SAMPLE_TAG = 'DESIGN SAMPLE, NOT DATA'
 
-const SAMPLE_EVENTS: DecisionEvent[] = [
+const SAMPLE_EVENTS: (DecisionEvent & { level: 2 | 3 })[] = [
   { time: '2026-11-25 10:14', level: 3, action: 'HUMAN_ONLY', reason: 'Sample reason text for a Level 3 event.', status: 'SAMPLE' },
   { time: '2026-11-25 10:12', level: 2, action: 'APPROVAL_REQUIRED', reason: 'Sample reason text for a Level 2 event.', status: 'SAMPLE' },
 ]
@@ -96,7 +96,7 @@ export default function Gallery() {
       <header className="ds-g-head">
         <div>
           <h1 className="t-heading-xl">AI-SCADA design system gallery</h1>
-          <p className="t-body-sm ds-muted">Development only. Every value on this page is a placeholder: {SAMPLE_TAG}. <a href="#/design/overview">Open the Plant Overview prototype</a>.</p>
+          <p className="t-body-sm ds-muted">Development only. Every value on this page is a placeholder: {SAMPLE_TAG}.</p>
         </div>
         <ThemeToggle theme={theme} onChange={choose} />
       </header>

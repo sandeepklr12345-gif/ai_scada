@@ -1,0 +1,30 @@
+/* Page frame: title block, rail, main region. Tokens only. */
+.app-root { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; height: 100dvh; background: var(--color-surface-page); color: var(--color-text-primary); font: 400 14px/20px var(--font-sans); }
+.app-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0; }
+.app-rail { overflow: auto; padding: var(--space-sm) 0; border-right: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
+.app-brand { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md) var(--space-xs); }
+.app-brand .t-caption { color: var(--color-text-muted); }
+.app-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
+.app-main > :not(h1) { min-height: 0; overflow: auto; }
+.app-main:focus { outline: none; }
+.app-skip { position: absolute; left: var(--space-sm); top: var(--space-sm); z-index: 20; padding: var(--space-xs) var(--space-sm); border: 2px solid var(--color-border-focus); background: var(--color-surface-panel); color: var(--color-text-primary); cursor: pointer; transform: translateY(-300%); }
+.app-skip:focus-visible { transform: none; outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+
+@media (max-width: 1500px) {
+  .app-body { grid-template-columns: 56px minmax(0, 1fr); }
+  .app-rail .ds-nav { justify-content: center; padding-inline: 0; }
+  .app-rail .ds-nav .t-heading-md, .app-rail .ds-lane, .app-brand .t-caption { display: none; }
+  .app-brand { align-items: center; padding-inline: 0; }
+  .app-brand strong { font-size: 11px; }
+}
+
+@media (max-width: 1000px) {
+  .app-root { display: block; height: auto; min-height: 100vh; }
+  .app-body { display: block; }
+  .app-rail { display: flex; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--color-border-default); }
+  .app-rail > div { display: flex; flex: none; }
+  .app-rail .ds-nav { flex: none; }
+  .app-rail > .app-brand { display: none; }
+  .app-main { display: block; overflow: visible; }
+  .app-main > :not(h1) { overflow: visible; }
+}

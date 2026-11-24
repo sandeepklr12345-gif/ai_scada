@@ -1,0 +1,301 @@
+import { useMemo, useState } from 'react'
+import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
+import type { DecisionHistory, DecisionEventRow, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series } from '../api/types'
+import { HORIZONS } from '../api/types'
+import type { EquipmentId } from '../components/plant/equipment'
+import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, ReplayRuler, Sheet, SourceBadge } from '../design/components'
+import type { RulerMark, RulerTick } from '../design/components'
+import { fmt, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
+import { lineageHref } from '../app/route'
+import { PlantDrawing } from './PlantDrawing'
+import type { Taps } from './PlantDrawing'
+import { TagBrowser } from './TagBrowser'
+import { EQUIPMENT, EQUIPMENT_ORDER, KPI, SPEC, indexFeatures, read } from './plantData'
+import type { FeatureIndex, Spec } from './plantData'
+import { FailedRoutes, LevelCount, QualityFlags, Section, TagRow } from './shared'
+import { eventKey, latestLit, toEvent, useArrival } from './decisions'
+import './views.css'
+
+const BACK_MIN = 60
+const AHEAD_MIN = 30
+const TICKS: RulerTick[] = [0, 1, 2, 3, 4, 5, 7, 8, 9].map((i) => ({ at: (i * 10) / (BACK_MIN + AHEAD_MIN), label: i < 6 ? `-${BACK_MIN - i * 10}` : `+${(i - 6) * 10}` }))
+
+function rulerMarks(events: readonly DecisionEventRow[], clock: string | null): RulerMark[] {
+  if (!clock) return []
+  const end = replayMs(clock)
+  const start = end - BACK_MIN * 60_000
+  const marks: RulerMark[] = []
+  for (const row of events) {
+    const at = replayMs(row.timestamp)
+    const level = row.decision.level
+    if (at < start || at > end || (level !== 'LEVEL_2' && level !== 'LEVEL_3')) continue
+    marks.push({ at: (at - start) / ((BACK_MIN + AHEAD_MIN) * 60_000), level: level === 'LEVEL_3' ? 3 : 2, label: `${level === 'LEVEL_3' ? 'Level 3' : 'Level 2'} event at ${replayTime(row.timestamp)}` })
+  }
+  return marks
+}
+
+function makeTaps(index: FeatureIndex, power: number | null, forecast10: number | null): Taps {
+  const tag = (spec: Spec, caption: string, digits: number) => ({ value: fmt(read(index, spec).value, digits), unit: spec.unit, caption, kind: 'measured' as const })
+  return {
+    steamPressure: tag(SPEC.steamPressure, 'STEAM PRESSURE', 2),
+    steamTemperature: tag(SPEC.steamTemperature, 'STEAM TEMPERATURE', 1),
+    turbineSpeed: { value: null, caption: 'TURBINE SPEED · no tag', kind: 'none' },
+    forecast: { value: fmt(forecast10), unit: 'MW', caption: 'FORECAST +10 MIN', kind: 'derived' },
+    power: { value: fmt(power), unit: 'MW', caption: 'GENERATOR POWER', kind: 'measured' },
+    feedwater: tag(SPEC.feedwaterFlow, 'FEEDWATER FLOW', 1),
+    vacuum: { value: null, caption: 'CONDENSER VACUUM · no tag', kind: 'none' },
+    waterTemperature: { value: null, caption: 'WATER TEMP · no tag', kind: 'none' },
+  }
+}
+
+type InspectorProps = {
+  id: EquipmentId
+  index: FeatureIndex
+  rawTime: string | null
+  rawContract: RawSnapshot['contract'] | undefined
+  latest: RuntimeLatest | null
+  forecasts: Predictions | null
+  series: Series | null
+  runDetail: LineageRunDetail | null
+}
+
+function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series, runDetail }: InspectorProps) {
+  const equipment = EQUIPMENT[id]
+  const generator = id === 'Generator'
+  const measurement = latest?.measurement ?? null
+  const runId = forecasts?.contract.run_id ?? null
+  const lastPoint = series && series.points.length > 0 ? series.points[series.points.length - 1] : null
+  const lineage = forecasts?.contract.lineage ?? {}
+  const modelFiles = lineage.model_files_sha256 && typeof lineage.model_files_sha256 === 'object' ? Object.entries(lineage.model_files_sha256 as Record<string, string | null>) : []
+  const firstModel = modelFiles.find(([name]) => name.endsWith('.joblib'))
+  // A route that gave no answer (failed or still loading) must not read as an empty one: "none stored" would look like a quiet plant.
+  const noLatest = latest === null ? 'latest route: no answer' : 'no replay measurement stored yet'
+  const noForecast = forecasts === null ? 'predictions route: no answer' : 'no stored forecast'
+  const noResidual = series === null ? 'series route: no answer' : 'no forecast stored for this moment'
+
+  return (
+    <>
+      <h2 className="t-heading-lg vw-inspector-title">{equipment.title}</h2>
+      <p className="ds-visually-hidden" role="status">Showing {equipment.title}</p>
+
+      <InspectorBlock title="Measured" origin="MEASURED">
+        {generator ? (
+          <>
+            <TagRow label="Power output" value={fmt(measurement?.value)} unit="MW" reason={noLatest} />
+            <InspectorRow label="Quality status" value={measurement?.quality_status ?? null} reason={noLatest} />
+            <InspectorRow label="Replay time" value={replayTime(measurement?.timestamp)} reason={noLatest} />
+          </>
+        ) : equipment.noTag ? (
+          <InspectorRow label="Measured values" value={null} reason={equipment.noTag} />
+        ) : (
+          <>
+            {equipment.readings.map((spec) => {
+              const { value, used } = read(index, spec)
+              return <TagRow key={spec.label} label={spec.label} value={fmt(value, 2)} unit={spec.unit} tags={used} reason={rawContract ? 'tag not in the latest replay row' : 'raw route: no answer'} />
+            })}
+            <InspectorRow label="Replay time" value={rawTime} reason="no replay row received" />
+          </>
+        )}
+      </InspectorBlock>
+
+      <InspectorBlock title="Derived" origin="DERIVED" href={generator ? lineageHref(runId) : undefined}>
+        {generator ? (
+          <>
+            {HORIZONS.map((h) => {
+              const prediction = forecasts?.predictions.find((p) => p.prediction_horizon_minutes === h)
+              return <InspectorRow key={h} label={`Forecast, ${h} min`} value={fmt(prediction?.predicted_value)} unit="MW" reason={noForecast} />
+            })}
+            <InspectorRow label="Interval" value={null} reason="none: the models have none" />
+          </>
+        ) : (
+          <InspectorRow label="Derived values" value={null} reason="none for this equipment" />
+        )}
+      </InspectorBlock>
+
+      {generator && forecasts ? <QualityFlags quality={forecasts.contract.quality} only={(flag) => flag.startsWith('SKILL_VS')} /> : null}
+
+      <InspectorBlock title="Residual" origin="DERIVED" href={generator ? lineageHref(runId) : undefined}>
+        {generator ? (
+          <>
+            {HORIZONS.map((h) => {
+              const residual = lastPoint?.[`residual_${h}min` as const]
+              return <InspectorRow key={h} label={`Residual, ${h} min`} value={signed(residual)} unit="MW" reason={noResidual} />
+            })}
+            <p className="t-caption vw-note">Measured minus the forecast issued that many minutes earlier. {lastPoint ? `At ${replayTime(lastPoint.timestamp)}.` : ''}</p>
+          </>
+        ) : (
+          <InspectorRow label="Residual" value={null} reason="not available for this equipment" />
+        )}
+      </InspectorBlock>
+
+      <InspectorBlock title="Lineage" origin="CONTEXT">
+        {generator ? (
+          <>
+            <div className="ds-irow">
+              <dt className="t-body-sm">Forecast run</dt>
+              <dd>{runId ? <a className="vw-link t-value-sm" href={lineageHref(runId)}>{runId}</a> : <NotConnected compact reason="no run id received" />}</dd>
+            </div>
+            <InspectorRow label="Run created" value={utcStamp(typeof lineage.evaluation_created_utc === 'string' ? lineage.evaluation_created_utc : null)} reason="not stated" />
+            <InspectorRow label="Model file hash" value={shortHash(firstModel?.[1])} reason="not stated" />
+            <InspectorRow
+              label="Register claims citing the run"
+              value={runDetail?.claims_register_available ? String(runDetail.claims.length) : null}
+              reason="from the Lineage route"
+            />
+          </>
+        ) : (
+          <>
+            <InspectorRow label="Source" value={rawContract?.source_id ?? null} reason="no replay row received" />
+            <InspectorRow label="Unit" value={rawContract?.unit_id ?? null} reason="no replay row received" />
+            <InspectorRow label="Time basis" value={rawContract?.time_basis ? 'Replay clock, not a plant clock' : null} reason="no replay row received" />
+          </>
+        )}
+      </InspectorBlock>
+    </>
+  )
+}
+
+function EquipmentList({ index, power, selected, onSelect }: { index: FeatureIndex; power: number | null; selected: EquipmentId | null; onSelect: (id: EquipmentId) => void }) {
+  return (
+    <ul className="vw-eqlist" aria-label="Equipment">
+      {EQUIPMENT_ORDER.map((id) => {
+        const equipment = EQUIPMENT[id]
+        const spec = equipment.readings[0]
+        const reading = id === 'Generator' ? { label: 'Power output', unit: 'MW', value: power } : spec ? { label: spec.label, unit: spec.unit, value: read(index, spec).value } : null
+        return (
+          <li key={id}>
+            <button type="button" className="vw-eqitem" aria-pressed={selected === id} onClick={() => onSelect(id)}>
+              <span className="t-heading-md">{equipment.title}</span>
+              <span className="vw-eqreading">
+                {reading === null ? <NotConnected compact reason="no measured tag" /> : (
+                  <>
+                    <span className="t-caption">{reading.label}</span>
+                    {reading.value === null ? <NotConnected compact /> : <span className="t-value-md">{fmt(reading.value, 1)} <span className="t-caption">{reading.unit}</span></span>}
+                  </>
+                )}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function Overview() {
+  const latest = useResource<RuntimeLatest>('/runtime/latest')
+  const raw = useResource<RawSnapshot>('/runtime/raw')
+  const forecasts = useResource<Predictions>('/predictions/latest')
+  const decisions = useResource<DecisionHistory>('/decision/history')
+  const series = useResource<Series>('/runtime/series?tag=power&last=120')
+  const models = useResource<ModelCatalog>('/models', POLL_SLOW_MS)
+  const [selected, setSelected] = useState<EquipmentId>('Generator')
+  const [mode, setMode] = useState<'drawing' | 'list'>('drawing')
+
+  const rawData = dataOf(raw)
+  const latestData = dataOf(latest)
+  const forecastData = dataOf(forecasts)
+  const decisionData = dataOf(decisions)
+  const seriesData = dataOf(series)
+  const modelData = dataOf(models)
+  const index = useMemo(() => indexFeatures(rawData?.available ? rawData.features : undefined), [rawData])
+  const measurement = latestData?.measurement ?? null
+  const power = measurement?.value ?? null
+  const events = decisionData?.events ?? []
+  const clock = replayTime(measurement?.timestamp)
+  const marks = rulerMarks(events, measurement?.timestamp ?? null)
+  const rawTime = replayTime(rawData?.timestamp)
+  const forecast10 = forecastData?.predictions.find((p) => p.prediction_horizon_minutes === 10)?.predicted_value ?? null
+  const runId = forecastData?.contract.run_id ?? null
+  const runDetail = useResource<LineageRunDetail>(selected === 'Generator' && runId ? `/lineage/runs/${runId}` : null, POLL_SLOW_MS)
+  const lit = latestLit(events)
+  const arrived = useArrival(eventKey(lit))
+  const noRow = rawData === null ? 'raw route: no answer' : !rawData.available ? 'no replay row stored yet' : 'tag not in the latest replay row'
+
+  return (
+    <div className="ovw">
+      <div className="ovw-body">
+        <div className="ovw-sheet">
+          <FailedRoutes routes={[['/runtime/latest', latest], ['/runtime/raw', raw], ['/predictions/latest', forecasts], ['/decision/history', decisions], ['/runtime/series', series]]} />
+          <Sheet
+            title="Plant overview"
+            meta={
+              <div className="vw-meta">
+                <SourceBadge source="layer2" />
+                <div className="ds-toggle" role="radiogroup" aria-label="Plant view">
+                  <button type="button" role="radio" aria-checked={mode === 'drawing'} className={mode === 'drawing' ? 'is-on' : ''} onClick={() => setMode('drawing')}>Drawing</button>
+                  <button type="button" role="radio" aria-checked={mode === 'list'} className={mode === 'list' ? 'is-on' : ''} onClick={() => setMode('list')}>List</button>
+                </div>
+              </div>
+            }
+          >
+            {mode === 'drawing' ? (
+              <div className="vw-draw">
+                <PlantDrawing selected={selected} onSelect={setSelected} taps={makeTaps(index, power, forecast10)} />
+              </div>
+            ) : (
+              <EquipmentList index={index} power={power} selected={selected} onSelect={setSelected} />
+            )}
+            <div className="vw-readouts">
+              <Readout label="Generator power" value={fmt(power)} unit="MW" origin="MEASURED" time={clock} reason={measurement === null ? (latestData === null ? 'latest route: no answer' : 'no replay measurement stored yet') : undefined} scale={power === null ? undefined : { min: '0', max: '600', fraction: power / 600 }} />
+              {KPI.map((spec) => (
+                <Readout key={spec.label} label={spec.label} value={fmt(read(index, spec).value, spec === SPEC.steamPressure ? 2 : 1)} unit={spec.unit} origin="MEASURED" time={rawTime} reason={noRow} />
+              ))}
+            </div>
+          </Sheet>
+
+          <Section title="Recent stored decisions" aside={<LevelCount rows={events} />}>
+            {events.length === 0 ? (
+              <NotConnected reason={decisions.status === 'ok' ? 'no stored decision events' : 'decision history not received'} />
+            ) : (
+              <div className="vw-scroll" role="table" aria-label="Recent stored decisions">
+                <DecisionRowHeader />
+                {events.slice(0, 5).map((row) => (
+                  <DecisionRow key={row.event_id} event={toEvent(row)} />
+                ))}
+              </div>
+            )}
+            <p className="t-body-sm vw-note"><a className="vw-link" href="#/alarms">All stored events and what each level asks of a person</a></p>
+          </Section>
+
+          <Section title="System">
+            <dl className="vw-system">
+              <div className="ds-irow">
+                <dt className="t-body-sm">Forecast model</dt>
+                <dd>{modelData?.forecasting ? <span className="t-body-md">{modelData.forecasting.model_family} <OriginChip origin="CONTEXT" /></span> : <NotConnected compact reason="model list not received" />}</dd>
+              </div>
+              <div className="ds-irow">
+                <dt className="t-body-sm">Forecast horizons</dt>
+                <dd>{modelData?.forecasting?.horizons ? <span className="t-body-md">{modelData.forecasting.horizons.join(', ')}</span> : <NotConnected compact reason="model list not received" />}</dd>
+              </div>
+              <div className="ds-irow">
+                <dt className="t-body-sm">Decision engine</dt>
+                <dd>{modelData?.decision_support?.levels ? <span className="t-body-md">Rules · {modelData.decision_support.levels.join(', ')}</span> : <NotConnected compact reason="model list not received" />}</dd>
+              </div>
+              <div className="ds-irow">
+                <dt className="t-body-sm">Detection</dt>
+                <dd className="t-body-md">Anomaly detection: not offered (no 600 MW model)</dd>
+              </div>
+            </dl>
+          </Section>
+
+          <TagBrowser features={index} time={rawTime} />
+        </div>
+
+        <aside className="ovw-inspector" aria-label="Equipment inspector">
+          <DecisionCard event={lit} runHref={lineageHref(decisionData?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
+          <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} runDetail={dataOf(runDetail)} />
+        </aside>
+      </div>
+
+      <ReplayRuler
+        clock={clock}
+        now={BACK_MIN / (BACK_MIN + AHEAD_MIN)}
+        ticks={TICKS}
+        marks={marks}
+        windowLabel={`${BACK_MIN} min back, ${AHEAD_MIN} min ahead · ${marks.length} stored Level 2 or 3 events inside this window`}
+        aheadLabel="forecast horizon · nothing measured here"
+      />
+    </div>
+  )
+}

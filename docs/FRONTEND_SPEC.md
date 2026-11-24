@@ -110,9 +110,9 @@ Checks per step: `npm run build` and `npm run lint` pass; a text search for the 
 
 ## 8. Not done and not verified
 
-- The dashboard was not run or built; nothing here was tested on screen.
+- When this was written the dashboard was not run or built. Update 2026-11-25: the redesign on branch `redesign/control-room` (Phase 2) builds and was run on screen, but only against a local synthetic mock of the API, never against the real API or database; it has no automated tests and no screen-reader pass.
 - No database route was called (no password was used).
 - The pilot was not run and its settings file is not written.
 - B1 to B4 were built afterwards (section 4).
 - B2's two SQL statements were tested against a fake connection only; none ran against PostgreSQL. B4 was tested against fakes and an in-memory store; the stored rows of the owner's database were not looked at.
-- Whether the rule that `frontend/` is off limits is lifted is the owner's decision; until it is, no screen uses any of B1 to B4.
+- Whether the rule that `frontend/` is off limits is lifted is the owner's decision. Update 2026-11-25: the owner opened `frontend/` for the redesign, and its seven views now read B1 to B4 (series, Unit 1 and Unit 2 sensor cards, structured decision fields) through GET routes only; that reading is tested against the mock, not the real database.

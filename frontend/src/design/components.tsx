@@ -252,22 +252,26 @@ export function ChartFrame(props: { title: string; unit: string; legend?: ReactN
   )
 }
 
+/** A stored decision. A part the server could not read is null, and `raw` then holds the stored text, shown as it is. */
 export type DecisionEvent = {
   time: string
-  level: 2 | 3
-  action: string
-  reason: string
+  level: Level | null
+  action: string | null
+  reason: string | null
   status: string
+  raw?: string
 }
+
+const NOT_READ = <span className="t-caption ds-muted">not read</span>
 
 /** One row of the decision log. Tag, value-versus-limit and acknowledgement have no source and say so. */
 export function DecisionRow({ event, selected = false }: { event: DecisionEvent; selected?: boolean }) {
   return (
     <div className={`ds-row${selected ? ' ds-row--selected' : ''}`} role="row" tabIndex={0}>
       <span className="t-value-sm" role="cell">{event.time}</span>
-      <span role="cell"><SeverityBadge level={event.level} /></span>
-      <span className="t-tag" role="cell">{event.action}</span>
-      <span className="t-body-md ds-row-reason" role="cell">{event.reason}</span>
+      <span role="cell">{event.level === null ? <QualityBadge>Level not read</QualityBadge> : <SeverityBadge level={event.level} />}</span>
+      <span className="t-tag" role="cell">{event.action ?? NOT_READ}</span>
+      <span className="t-body-md ds-row-reason" role="cell">{event.reason ?? (event.raw ? <>Stored text: {event.raw}</> : NOT_READ)}</span>
       <span role="cell"><OriginChip origin="STATUS" /> <span className="t-value-sm">{event.status}</span></span>
       <span role="cell"><NotConnected compact /></span>
       <span role="cell"><NotConnected compact /></span>
@@ -287,20 +291,29 @@ export function DecisionRowHeader() {
 }
 
 /** An annunciator window for the latest stored decision. Lit at its level, or dark and dashed when nothing is stored.
+    `unavailable` is the reason the decision route gave no answer (failed or still loading): the window then says so
+    instead of "no stored event", which would read as a quiet plant.
     The four actions underneath are shown disabled: there is no write route. */
-export function DecisionCard({ event, runHref, arrived = false }: { event: DecisionEvent | null; runHref: string; arrived?: boolean }) {
-  const state = event ? `ds-ann--l${event.level}${arrived ? ' ds-ann--arrived' : ''}` : 'ds-ann--dark'
+export function DecisionCard({ event, runHref, arrived = false, unavailable = null }: { event: (DecisionEvent & { level: 2 | 3 }) | null; runHref: string; arrived?: boolean; unavailable?: string | null }) {
+  const lit = event !== null && unavailable === null
+  const state = lit ? `ds-ann--l${event.level}${arrived ? ' ds-ann--arrived' : ''}` : 'ds-ann--dark'
   return (
     <div className="ds-ann-wrap">
       <section className={`ds-ann ${state}`} aria-label="Latest stored decision">
-        {event ? (
+        {unavailable !== null ? (
+          <>
+            <header><span className="t-chip">Latest stored decision</span></header>
+            <p className="ds-ann-legend t-value-lg">NOT CONNECTED</p>
+            <p className="t-body-sm">{unavailable}</p>
+          </>
+        ) : event ? (
           <>
             <header>
               <SeverityBadge level={event.level} />
               <OriginChip origin="DERIVED" href={runHref} />
             </header>
-            <p className="ds-ann-legend t-value-lg">{event.action}</p>
-            <p className="t-body-md">{event.reason}</p>
+            <p className="ds-ann-legend t-value-lg">{event.action ?? 'NOT READ'}</p>
+            <p className="t-body-md">{event.reason ?? event.raw ?? ''}</p>
             <p className="t-value-sm">{event.time} · replay clock</p>
           </>
         ) : (

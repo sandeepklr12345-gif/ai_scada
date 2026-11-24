@@ -151,5 +151,6 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 @media (max-width: 1000px) {
   .ds-title { flex-wrap: wrap; }
   .ds-title-text { order: 3; flex: 1 1 100%; border-top: 1px solid var(--color-border-default); }
+  .ds-title-end { flex: 1 1 100%; flex-wrap: wrap; border-left: 0; border-top: 1px solid var(--color-border-default); }
   .ds-row { grid-template-columns: repeat(8, minmax(130px, 1fr)); }
 }
