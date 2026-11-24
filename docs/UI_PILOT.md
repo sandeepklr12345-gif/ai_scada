@@ -12,7 +12,7 @@ The settings are in `config/ui_pilot_protocol.json` (declared 2026-11-24 22:16 U
 
 1. Read `config/ui_pilot_protocol.json`, especially `differences_from_spec`, `rule_3d` and each task's `correct_if`. It is declared, so a change is an amendment: add an entry to `amendments` by hand with the date and the reason, before the first person.
 2. Choose the people. Not anyone who built, designed or reviewed these screens. Check whether your institution needs an ethics check; this repository cannot decide that.
-3. Dry run with the real API (not the mock): start the API, start the dashboard (`npm --prefix frontend run dev -- --port 5173 --strictPort`), open `http://localhost:5173/#/overview`, and walk T1 to T4 yourself. If `python -X utf8 scripts/ui_pilot/pilot.py key --api <api>` prints any `problems`, settle them first.
+3. Dry run with the real API (not the mock). Done once on 2026-11-25 by the build, see "Dry run" below; do it again on the machine and screen you will use. Start the API, start the dashboard (`npm --prefix frontend run dev -- --port 5173 --strictPort`), open `http://localhost:5173/#/overview`, and walk T1 to T4 yourself. If `python -X utf8 scripts/ui_pilot/pilot.py key --api <api>` prints any `problems`, settle them first.
 4. Pick one screen size (1920x1080 or 1366x768), dark theme, and use it for everyone.
 5. The protocol is already declared (`pilot.py check` prints "design ok" and the declaration time). Every result row records the SHA-256 the file had when it was collected. If you amend the file the hash changes and rows from before the amendment keep the old hash.
 
@@ -41,4 +41,23 @@ The settings are in `config/ui_pilot_protocol.json` (declared 2026-11-24 22:16 U
 
 ## What this does not cover
 
-Declared but not run. Not tried against the real API (the key command was tested against the local mock only, so the T2 key there came from invented predictions; T3 and T4 came from the real routers). No person has taken part. The pilot cannot say anything about operators, and with 2 to 3 people per cell it cannot support a claim about 3D.
+Declared but not run with people. The dry run below was done by the build, not by a person seeing the screen for the first time, so it says the answers can be found and match the key; it says nothing about how long a person takes. No person has taken part. The pilot cannot say anything about operators, and with 2 to 3 people per cell it cannot support a claim about 3D.
+
+## Dry run against the real API (2026-11-25, by the build)
+
+Real API on 127.0.0.1:8000 (PostgreSQL behind it, GET routes only, nothing written), dashboard on 5173, 1920x1080, dark theme. The key command printed no problems and no file was saved.
+
+| Task | Where the answer is | Matches the key |
+|---|---|---|
+| T1 | Overview, Generator panel: Power output 474.7 MW with the MEASURED chip | yes, measured |
+| T2 | Overview, Generator panel: Forecast, 30 min 436.2 MW and "Not shown to beat holding the last value at 30 min" | yes, last measured value held flat, not shown to beat it |
+| T3 | Outage Risk names run `20261119T100525Z-79156adb`; Lineage lists it with 8 claims citing it | yes |
+| T4 | Sensor Cards, Unit 2 tab: Turbine energy yield NOT READY, no candidate passes both criteria | yes, not usable |
+
+Both conditions were opened (Drawing and 3D); in both, T1 and T2 are answered without leaving the Overview. All 11 routes the dashboard reads, `/runtime/series` (first time its SQL ran on PostgreSQL, 0.3 s, 120 points) and `/runtime/raw` returned 200. No failed requests in 18 s of polling (one round of 9 routes every 4 s).
+
+What a person may trip on (not changed; any change to the screens is a new build and the protocol records `dd751e4`):
+
+- The Overview shows two replay times two minutes apart: 05:58:08 for power, forecasts and the inspector (stored measurement), 06:00:08 for the other strip tags (raw replay row). The collapsed "All tags in the latest replay row" list therefore shows Power output 468.278 MW, not 474.7. Both are MEASURED, so T1's answer is the same, but a person who opens that list sees two different power numbers.
+- The Unit 1 card, the first tab of Sensor Cards, opens with the API's sentence "No estimate is computed. At least one candidate passed both declared criteria (see sensors[].passing)...", which reads as a contradiction and names an API field. T4 asks about Unit 2, which is one tab over.
+- The Overview picture follows the last choice stored in the browser, so the facilitator must set Drawing or 3D before every task.
