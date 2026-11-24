@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  ChartFrame, ConnectionPill, DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, KpiTile,
-  LaneLabel, NavRailItem, NotConnected, OriginChip, QualityBadge, ReadinessChip, ReplayBanner, SeverityBadge,
+  ChartFrame, ConnectionPill, DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, LaneLabel,
+  NavRailItem, NotConnected, OriginChip, QualityBadge, Readout, ReadinessChip, ReplayBanner, ReplayRuler, SeverityBadge,
   SourceBadge, ThemeToggle,
 } from './components'
 import type { DecisionEvent } from './components'
@@ -92,11 +92,11 @@ export default function Gallery() {
 
   return (
     <div className="ds-g-root">
-      <ReplayBanner text="Historical replay. Values come from stored files, not from a live plant." />
+      <ReplayBanner text="Historical replay. Values come from stored files, not from a live plant." fields={[{ label: 'Replay clock', value: 'sample time' }, { label: 'Run', value: null }]} />
       <header className="ds-g-head">
         <div>
           <h1 className="t-heading-xl">AI-SCADA design system gallery</h1>
-          <p className="t-body-sm ds-muted">Development only. Every value on this page is a placeholder: {SAMPLE_TAG}.</p>
+          <p className="t-body-sm ds-muted">Development only. Every value on this page is a placeholder: {SAMPLE_TAG}. <a href="#/design/overview">Open the Plant Overview prototype</a>.</p>
         </div>
         <ThemeToggle theme={theme} onChange={choose} />
       </header>
@@ -106,12 +106,12 @@ export default function Gallery() {
           <div className="ds-g-swatches">{colorTokens.map((name) => <Swatch key={name} name={name} theme={theme} />)}</div>
         </Section>
 
-        <Section title="Type scale" note="values in monospace, text in Inter or the system UI font">
+        <Section title="Type scale" note="Bahnschrift or the system UI font; tabular numerals; monospace only for raw tag names">
           <div className="ds-g-types">
             {Object.entries(typeStyles).map(([name, use]) => (
               <div key={name} className="ds-g-type">
                 <span className="t-value-sm ds-muted">{name}</span>
-                <span className={`t-${name}`}>{name.startsWith('kpi') || name.startsWith('value') ? '600.00 MW  0123456789' : 'Steam pressure and flue gas oxygen'}</span>
+                <span className={`t-${name}`}>{name.startsWith('readout') || name.startsWith('value') ? '600.00 MW  0123456789' : 'Steam pressure and flue gas oxygen'}</span>
                 <span className="t-caption ds-muted">{use}</span>
               </div>
             ))}
@@ -146,11 +146,11 @@ export default function Gallery() {
           </div>
         </Section>
 
-        <Section title="KPI tiles" note={SAMPLE_TAG}>
-          <div className="ds-g-row">
-            <KpiTile label="Output power" value="000.0" unit="MW" origin="MEASURED" time="sample time" />
-            <KpiTile label="Latest decision" value="L2" unit="age: sample" origin="DERIVED" time="sample time" />
-            <KpiTile label="Condenser vacuum" value={null} unit="" origin="MEASURED" time={null} reason="no such tag in the 600 MW data" />
+        <Section title="Readouts" note={SAMPLE_TAG}>
+          <div className="ds-g-three">
+            <Readout label="Output power" value="000.0" unit="MW" origin="MEASURED" time="sample time" scale={{ min: '0', max: '600', fraction: 0.55 }} />
+            <Readout label="Forecast, 10 min" value="000.0" unit="MW" origin="DERIVED" time="sample time" />
+            <Readout label="Condenser vacuum" value={null} unit="" origin="MEASURED" time={null} reason="no such tag in the 600 MW data" />
           </div>
         </Section>
 
@@ -173,7 +173,19 @@ export default function Gallery() {
             <DecisionRow event={SAMPLE_EVENTS[0]} selected />
             <DecisionRow event={SAMPLE_EVENTS[1]} />
           </div>
-          <div className="ds-g-row"><DecisionCard event={SAMPLE_EVENTS[0]} runHref="#/design" /><DecisionCard event={SAMPLE_EVENTS[1]} runHref="#/design" /></div>
+          <div className="ds-g-row ds-g-top">
+            <DecisionCard event={SAMPLE_EVENTS[0]} runHref="#/design" />
+            <DecisionCard event={SAMPLE_EVENTS[1]} runHref="#/design" arrived />
+            <DecisionCard event={null} runHref="#/design" />
+          </div>
+        </Section>
+
+        <Section title="Replay ruler" note={SAMPLE_TAG}>
+          <ReplayRuler
+            clock="sample time" now={2 / 3} windowLabel="60 min back, 30 min ahead" aheadLabel="forecast horizon · nothing measured here"
+            ticks={[0, 1, 2, 3, 4, 5, 7, 8, 9].map((i) => ({ at: (i * 10) / 90, label: i < 6 ? `-${60 - i * 10}` : `+${(i - 6) * 10}` }))}
+            marks={[{ at: 0.22, level: 2, label: 'Sample Level 2 event' }, { at: 0.55, level: 3, label: 'Sample Level 3 event' }]}
+          />
         </Section>
 
         <Section title="Navigation, inspector">

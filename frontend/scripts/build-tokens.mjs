@@ -26,6 +26,8 @@ const typeClasses = Object.entries(t.type)
     const extra = [
       s.letterSpacingEm ? `  letter-spacing: ${s.letterSpacingEm}em;` : '',
       s.caps ? '  text-transform: uppercase;' : '',
+      s.stretch ? `  font-stretch: ${s.stretch}%;` : '',
+      s.tabular ? '  font-variant-numeric: tabular-nums;' : '',
     ].filter(Boolean)
     return [`.t-${name} {`, `  font: ${s.weight} ${s.size}px/${s.line}px ${family};`, ...extra, '}'].join('\n')
   })
@@ -39,6 +41,7 @@ ${prims}
 ${Object.entries(t.spacing).map(([k, v]) => `  --space-${k}: ${v}px;`).join('\n')}
 ${Object.entries(t.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`).join('\n')}
   --motion-fast: ${t.motion.fast.ms}ms;
+  --motion-press: ${t.motion.press.ms}ms;
   --motion-base: ${t.motion.base.ms}ms;
   --motion-slow: ${t.motion.slow.ms}ms;
   --motion-ease: ${t.motion.easing};
@@ -65,6 +68,7 @@ ${colorBlock(1).replace(/^/gm, '  ')}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
+    --motion-press: 0ms;
     --motion-base: 0ms;
     --motion-slow: 0ms;
   }

@@ -32,18 +32,19 @@ export const colorTokens = [
   "flow/coal"
 ] as const
 export const typeStyles = {
-  "kpi": "KPI tile value",
-  "value-lg": "Forecast card value, latest decision level",
+  "readout": "Primary readout value",
+  "value-lg": "Annunciator legend, forecast value",
   "value-md": "Inspector and table values",
-  "value-sm": "Axis ticks, timestamps, tag ids",
-  "heading-xl": "View title",
-  "heading-lg": "Panel title",
+  "value-sm": "Axis ticks, replay times",
+  "tag": "Raw tag names and run ids only",
+  "heading-xl": "View title, set like a drawing title",
+  "heading-lg": "Sheet title",
   "heading-md": "Block title, table header",
   "body-md": "Body text, reasons",
   "body-sm": "Secondary text, notes",
-  "label-md": "Field and tile labels",
-  "chip": "Origin chip, badges, lane labels",
+  "label-md": "Field and readout labels",
+  "chip": "Origin marks, stamps, lane labels",
   "caption": "Footnotes, units beside values"
 } as const
 export const spacingTokens = {"3xs":2,"2xs":4,"xs":6,"sm":8,"md":12,"lg":16,"xl":20,"2xl":24,"3xl":32,"4xl":48} as const
-export const radiusTokens = {"none":0,"sm":2,"md":4,"lg":6,"full":999} as const
+export const radiusTokens = {"none":0,"sm":2,"md":3,"lg":4,"full":999} as const

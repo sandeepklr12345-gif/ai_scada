@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Theme } from './theme'
 import './tokens.css'
 import './components.css'
 
-/* Presentational components of the redesign. They hold no data and make no requests: callers pass values in.
-   A missing value is passed as null and shown as NotConnected, never as an empty box or a zero. */
+/* Presentational components of the redesign ("drawing sheet" direction, see design/DESIGN.md). They hold no data and
+   make no requests: callers pass values in. A missing value is passed as null and shown as NotConnected, never as an
+   empty box or a zero. */
 
 export type Origin = 'MEASURED' | 'DERIVED' | 'CONTEXT' | 'STATUS'
 
@@ -15,28 +16,30 @@ const ORIGIN_HELP: Record<Origin, string> = {
   STATUS: 'Status: a state such as READY or NOT READY',
 }
 
-function Glyph({ children }: { children: ReactNode }) {
+function Glyph({ children, size = 10, box = 10 }: { children: ReactNode; size?: number; box?: number }) {
   return (
-    <svg className="ds-glyph" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+    <svg className="ds-glyph" viewBox={`0 0 ${box} ${box}`} width={size} height={size} aria-hidden="true" focusable="false">
       {children}
     </svg>
   )
 }
 
+/* Shapes borrowed from ISA 5.1 instrument symbols (not a conformant P&ID): a circle is a field instrument, a hexagon a
+   computer function, a square a note, a diamond a state. */
 const ORIGIN_GLYPH: Record<Origin, ReactNode> = {
-  MEASURED: <rect x="1.5" y="1.5" width="7" height="7" fill="currentColor" />,
-  DERIVED: <polygon points="5,0.8 9.2,5 5,9.2 0.8,5" fill="currentColor" />,
-  CONTEXT: <circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.4" />,
-  STATUS: <circle cx="5" cy="5" r="3.4" fill="currentColor" />,
+  MEASURED: <circle cx="6" cy="6" r="4.4" fill="currentColor" />,
+  DERIVED: <polygon points="3.2,1.4 8.8,1.4 11.2,6 8.8,10.6 3.2,10.6 0.8,6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />,
+  CONTEXT: <rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.4" />,
+  STATUS: <polygon points="6,0.8 11.2,6 6,11.2 0.8,6" fill="currentColor" />,
 }
 
-/** Origin of a value. Text plus a distinct shape and outline, so it reads without colour. A DERIVED chip with an href links to its run. */
+/** Origin of a value: instrument shape plus the word. A DERIVED mark with an href links to its run. */
 export function OriginChip({ origin, href }: { origin: Origin; href?: string }) {
-  const className = `ds-chip ds-chip--${origin.toLowerCase()}`
+  const className = `ds-origin ds-origin--${origin.toLowerCase()} t-chip`
   const body = (
     <>
-      <Glyph>{ORIGIN_GLYPH[origin]}</Glyph>
-      <span>{origin}</span>
+      <Glyph size={12} box={12}>{ORIGIN_GLYPH[origin]}</Glyph>
+      <span className="ds-origin-word">{origin}</span>
     </>
   )
   return href ? (
@@ -58,8 +61,9 @@ const SOURCE_TEXT: Record<Source, string> = {
   elia: 'ELIA FLEET · research only · not the 600 MW unit',
 }
 
+/** A stamp. Solid frame = Layer 2, dashed = Layer 1, double = Elia fleet. */
 export function SourceBadge({ source }: { source: Source }) {
-  return <span className={`ds-source ds-source--${source}`}>{SOURCE_TEXT[source]}</span>
+  return <span className={`ds-source ds-source--${source} t-chip`}>{SOURCE_TEXT[source]}</span>
 }
 
 export type ConnectionState = 'online' | 'not-connected' | 'checking'
@@ -78,7 +82,7 @@ const CONNECTION_GLYPH: Record<ConnectionState, ReactNode> = {
 
 export function ConnectionPill({ label, state, note }: { label: string; state: ConnectionState; note?: string }) {
   return (
-    <span className={`ds-pill ds-pill--${state}`} title={note}>
+    <span className={`ds-pill ds-pill--${state} t-chip`} title={note}>
       <Glyph>{CONNECTION_GLYPH[state]}</Glyph>
       <span className="ds-pill-label">{label}</span>
       <strong>{CONNECTION_TEXT[state]}</strong>
@@ -87,19 +91,31 @@ export function ConnectionPill({ label, state, note }: { label: string; state: C
   )
 }
 
-/** Fixed strip on every view. The text comes from GET /contract/banner; this component does not invent it. */
-export function ReplayBanner({ text }: { text: string }) {
+export type TitleField = { label: string; value: string | null }
+
+/** The title block of a drawing, on every view. The sentence comes from GET /contract/banner; this component does not invent it. */
+export function ReplayBanner({ text, fields, children }: { text: string; fields?: TitleField[]; children?: ReactNode }) {
   return (
-    <div className="ds-banner" role="note">
-      <OriginChip origin="CONTEXT" />
-      <span>{text}</span>
-    </div>
+    <header className="ds-title" role="note">
+      <div className="ds-title-mode">
+        <OriginChip origin="CONTEXT" />
+        <strong className="t-heading-md">Historical replay</strong>
+      </div>
+      <p className="ds-title-text">{text}</p>
+      {fields?.map((field) => (
+        <div key={field.label} className="ds-title-field">
+          <span className="t-chip">{field.label}</span>
+          {field.value === null ? <NotConnected compact /> : <span className="t-value-md">{field.value}</span>}
+        </div>
+      ))}
+      {children ? <div className="ds-title-end">{children}</div> : null}
+    </header>
   )
 }
 
 export function ReadinessChip({ ready }: { ready: boolean }) {
   return (
-    <span className={`ds-readiness ${ready ? 'ds-readiness--ready' : 'ds-readiness--not-ready'}`}>
+    <span className={`ds-readiness t-chip ${ready ? 'ds-readiness--ready' : 'ds-readiness--not-ready'}`}>
       <Glyph>
         {ready ? (
           <path d="M1.8 5.4 4.1 7.6 8.3 2.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -132,7 +148,7 @@ const LEVEL_GLYPH: Record<Level, ReactNode> = {
 /** Decision level. Level 1 is never stored, so it appears as neutral text only. */
 export function SeverityBadge({ level }: { level: Level }) {
   return (
-    <span className={`ds-severity ds-severity--l${level}`}>
+    <span className={`ds-severity ds-severity--l${level} t-chip`}>
       <Glyph>{LEVEL_GLYPH[level]}</Glyph>
       {LEVEL_TEXT[level]}
     </span>
@@ -157,7 +173,7 @@ export function QualityBadge({ children }: { children: ReactNode }) {
 export function NotConnected({ reason, compact = false }: { reason?: string; compact?: boolean }) {
   return (
     <span className={`ds-notconnected${compact ? ' ds-notconnected--compact' : ''}`}>
-      <strong>NOT CONNECTED</strong>
+      <strong className="t-chip">NOT CONNECTED</strong>
       {reason ? <small>{reason}</small> : null}
     </span>
   )
@@ -178,24 +194,47 @@ export function DisabledAction({ label, describedBy }: { label: string; describe
   )
 }
 
-export function KpiTile(props: { label: string; value: string | null; unit: string; origin: Origin; time: string | null; reason?: string }) {
-  const { label, value, unit, origin, time, reason } = props
+export type ReadoutScale = { min: string; max: string; fraction: number }
+
+/** One instrument reading as a ruled row: label and replay time left, value right, an optional analog scale below. */
+export function Readout(props: { label: string; value: string | null; unit: string; origin: Origin; time: string | null; reason?: string; scale?: ReadoutScale }) {
+  const { label, value, unit, origin, time, reason, scale } = props
   return (
-    <article className={`ds-kpi${value === null ? ' ds-kpi--empty' : ''}`}>
-      <header>
-        <span className="t-label-md">{label}</span>
-        {value === null ? null : <OriginChip origin={origin} />}
-      </header>
+    <article className="ds-readout">
+      <h3 className="ds-readout-label t-label-md">{label}</h3>
       {value === null ? (
-        <NotConnected reason={reason} />
+        <div className="ds-readout-value"><NotConnected reason={reason} /></div>
       ) : (
-        <p className="ds-kpi-value">
-          <span className="t-kpi">{value}</span>
+        <p className="ds-readout-value">
+          <span className="t-readout">{value}</span>
           <span className="t-caption">{unit}</span>
         </p>
       )}
-      <footer className="t-value-sm">{value === null || time === null ? 'no replay time' : time}</footer>
+      <p className="ds-readout-meta">
+        {value === null ? null : <OriginChip origin={origin} />}
+        <span className="t-value-sm">{value === null || time === null ? 'no replay time' : time}</span>
+      </p>
+      {scale && value !== null ? (
+        <div className="ds-scale" role="img" aria-label={`${value} ${unit} on a scale from ${scale.min} to ${scale.max}`}>
+          <span className="t-caption">{scale.min}</span>
+          <span className="ds-scale-track"><i style={{ width: `${Math.min(1, Math.max(0, scale.fraction)) * 100}%` }} /></span>
+          <span className="t-caption">{scale.max}</span>
+        </div>
+      ) : null}
     </article>
+  )
+}
+
+/** A titled region: a heavy rule above, a hairline under the title. Used in place of a boxed card. */
+export function Sheet({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="ds-sheet" aria-label={title}>
+      <header>
+        <h2 className="t-heading-lg">{title}</h2>
+        {meta ? <div>{meta}</div> : null}
+      </header>
+      {children}
+    </section>
   )
 }
 
@@ -227,7 +266,7 @@ export function DecisionRow({ event, selected = false }: { event: DecisionEvent;
     <div className={`ds-row${selected ? ' ds-row--selected' : ''}`} role="row" tabIndex={0}>
       <span className="t-value-sm" role="cell">{event.time}</span>
       <span role="cell"><SeverityBadge level={event.level} /></span>
-      <span className="t-value-sm" role="cell">{event.action}</span>
+      <span className="t-tag" role="cell">{event.action}</span>
       <span className="t-body-md ds-row-reason" role="cell">{event.reason}</span>
       <span role="cell"><OriginChip origin="STATUS" /> <span className="t-value-sm">{event.status}</span></span>
       <span role="cell"><NotConnected compact /></span>
@@ -247,23 +286,38 @@ export function DecisionRowHeader() {
   )
 }
 
-export function DecisionCard({ event, runHref }: { event: DecisionEvent; runHref: string }) {
+/** An annunciator window for the latest stored decision. Lit at its level, or dark and dashed when nothing is stored.
+    The four actions underneath are shown disabled: there is no write route. */
+export function DecisionCard({ event, runHref, arrived = false }: { event: DecisionEvent | null; runHref: string; arrived?: boolean }) {
+  const state = event ? `ds-ann--l${event.level}${arrived ? ' ds-ann--arrived' : ''}` : 'ds-ann--dark'
   return (
-    <section className="ds-card" aria-label="Latest decision">
-      <header>
-        <SeverityBadge level={event.level} />
-        <OriginChip origin="DERIVED" href={runHref} />
-      </header>
-      <p className="t-value-lg">{event.action}</p>
-      <p className="t-body-md">{event.reason}</p>
-      <p className="t-value-sm ds-muted">{event.time} · replay clock</p>
-      <div className="ds-card-actions">
+    <div className="ds-ann-wrap">
+      <section className={`ds-ann ${state}`} aria-label="Latest stored decision">
+        {event ? (
+          <>
+            <header>
+              <SeverityBadge level={event.level} />
+              <OriginChip origin="DERIVED" href={runHref} />
+            </header>
+            <p className="ds-ann-legend t-value-lg">{event.action}</p>
+            <p className="t-body-md">{event.reason}</p>
+            <p className="t-value-sm">{event.time} · replay clock</p>
+          </>
+        ) : (
+          <>
+            <header><span className="t-chip">Latest stored decision</span></header>
+            <p className="ds-ann-legend t-value-lg">NO STORED EVENT</p>
+            <p className="t-body-sm">Level 1 (automatic) decisions are never stored, so a quiet window shows nothing.</p>
+          </>
+        )}
+      </section>
+      <div className="ds-ann-actions">
         {['Acknowledge', 'Approve', 'Reject', 'Override'].map((label) => (
           <DisabledAction key={label} label={label} describedBy="ds-no-write" />
         ))}
         <small id="ds-no-write" className="t-caption">Not connected: no write route. Nothing here can change the plant.</small>
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -291,9 +345,9 @@ const NAV_GLYPH: Record<NavGlyph, ReactNode> = {
   ),
 }
 
-export function NavRailItem({ label, glyph, active = false, iconOnly = false }: { label: string; glyph: NavGlyph; active?: boolean; iconOnly?: boolean }) {
+export function NavRailItem({ label, glyph, active = false, iconOnly = false, href = '#/design' }: { label: string; glyph: NavGlyph; active?: boolean; iconOnly?: boolean; href?: string }) {
   return (
-    <a className={`ds-nav${active ? ' ds-nav--active' : ''}${iconOnly ? ' ds-nav--icon' : ''}`} href="#/design" aria-current={active ? 'page' : undefined} title={label}>
+    <a className={`ds-nav${active ? ' ds-nav--active' : ''}${iconOnly ? ' ds-nav--icon' : ''}`} href={href} aria-current={active ? 'page' : undefined} title={label}>
       <svg className="ds-nav-icon" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">
         {NAV_GLYPH[glyph]}
       </svg>
@@ -348,5 +402,38 @@ export function InspectorRow({ label, value, unit, reason }: { label: string; va
         )}
       </dd>
     </div>
+  )
+}
+
+export type RulerMark = { at: number; level: 2 | 3; label: string }
+export type RulerTick = { at: number; label: string }
+
+const at = (fraction: number) => ({ '--at': `${Math.min(1, Math.max(0, fraction)) * 100}%` }) as CSSProperties
+
+/** The replay clock as a scale along the bottom of every view. Positions are fractions of the window (0 to 1).
+    To the right of the clock is the forecast horizon: nothing measured exists there, and the dashed frame says so. */
+export function ReplayRuler(props: { clock: string | null; now: number; ticks: RulerTick[]; marks: RulerMark[]; windowLabel: string; aheadLabel: string }) {
+  const { clock, now, ticks, marks, windowLabel, aheadLabel } = props
+  return (
+    <section className="ds-ruler" aria-label="Replay clock">
+      <div className="ds-ruler-head">
+        <h2 className="t-heading-md">Replay clock</h2>
+        <span className="t-caption">{windowLabel}</span>
+      </div>
+      <div className="ds-ruler-track">
+        <div className="ds-ruler-scale" />
+        <div className="ds-ruler-ahead" style={at(now)}><span className="t-caption">{aheadLabel}</span></div>
+        {marks.map((mark) => (
+          <span key={`${mark.at}-${mark.level}`} className={`ds-ruler-mark ds-ruler-mark--l${mark.level}`} style={at(mark.at)} title={mark.label}>
+            <Glyph size={14}>{LEVEL_GLYPH[mark.level]}</Glyph>
+            <span className="ds-visually-hidden">{mark.label}</span>
+          </span>
+        ))}
+        {ticks.map((tick) => (
+          <span key={tick.at} className="ds-ruler-tick t-value-sm" style={at(tick.at)}>{tick.label}</span>
+        ))}
+        <div className="ds-ruler-now" style={at(now)}><span className="t-value-sm">{clock ?? 'no replay clock'}</span></div>
+      </div>
+    </section>
   )
 }

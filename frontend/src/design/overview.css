@@ -1,0 +1,59 @@
+/* Layout of the development-only Plant Overview prototype. Tokens only. */
+html, body { margin: 0; background: var(--color-surface-page); }
+.ov-root { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; background: var(--color-surface-page); color: var(--color-text-primary); font: 400 14px/20px var(--font-sans); }
+.ov-body { display: grid; grid-template-columns: 232px minmax(0, 1fr) 360px; min-height: 0; }
+.ov-rail { overflow: auto; padding: var(--space-sm) 0; border-right: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
+.ov-sheet { min-width: 0; overflow: auto; padding: var(--space-lg) var(--space-2xl) var(--space-2xl); }
+.ov-inspector { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; overflow: auto; padding: var(--space-lg); border-left: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
+.ov-inspector h2 { margin: 0; }
+.ov-meta { display: flex; align-items: center; gap: var(--space-md); }
+.ov-draw { position: relative; margin-top: var(--space-md); border: 1px solid var(--color-border-default); background: var(--color-surface-inset); }
+.ov-draw svg { display: block; width: 100%; height: auto; }
+.ov-stamp { position: absolute; bottom: var(--space-sm); left: var(--space-sm); padding: 2px var(--space-sm); border: 1px dashed var(--color-border-strong); color: var(--color-text-muted); }
+.ov-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-2xl); margin-top: var(--space-md); }
+
+/* The drawing. Colour carries flow type only, and every line is also named in text. */
+.ov-eq { fill: var(--color-surface-panel); stroke: var(--color-border-strong); stroke-width: 1.6; }
+.ov-eq--static { fill: none; }
+.ov-eq--sel { fill: var(--color-surface-raised); stroke: var(--color-text-primary); stroke-width: 2.6; }
+.ov-hit { cursor: pointer; }
+.ov-hit:focus { outline: none; }
+.ov-hit:focus-visible .ov-eq { stroke: var(--color-border-focus); stroke-width: 3.4; }
+.ov-line { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.ov-line--steam { stroke: var(--color-flow-steam); }
+.ov-line--feed { stroke: var(--color-flow-feedwater); }
+.ov-line--cool { stroke: var(--color-flow-cooling); }
+.ov-line--coal { stroke: var(--color-flow-coal); }
+.ov-line--grid { stroke: var(--color-text-secondary); }
+.ov-stub { fill: none; stroke: var(--color-border-strong); stroke-width: 1.2; }
+.ov-stub--dash { stroke-dasharray: 3 2.4; }
+.ov-line--flue { stroke: var(--color-border-strong); stroke-dasharray: 2 4; }
+.ov-shaft { stroke: var(--color-text-secondary); stroke-width: 4; }
+.ov-lab { fill: var(--color-text-muted); font: 600 11px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; }
+.ov-name { fill: var(--color-text-secondary); font: 600 12px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; }
+.ov-val { fill: var(--color-text-primary); font: 600 15px var(--font-sans); font-variant-numeric: tabular-nums; }
+.ov-val--none { fill: var(--color-text-muted); font: 600 11px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; }
+.ov-bub { fill: var(--color-surface-panel); stroke: var(--color-text-primary); stroke-width: 1.6; }
+.ov-bub--derived { stroke: var(--color-series-forecast); }
+.ov-bub--none { stroke: var(--color-border-default); stroke-dasharray: 3 2.4; }
+.ov-bub-t { fill: var(--color-text-primary); font: 600 12px var(--font-sans); text-anchor: middle; dominant-baseline: central; }
+.ov-bub-t--none { fill: var(--color-text-muted); }
+
+@media (max-width: 1500px) {
+  .ov-body { grid-template-columns: 56px minmax(0, 1fr) 320px; }
+  .ov-rail .ds-nav { justify-content: center; padding-inline: 0; }
+  .ov-rail .ds-nav .t-heading-md, .ov-rail .ds-lane { display: none; }
+  .ov-sheet { padding-inline: var(--space-lg); }
+  .ov-readouts { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 1000px) {
+  .ov-root { height: auto; min-height: 100vh; grid-template-rows: auto auto auto; }
+  .ov-body { grid-template-columns: minmax(0, 1fr); }
+  .ov-rail { display: flex; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--color-border-default); }
+  .ov-rail .ds-nav { flex: none; }
+  .ov-sheet { overflow: visible; padding-inline: var(--space-lg); }
+  .ov-draw { overflow-x: auto; }
+  .ov-draw svg { min-width: 780px; }
+  .ov-inspector { border-left: 0; border-top: 1px solid var(--color-border-default); }
+}

@@ -19,6 +19,7 @@ html, body { margin: 0; background: var(--color-surface-page); }
 .ds-g-space .ds-g-r { width: 36px; height: 36px; border: 2px solid var(--color-border-strong); background: transparent; }
 .ds-g-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
 .ds-g-top { align-items: flex-start; }
+.ds-g-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: var(--space-2xl); }
 .ds-g-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: var(--space-lg); }
 .ds-g-table { border: 1px solid var(--color-border-default); border-radius: var(--radius-md); overflow-x: auto; }
 .ds-g-rail { display: flex; flex-direction: column; gap: var(--space-2xs); width: 240px; padding: var(--space-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); }
