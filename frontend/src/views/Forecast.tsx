@@ -154,14 +154,14 @@ export function Forecast() {
         </dl>
 
         <div className="vw-controls">
-          <div className="ds-toggle" role="radiogroup" aria-label="Window">
+          <div className="ds-toggle" role="group" aria-label="Window">
             {WINDOWS.map((value) => (
-              <button key={value} type="button" role="radio" aria-checked={last === value} className={last === value ? 'is-on' : ''} onClick={() => { setLast(value); setHover(null) }}>{value} points</button>
+              <button key={value} type="button" aria-pressed={last === value} className={last === value ? 'is-on' : ''} onClick={() => { setLast(value); setHover(null) }}>{value} points</button>
             ))}
           </div>
-          <div className="ds-toggle" role="radiogroup" aria-label="Forecast horizon">
+          <div className="ds-toggle" role="group" aria-label="Forecast horizon">
             {HORIZONS.map((value) => (
-              <button key={value} type="button" role="radio" aria-checked={horizon === value} className={horizon === value ? 'is-on' : ''} onClick={() => setHorizon(value)}>{value} min</button>
+              <button key={value} type="button" aria-pressed={horizon === value} className={horizon === value ? 'is-on' : ''} onClick={() => setHorizon(value)}>{value} min</button>
             ))}
           </div>
           <span className="t-caption">One point is a stored two-minute step. The route returns at most 720.</span>
@@ -233,13 +233,16 @@ export function Forecast() {
             const value = skill.get(h)
             return (
               <article key={h} className="fc-card" aria-label={`Forecast ${h} minutes ahead`}>
-                <h3 className="t-heading-md">{h} minutes ahead</h3>
+                <header className="fc-card-head">
+                  <h3 className="t-heading-md">{h} minutes ahead</h3>
+                  {prediction ? <OriginChip origin="DERIVED" /> : null}
+                </header>
                 {prediction ? (
                   <>
                     <p className="fc-card-value"><span className="t-readout">{fmt(prediction.predicted_value)}</span> <span className="t-caption">MW</span></p>
                     <p className="t-caption">Issued {replayTime(issued)} for {replayTime(addMinutes(prediction.timestamp, h))}</p>
                     <dl className="fc-card-rows">
-                      <div className="ds-irow"><dt className="t-body-sm">Last measured value held flat</dt><dd>{baseline === null ? <NotConnected compact /> : <span className="t-value-md">{fmt(baseline)} <span className="t-caption">MW</span></span>}</dd></div>
+                      <div className="ds-irow"><dt className="t-body-sm">Last measured value held flat</dt><dd>{baseline === null ? <NotConnected compact /> : <><OriginChip origin="MEASURED" /> <span className="t-value-md">{fmt(baseline)} <span className="t-caption">MW</span></span></>}</dd></div>
                       <div className="ds-irow"><dt className="t-body-sm">Forecast minus held value</dt><dd>{baseline === null ? <NotConnected compact /> : <span className="t-value-md">{signed(prediction.predicted_value - baseline)} <span className="t-caption">MW</span></span>}</dd></div>
                       <div className="ds-irow"><dt className="t-body-sm">Skill against holding the last value, mean of folds</dt><dd>{value === undefined ? <NotConnected compact reason="not stated" /> : <span className="t-value-md">{percent(value)}</span>}</dd></div>
                       <div className="ds-irow"><dt className="t-body-sm">Interval</dt><dd><NotConnected compact reason="none served: the models have none" /></dd></div>

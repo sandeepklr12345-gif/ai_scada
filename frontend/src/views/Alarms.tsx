@@ -53,9 +53,9 @@ export function Alarms() {
           <Section
             title="Decision log"
             aside={
-              <div className="ds-toggle" role="radiogroup" aria-label="Level filter">
+              <div className="ds-toggle" role="group" aria-label="Level filter">
                 {(['all', 2, 3] as const).map((value) => (
-                  <button key={value} type="button" role="radio" aria-checked={filter === value} className={filter === value ? 'is-on' : ''} onClick={() => { setFilter(value); setLimit(PAGE) }}>
+                  <button key={value} type="button" aria-pressed={filter === value} className={filter === value ? 'is-on' : ''} onClick={() => { setFilter(value); setLimit(PAGE) }}>
                     {value === 'all' ? 'All levels' : `Level ${value}`}
                   </button>
                 ))}

@@ -2,7 +2,7 @@
 
 .fc, .alm, .lab, .sc, .out, .ln { padding: var(--space-lg) var(--space-2xl) var(--space-4xl); }
 
-:where(.vw-link, .vw-more, .vw-scroll--log, .vw-tabs a, .vw-eqitem, .vw-details summary, .vw-search input, .vw-search select, .fc-charts):focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+:where(.vw-link, .vw-more, .vw-scroll, .vw-tabs a, .vw-eqitem, .vw-details summary, .vw-search input, .vw-search select, .fc-charts):focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
 /* shared pieces */
 .vw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
@@ -96,6 +96,7 @@
 .fc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-xl); }
 .fc-card { display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-sm); border-top: 2px solid var(--color-border-strong); }
 .fc-card h3, .fc-card p { margin: 0; }
+.fc-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .fc-card-value { display: flex; align-items: baseline; gap: var(--space-xs); }
 .fc-card-rows { margin: var(--space-xs) 0 0; }
 .fc-skill { padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-quality-border); background: var(--color-quality-bg); color: var(--color-quality-fg); }

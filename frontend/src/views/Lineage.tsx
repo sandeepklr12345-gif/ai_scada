@@ -98,7 +98,7 @@ export function Lineage({ runId }: { runId: string | null }) {
         <p className="t-body-sm">Which run produced a number, with which code, settings and data, and what the claims register says about it. Read only.</p>
         {runId ? <RunDetail runId={runId} /> : null}
 
-        <Section title="Runs, newest first" aside={runData ? <span className="t-caption">{runData.n_runs} runs</span> : null}>
+        <Section title="Runs, newest first" aside={runData ? <><OriginChip origin="CONTEXT" /><span className="t-caption">{runData.n_runs} runs</span></> : null}>
           {runData ? (
             <div className="vw-scroll">
               <table className="vw-table">

@@ -36,7 +36,7 @@ export function Plant3D({ selection, onSelect, onFail }: { selection: EquipmentS
   }, [])
   return (
     <div className="p3">
-      <div className="p3-stage" role="img" aria-label="Three-dimensional illustration of the plant. The equipment list reaches the same equipment from the keyboard.">
+      <div className="p3-stage" role="img" aria-label="Three-dimensional illustration of the plant. To pick equipment from the keyboard, switch to the List view.">
         <SceneBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <ThermalPowerPlant

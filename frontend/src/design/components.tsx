@@ -267,7 +267,7 @@ const NOT_READ = <span className="t-caption ds-muted">not read</span>
 /** One row of the decision log. Tag, value-versus-limit and acknowledgement have no source and say so. */
 export function DecisionRow({ event, selected = false }: { event: DecisionEvent; selected?: boolean }) {
   return (
-    <div className={`ds-row${selected ? ' ds-row--selected' : ''}`} role="row" tabIndex={0}>
+    <div className={`ds-row${selected ? ' ds-row--selected' : ''}`} role="row">
       <span className="t-value-sm" role="cell">{event.time}</span>
       <span role="cell">{event.level === null ? <QualityBadge>Level not read</QualityBadge> : <SeverityBadge level={event.level} />}</span>
       <span className="t-tag" role="cell">{event.action ?? NOT_READ}</span>
@@ -371,13 +371,12 @@ export function NavRailItem({ label, glyph, active = false, iconOnly = false, hr
 
 export function ThemeToggle({ theme, onChange }: { theme: Theme; onChange: (theme: Theme) => void }) {
   return (
-    <div className="ds-toggle" role="radiogroup" aria-label="Theme">
+    <div className="ds-toggle" role="group" aria-label="Theme">
       {(['dark', 'light'] as const).map((value) => (
         <button
           key={value}
           type="button"
-          role="radio"
-          aria-checked={theme === value}
+          aria-pressed={theme === value}
           className={theme === value ? 'is-on' : ''}
           onClick={() => onChange(value)}
         >

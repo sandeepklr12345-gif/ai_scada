@@ -163,4 +163,4 @@ A component that has no data for a state shows **Not connected** in place of the
 
 ## Not yet checked
 
-Phases 2 and 3 were run only against a local synthetic mock of the API, never the real API or database. There are no frontend tests and no screen-reader pass. The 3D scene keeps its original animated boiler flames (orange), the one saturated colour in it that is not a fluid line; the animation is illustrative and the legend says so. Bahnschrift is what the author's Windows machine renders; other systems fall back as described.
+Phases 2 to 4 were run only against a local synthetic mock of the API, never the real API or database. Phase 4 audited every view, both themes and both desktop sizes in a desktop browser. There are no frontend tests and no screen-reader pass. The 3D scene keeps its original animated boiler flames (orange), the one saturated colour in it that is not a fluid line; the animation is illustrative and the legend says so. Bahnschrift is what the author's Windows machine renders; other systems fall back as described.

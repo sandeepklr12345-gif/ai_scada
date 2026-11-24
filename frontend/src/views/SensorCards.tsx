@@ -113,7 +113,7 @@ function Unit1({ card }: { card: Unit1Card }) {
         <Section
           key={sensor.sensor}
           title={`${sensor.title}`}
-          aside={<ReadinessChip ready={sensor.readiness === 'READY'} />}
+          aside={<><OriginChip origin="DERIVED" /><ReadinessChip ready={sensor.readiness === 'READY'} /></>}
         >
           <p className="t-body-sm">
             Target tag <span className="t-tag">{sensor.target}</span> · {sensor.unit ?? 'no unit'} · {sensor.n_candidates} candidates · fitted on {sensor.n_fit} rows, calibrated on {sensor.n_calibration}, tested on {sensor.n_test}.
@@ -147,7 +147,7 @@ function Unit2({ card }: { card: Unit2Card }) {
       <Provenance contract={card.contract} protocol={card.protocol} />
       <p className="t-heading-md sc-noestimate">{card.estimate_available ? 'An estimate is available.' : 'No estimate is computed.'} <span className="t-body-sm">{card.reason}</span></p>
       <QualityFlags quality={card.contract.quality} />
-      <Section title="Turbine energy yield" aside={<ReadinessChip ready={card.readiness === 'READY'} />}>
+      <Section title="Turbine energy yield" aside={<><OriginChip origin="DERIVED" /><ReadinessChip ready={card.readiness === 'READY'} /></>}>
         <p className="t-body-sm">Fitted on {card.design.n_fit} rows, calibrated on {card.design.n_calibration}, tested on {card.design.n_test} ({card.design.test_label}). Rows carry no clock.</p>
         <CandidateTable rows={rows} baselines={card.baselines} unit="MWh" />
       </Section>

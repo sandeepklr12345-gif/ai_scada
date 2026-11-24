@@ -237,10 +237,10 @@ export function Overview() {
             meta={
               <div className="vw-meta">
                 <SourceBadge source="layer2" />
-                <div className="ds-toggle" role="radiogroup" aria-label="Plant view">
-                  <button type="button" role="radio" aria-checked={mode === '3d'} className={mode === '3d' ? 'is-on' : ''} disabled={!webgl} title={webgl ? undefined : 'This browser cannot draw 3D (no WebGL)'} onClick={() => { setSceneNote(null); choose('3d') }}>3D</button>
-                  <button type="button" role="radio" aria-checked={mode === 'drawing'} className={mode === 'drawing' ? 'is-on' : ''} onClick={() => choose('drawing')}>Drawing</button>
-                  <button type="button" role="radio" aria-checked={mode === 'list'} className={mode === 'list' ? 'is-on' : ''} onClick={() => choose('list')}>List</button>
+                <div className="ds-toggle" role="group" aria-label="Plant view">
+                  <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'is-on' : ''} disabled={!webgl} title={webgl ? undefined : 'This browser cannot draw 3D (no WebGL)'} onClick={() => { setSceneNote(null); choose('3d') }}>3D</button>
+                  <button type="button" aria-pressed={mode === 'drawing'} className={mode === 'drawing' ? 'is-on' : ''} onClick={() => choose('drawing')}>Drawing</button>
+                  <button type="button" aria-pressed={mode === 'list'} className={mode === 'list' ? 'is-on' : ''} onClick={() => choose('list')}>List</button>
                 </div>
               </div>
             }
@@ -274,11 +274,11 @@ export function Overview() {
             </div>
           </Sheet>
 
-          <Section title="Recent stored decisions" aside={<LevelCount rows={events} />}>
+          <Section title="Recent stored decisions" aside={decisions.status === 'ok' ? <LevelCount rows={events} /> : undefined}>
             {events.length === 0 ? (
               <NotConnected reason={decisions.status === 'ok' ? 'no stored decision events' : 'decision history not received'} />
             ) : (
-              <div className="vw-scroll" role="table" aria-label="Recent stored decisions">
+              <div className="vw-scroll" role="table" aria-label="Recent stored decisions" tabIndex={0}>
                 <DecisionRowHeader />
                 {events.slice(0, 5).map((row) => (
                   <DecisionRow key={row.event_id} event={toEvent(row)} />

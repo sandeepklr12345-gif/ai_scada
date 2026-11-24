@@ -110,7 +110,7 @@ Checks per step: `npm run build` and `npm run lint` pass; a text search for the 
 
 ## 8. Not done and not verified
 
-- When this was written the dashboard was not run or built. Update 2026-11-25: the redesign on branch `redesign/control-room` (Phase 2) builds and was run on screen, but only against a local synthetic mock of the API, never against the real API or database; it has no automated tests and no screen-reader pass.
+- When this was written the dashboard was not run or built. Update 2026-11-25: the redesign on branch `redesign/control-room` (Phase 2) builds and was run on screen, but only against a local synthetic mock of the API, never against the real API or database (Phase 4 audit, 2026-11-25: every view, both themes, both desktop sizes, no overflow or clipping, keyboard walk done; see plan 17.29); it has no automated tests and no screen-reader pass.
 - No database route was called (no password was used).
 - The pilot was not run and its settings file is not written.
 - B1 to B4 were built afterwards (section 4).

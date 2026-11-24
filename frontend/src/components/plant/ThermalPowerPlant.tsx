@@ -165,7 +165,7 @@ function ThermalPowerPlant({
         far: 180,
       }}
       dpr={[1, 1.25]}
-      shadows
+      shadows="percentage"
       frameloop={still ? 'demand' : 'always'}
       gl={{ antialias: true, alpha: false }}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => onContextLost?.())}
