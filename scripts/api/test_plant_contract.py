@@ -28,7 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.api import contract as C  # noqa: E402
-from scripts.api import lineage, plant_contract as P  # noqa: E402
+from scripts.api import decision_events, lineage, plant_contract as P  # noqa: E402
 from scripts.decision_support.decision_engine import DecisionInput  # noqa: E402
 
 MAIN = PROJECT_ROOT / "scripts" / "api" / "main.py"
@@ -206,9 +206,9 @@ def test_predictions_and_history_keep_their_keys_and_add_a_derived_block(world):
     assert body["contract"]["value_origin"] == "DERIVED" and body["contract"]["run_id"] == RUN
     assert "NO_STORED_PREDICTIONS" in _from_main("predictions_latest", {"postgres_storage": FakeStorage(), "plant_contract": P})()["contract"]["quality"]
 
-    events = [{"event_id": 1, "model_domain": "600MW"}]
+    events = [{"event_id": 1, "model_domain": "600MW", "decision": {"level": "LEVEL_2", "action": "APPROVAL_REQUIRED", "reason": "r"}}]
     ns = {"Optional": Optional, "HTTPException": HTTPException, "recent_decision_events": lambda storage, domain=None: list(events),
-          "postgres_storage": None, "plant_contract": P}
+          "decision_event_flags": decision_events.decision_event_flags, "postgres_storage": None, "plant_contract": P}
     history = _from_main("decision_history", ns)()
     assert set(history) == {"status", "events", "contract"} and history["events"] == events
     assert history["contract"]["run_id"] == RUN and "NO_STORED_EVENTS" not in history["contract"]["quality"]

@@ -37,7 +37,7 @@ from config.project_paths import FEATURES_DIR
 
 
 from scripts.database.postgres_storage import PostgreSQLStorage
-from scripts.api.decision_events import recent_decision_events
+from scripts.api.decision_events import decision_event_flags, recent_decision_events
 
 from scripts.api.lane_keys import write_key
 from scripts.api import plant_contract, series as series_view
@@ -317,13 +317,7 @@ def persist_dss_decision_event(
 
         f"reason={decision.reason}; "
 
-        f"anomaly_score={decision.anomaly_score}; "
-
-        f"predicted_attack_mechanism="
-
-        f"{decision.predicted_attack_mechanism}; "
-
-        f"classifier_score={decision.classifier_score}"
+        f"anomaly_score={decision.anomaly_score}"
 
     )
 
@@ -1115,7 +1109,7 @@ def decision_history(model_domain: Optional[str] = None):
 
         "events": events,
 
-        "contract": plant_contract.decision_stamp(has_values=bool(events)),
+        "contract": plant_contract.decision_stamp(has_values=bool(events), flags=decision_event_flags(events)),
 
     }
 

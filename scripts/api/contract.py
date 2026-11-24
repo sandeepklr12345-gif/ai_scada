@@ -147,7 +147,7 @@ ROUTES: Tuple[Route, ...] = (
     Route("GET", "/decision/history", "main", (L.PLANT,),
           {"status": O.STATUS, "events": O.DERIVED, "events.event_id": O.CONTEXT, "events.timestamp": O.CONTEXT,
            "events.source_id": O.CONTEXT, "events.equipment_id": O.CONTEXT, "events.event_type": O.CONTEXT,
-           "events.model_domain": O.CONTEXT, "events.status": O.STATUS, "contract": O.CONTEXT},
+           "events.model_domain": O.CONTEXT, "events.status": O.STATUS, "events.decision": O.DERIVED, "contract": O.CONTEXT},
           "Recent stored decision-support events, each labelled with its model domain (one query per lane key)"),
     Route("GET", "/outage-risk/summary", "outage_risk", (L.OUTAGE,),
           {**_OUTAGE_ENVELOPE, "protocol": O.CONTEXT, "paper_reference": O.CONTEXT, "headline": O.DERIVED,

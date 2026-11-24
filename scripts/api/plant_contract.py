@@ -149,7 +149,7 @@ def forecast_stamp(*, has_values: bool = True) -> Dict[str, Any]:
                  time_basis=TIME_BASIS, quality=quality, lineage=_lineage(report, skill))
 
 
-def decision_stamp(*, anomaly_state: Optional[str] = None, has_values: bool = True) -> Dict[str, Any]:
+def decision_stamp(*, anomaly_state: Optional[str] = None, has_values: bool = True, flags: Sequence[str] = ()) -> Dict[str, Any]:
     """Contract block for decisions (``/decision``, ``/decision/history``). The run is the evaluation of the
     forecasts that feed the rules; the rules themselves have no recorded evaluation run (``rules_evaluation_run``)."""
     report = _evaluation()
@@ -159,6 +159,7 @@ def decision_stamp(*, anomaly_state: Optional[str] = None, has_values: bool = Tr
         quality.append("ANOMALY_STATE_" + _flag(anomaly_state))
     if not has_values:
         quality.append("NO_STORED_EVENTS")
+    quality.extend(f for f in flags if f not in quality)
     lineage_block = _lineage(report, skill)
     lineage_block.update(
         rule_engine_file=DECISION_ENGINE.relative_to(PROJECT_ROOT).as_posix(),
