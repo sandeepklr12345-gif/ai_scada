@@ -19,13 +19,26 @@ from scripts.ui_pilot import pilot  # noqa: E402
 
 @pytest.fixture()
 def protocol_file(tmp_path: Path) -> Path:
+    """A draft copy of the committed settings (the committed file is declared, so the stamp is cleared in the copy only)."""
+    protocol = pilot.load()
+    protocol["declared_utc"] = None
+    protocol["frontend"]["commit_at_declaration"] = None
+    protocol["status"] = "Draft copy for tests."
     target = tmp_path / "ui_pilot_protocol.json"
-    shutil.copyfile(pilot.PROTOCOL, target)
+    with target.open("w", encoding="utf-8", newline="\n") as handle:
+        json.dump(protocol, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
     return target
 
 
 def test_committed_protocol_design_is_sound():
     assert pilot.check(pilot.load()) == []
+
+
+def test_committed_protocol_stays_declared_with_its_build():
+    protocol = pilot.load()
+    assert pilot.declared(protocol)
+    assert protocol["frontend"]["commit_at_declaration"]
 
 
 def test_blocks_follow_start_condition_and_pairs():
@@ -66,9 +79,9 @@ def declared_protocol(protocol_file: Path) -> tuple[dict, str]:
     return pilot.load(protocol_file), pilot.sha256(protocol_file)
 
 
-def test_nothing_is_recorded_before_declaration(tmp_path: Path):
+def test_nothing_is_recorded_before_declaration(protocol_file: Path, tmp_path: Path):
     with pytest.raises(ValueError, match="draft"):
-        pilot.append_trial(pilot.load(), "x", tmp_path, person="P1", task="T1", correct="y", seconds=30, confidence=4, timed_out="n")
+        pilot.append_trial(pilot.load(protocol_file), "x", tmp_path, person="P1", task="T1", correct="y", seconds=30, confidence=4, timed_out="n")
     assert not (tmp_path / "trials.csv").exists()
 
 
