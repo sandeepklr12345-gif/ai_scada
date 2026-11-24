@@ -112,7 +112,7 @@ Checks per step: `npm run build` and `npm run lint` pass; a text search for the 
 
 - When this was written the dashboard was not run or built. Update 2026-11-25: the redesign on branch `redesign/control-room` (Phase 2) builds and was run on screen, but only against a local synthetic mock of the API, never against the real API or database (Phase 4 audit, 2026-11-25: every view, both themes, both desktop sizes, no overflow or clipping, keyboard walk done; see plan 17.29); it has no automated tests and no screen-reader pass.
 - No database route was called (no password was used).
-- The pilot was not run and its settings file is not written.
+- The pilot was not run and its settings file is not written. Update 2026-11-25: a draft settings file (`config/ui_pilot_protocol.json`, not declared), a facilitator tool with tests (`scripts/ui_pilot/`) and a guide (`docs/UI_PILOT.md`) now exist; no person has taken part.
 - B1 to B4 were built afterwards (section 4).
 - B2's two SQL statements were tested against a fake connection only; none ran against PostgreSQL. B4 was tested against fakes and an in-memory store; the stored rows of the owner's database were not looked at.
 - Whether the rule that `frontend/` is off limits is lifted is the owner's decision. Update 2026-11-25: the owner opened `frontend/` for the redesign, and its seven views now read B1 to B4 (series, Unit 1 and Unit 2 sensor cards, structured decision fields) through GET routes only; that reading is tested against the mock, not the real database.
