@@ -1,12 +1,12 @@
 {
-  "declared_utc": null,
-  "status": "DRAFT, not declared. Written for the owner to approve. No person has taken part and no result exists. When the owner approves, `python scripts/ui_pilot/pilot.py declare --yes` sets declared_utc and prints this file's SHA-256; every result row then records the hash it was collected under. After that a change is an amendment (see `amendments`), never a silent edit.",
+  "declared_utc": "2026-11-24T22:16:25+00:00",
+  "status": "Declared by the owner's approval before the first person. Every result row records the SHA-256 this file had when it was collected. A later change is an amendment (see `amendments`), written with its date and reason; it is never a silent edit.",
   "name": "UI pilot task test (docs/FRONTEND_SPEC.md section 7)",
   "purpose": "Screen whether the origin chips and the 2D inspector let a reader tell measured from computed values, and whether the 3D view adds anything. A pilot, not an operator study.",
   "claim_limit": "Reported as 'pilot, n = <people>'. Counts, ranges and medians only: no significance test, no p-value, no claim that 3D helps or hurts, nothing about operators or real plant use.",
   "frontend": {
     "branch": "redesign/control-room",
-    "commit_at_declaration": null,
+    "commit_at_declaration": "dd751e4",
     "start": "npm --prefix frontend run dev -- --port 5173 --strictPort, against the owner's real API (the same API for every person); never the synthetic mock, whose numbers are invented",
     "setup": "One screen, 1920x1080 (or 1366x768, written down once and the same for everyone), dark theme, mouse and keyboard, a stopwatch held by the facilitator. The page opens at #/overview with the Generator selected."
   },

@@ -18,6 +18,7 @@ import csv
 import hashlib
 import json
 import statistics
+import subprocess
 import sys
 import urllib.request
 from collections import Counter
@@ -87,6 +88,15 @@ def declared(protocol: dict) -> bool:
     return protocol.get("declared_utc") is not None
 
 
+def frontend_commit() -> str | None:
+    """The last commit that touched frontend/ (what the people will see), or None when git cannot say."""
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%h", "--", "frontend"], cwd=ROOT, capture_output=True, text=True, timeout=20, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out or None
+
+
 def declare(path: Path = PROTOCOL) -> str:
     """Stamp the protocol as declared (time and status) and return the SHA-256 of the file as written."""
     protocol = load(path)
@@ -96,6 +106,7 @@ def declare(path: Path = PROTOCOL) -> str:
     if problems:
         raise ValueError("not declared, design problems: " + "; ".join(problems))
     protocol["declared_utc"] = now()
+    protocol["frontend"]["commit_at_declaration"] = frontend_commit()
     protocol["status"] = ("Declared by the owner's approval before the first person. Every result row records the SHA-256 this file had when it was "
                           "collected. A later change is an amendment (see `amendments`), written with its date and reason; it is never a silent edit.")
     with path.open("w", encoding="utf-8", newline="\n") as handle:

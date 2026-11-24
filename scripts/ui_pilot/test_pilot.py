@@ -54,6 +54,8 @@ def test_declare_stamps_and_hash_matches_the_file(protocol_file: Path):
     assert digest == hashlib.sha256(protocol_file.read_bytes()).hexdigest()
     after = pilot.load(protocol_file)
     assert pilot.declared(after) and list(after) == list(before)
+    commit = after["frontend"]["commit_at_declaration"]
+    assert commit is None or len(commit) >= 7
     assert b"\r\n" not in protocol_file.read_bytes()
     with pytest.raises(ValueError):
         pilot.declare(protocol_file)
