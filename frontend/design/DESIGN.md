@@ -1,10 +1,23 @@
 # AI-SCADA dashboard: design system (Phase 1)
 
-2026-11-25, branch `redesign/control-room`. Read `PRODUCT.md` and `SHAPE.md` first. The machine-readable source is `tokens.json`; the tables below are generated from it, so they cannot drift from it. Phase 3 turns the same file into CSS variables.
+2026-11-25, branch `redesign/control-room`. Read `PRODUCT.md` and `SHAPE.md` first. The machine-readable source is `tokens.json`; the tables below are generated from it, and `npm run tokens` turns the same file into the CSS variables the app uses.
 
-## Status of the Figma file
+## Where the design lives
 
-The file **AI-SCADA Redesign** exists (<https://www.figma.com/design/Mi98b9H89L7zFlAC4FRSSs>) and is **empty**: no variables, styles or components were built in it. Figma's MCP quota for this account (a View seat on a Starter plan: 20 read-tool calls a month, per Figma's rate-limit page) ran out after the first calls. Two Figma facts also shape the build: the Starter plan allows **one mode per variable collection**, so a Dark/Light mode switch is not available in Figma; the plan is two colour collections, `Color (Dark)` and `Color (Light)`, with the same variable names, and a light copy of any frame is made by re-binding to the light collection by name. In code nothing changes: CSS variables switch under `[data-theme]`. Everything in this file is independent of Figma and was checked for contrast.
+The design system is built **in code, not in Figma**. The Figma file **AI-SCADA Redesign** (<https://www.figma.com/design/Mi98b9H89L7zFlAC4FRSSs>) exists and is **empty**. Figma's MCP quota for this account (a View seat on a Starter plan: 20 read-tool calls a month, per Figma's rate-limit page) ran out after the first calls, and the quota was not worked around. The user chose to design in code on 2026-11-25, which replaces the Figma-first plan of the redesign prompt; the empty file stays unused. Two Figma facts, kept in case the file is used later: the Starter plan allows one mode per variable collection, so a Dark/Light switch would need two colour collections with the same names.
+
+What exists, all under `frontend/`:
+
+| Piece | Where |
+|---|---|
+| Source of truth | `design/tokens.json` |
+| Generator and drift check | `scripts/build-tokens.mjs`, run as `npm run tokens` and `npm run tokens:check` |
+| Generated CSS variables and TypeScript tokens | `src/design/tokens.css`, `src/design/tokens.generated.ts` (do not edit by hand) |
+| Theme handling | `src/design/theme.ts` (remembered choice, then system preference, then dark) |
+| Presentational components | `src/design/components.tsx`, `src/design/components.css` |
+| Review page, development only | `src/design/Gallery.tsx` at `#/design`; it is not in the production build (bundle hashes identical to the commit before it) |
+
+The page you review is the gallery, in both themes, at 1920 by 1080 and 1366 by 768.
 
 ## Principles carried into the tokens
 
@@ -35,7 +48,7 @@ Grey by default; colour only for abnormal states, on one severity scale (amber f
 | `severity/l2-fg` | #F5C452 | #8A5A00 | `--color-severity-l2-fg` | Level 2 (approval required): text and icon |
 | `severity/l2-bg` | #3D2C08 | #FCEFC9 | `--color-severity-l2-bg` | Level 2 background |
 | `severity/l2-border` | #D9980F | #8A5A00 | `--color-severity-l2-border` | Level 2 outline |
-| `severity/l3-fg` | #F0807A | #9E1F1A | `--color-severity-l3-fg` | Level 3 (human decision): text and icon |
+| `severity/l3-fg` | #F0807A | #9E1F1A | `--color-severity-l3-fg` | Level 3 (human only): text and icon |
 | `severity/l3-bg` | #431412 | #FBDADA | `--color-severity-l3-bg` | Level 3 background |
 | `severity/l3-border` | #D7372F | #D7372F | `--color-severity-l3-border` | Level 3 outline |
 | `quality/fg` | #AAB4F0 | #3F4BA8 | `--color-quality-fg` | Data-quality badge text: flags, NOT READY, Not connected |
@@ -98,11 +111,11 @@ Grey by default; colour only for abnormal states, on one severity scale (amber f
 | Origin chip CONTEXT | No fill, no outline, hollow-circle glyph, `text/muted`, text `CONTEXT` |
 | Origin chip STATUS | No fill, solid `border/strong` outline, filled-circle glyph, text `STATUS` |
 | Decision level 2 | Triangle glyph, amber, text `LEVEL 2 · APPROVAL REQUIRED` |
-| Decision level 3 | Octagon glyph, red, text `LEVEL 3 · HUMAN DECISION` |
+| Decision level 3 | Octagon glyph, red, text `LEVEL 3 · HUMAN ONLY` |
 | Data-quality badge | Indigo, rectangular, small `i` glyph, plain-language text; never the same shape as a severity badge |
 | NOT READY / READY | Indigo outlined chip with text; READY is never green |
 | Not connected | Dashed `border/default` outline, `text/muted`, text `NOT CONNECTED` and the reason on a second line |
-| Disabled action | `surface/raised` fill, `text/disabled`, text plus `Not connected: no write route`; never focusable as an action |
+| Disabled action | `surface/raised` fill, `text/disabled`, text plus `Not connected: no write route`; `aria-disabled="true"`, still focusable so a keyboard user can read why, and it does nothing when activated |
 | Chart series | Measured: solid 2 px. Forecast: 2 min solid thin with circle markers; 10 min dashed 6/3 with square markers; 30 min dotted 2/3 with diamond markers. Residual: neutral line or bars with a zero line. Gridlines `border/subtle`. No fills under lines |
 
 ## Components to build (Phase 1 inventory)
@@ -122,7 +135,7 @@ Grey by default; colour only for abnormal states, on one severity scale (amber f
 | Chart Frame | Kind = Trend, Residual; State = Data, Not connected; legend with chips | surface/inset, border/subtle, series/* |
 | Decision Log Row | Level = 2, 3; State = Default, Selected; Tag, Value vs limit, Acknowledged = Not connected | surface/panel, surface/raised, severity/* |
 | Decision Card | Level = 2, 3; includes disabled Acknowledge, Approve, Reject, Override | surface/panel, severity/*, text/* |
-| Nav Rail Item | State = Default, Active; Width = Expanded, Icon only; plus Lane Label | surface/panel, fill/strong, text/* |
+| Nav Rail Item | State = Default, Active; Width = Expanded, Icon only; Glyph = one of seven line icons (plant, forecast, alarms, cards, live, outage, lineage); plus Lane Label | surface/panel, fill/strong, text/* |
 | Theme Toggle | Theme = Dark, Light | border/strong, fill/strong |
 | Inspector Row and Block | Block = Measured, Derived, Residual, Lineage; Row has label, value, unit, chip | surface/panel, border/subtle, value type styles |
 

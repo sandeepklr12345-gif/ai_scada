@@ -37,7 +37,7 @@ No operator study exists. "Operator" here is a design intent, not evidence. The 
 ## Vocabulary
 
 - **Origin chips:** MEASURED (a stored plant value, replayed), DERIVED (computed by a model or rule), CONTEXT (background, such as the banner or run list), STATUS (a state such as READY or NOT READY).
-- **Decision levels** (from the rule engine): Level 1 automatic (never stored), Level 2 approval required, Level 3 human decision. The API's own labels are shown, not renamed.
+- **Decision levels** (from the rule engine): Level 1 automatic (never stored), Level 2 approval required, Level 3 human only (`HUMAN_ONLY`). The API's own labels are shown, not renamed.
 - **Quality flags:** the strings in `contract.quality`, shown as data-quality badges with a plain-language line.
 
 ## What it will not do (non-goals)

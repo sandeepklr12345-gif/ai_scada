@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build --configLoader native",
     "lint": "oxlint",
+    "tokens": "node scripts/build-tokens.mjs",
+    "tokens:check": "node scripts/build-tokens.mjs --check",
     "preview": "vite preview"
   },
   "dependencies": {
