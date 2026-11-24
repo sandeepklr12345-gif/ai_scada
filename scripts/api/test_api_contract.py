@@ -30,6 +30,7 @@ from scripts.api import contract as C  # noqa: E402
 from scripts.api import lane_keys  # noqa: E402
 from scripts.api import lineage  # noqa: E402
 from scripts.api.outage_risk import ENV_VAR as OUTAGE_ENV, router as outage_router  # noqa: E402
+from scripts.api.test_unit1_card_route import add_unit1_card  # noqa: E402
 from scripts.outage_risk.test_outage_risk_api import _robustness_fixture  # noqa: E402
 
 MAIN = PROJECT_ROOT / "scripts" / "api" / "main.py"
@@ -361,7 +362,8 @@ def test_stamp_enforces_the_rules_of_each_origin():
 # headers and the write guard
 # --------------------------------------------------------------------------
 
-def test_every_get_route_sets_the_contract_headers(client):
+def test_every_get_route_sets_the_contract_headers(client, world):
+    add_unit1_card(world)  # not in the shared fixture: it would change the run catalogue the lineage tests count
     for route in C.ROUTES:
         if route.method != "GET" or route.module == "main":
             continue
@@ -380,7 +382,7 @@ def test_unknown_get_is_404_and_still_marked_as_replay(client):
 
 
 @pytest.mark.parametrize("method", ["post", "put", "patch", "delete"])
-@pytest.mark.parametrize("path", ["/command", "/control/setpoint", "/lineage/runs", "/virtual-sensors/unit2-tey", "/outage-risk/summary", "//forecast", "/forecast/"])
+@pytest.mark.parametrize("path", ["/command", "/control/setpoint", "/lineage/runs", "/virtual-sensors/unit2-tey", "/virtual-sensors/unit1", "/outage-risk/summary", "//forecast", "/forecast/"])
 def test_write_methods_to_unregistered_paths_are_refused(client, method, path):
     response = getattr(client, method)(path)
     assert response.status_code == 405
@@ -430,7 +432,8 @@ def test_contract_endpoints(client):
 # every response: origin on every field, valid contract block
 # --------------------------------------------------------------------------
 
-def test_every_field_of_every_testable_route_has_an_origin_and_a_valid_contract_block(client):
+def test_every_field_of_every_testable_route_has_an_origin_and_a_valid_contract_block(client, world):
+    add_unit1_card(world)
     params = {"/outage-risk/robustness": {"include_grid": "true"}}
     for route in C.ROUTES:
         if route.method != "GET" or route.module == "main" or "*" in route.fields:

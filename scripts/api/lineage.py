@@ -8,6 +8,7 @@ Nothing here computes a model or writes a file. It reads the JSON reports under 
 * ``GET /lineage/runs/{run_id}``            one run and the register claims that cite it
 * ``GET /lineage/claims``                   the claims register (filter by status)
 * ``GET /virtual-sensors/unit2-tey``        result of the Unit 2 turbine-energy-yield estimate card
+* ``GET /virtual-sensors/unit1``            result of the Unit 1 (600 MW) exploratory virtual-sensor card
 
 The reports directory defaults to ``reports`` and the register to ``docs/claims_register.csv``; override with
 ``AI_SCADA_REPORTS_DIR`` and ``AI_SCADA_CLAIMS_REGISTER`` (used by the tests).
@@ -304,4 +305,131 @@ def unit2_tey_card() -> Dict[str, Any]:
             "reason": ("Some candidate passed both declared criteria." if passed else
                        "No candidate passed both declared criteria (accuracy against the best single input, and 85 to 95% "
                        "coverage of the 90% interval), so no estimate or interval is offered."),
+            **body}
+
+
+# --------------------------------------------------------------------------
+# Unit 1 (600 MW) exploratory virtual-sensor card
+# --------------------------------------------------------------------------
+
+UNIT1_REPORT = ("virtual_sensors", "unit1_sensor_card.json")
+# Unit of each target tag, as recorded in reports/data_audit/unit1_audit.json (a test compares the two).
+UNIT1_TARGET_UNITS = {"power": "MW", "oxygen": "%", "air_preheater": "\u00b0C"}
+UNIT1_MODELS = ("ridge", "hgb")
+UNIT1_PARTS = ("test", "first_half", "second_half")
+UNIT1_LIMITS = (
+    "One week (189 hours) of one unit at two-minute steps: nothing here shows seasonal change, slow degradation or another unit.",
+    "An estimate from other tags at the same instant is a consistency check on the target tag, not a forecast, not a diagnosis and not "
+    "independent evidence; the steam flows and the generator power, for one, are two views of one process.",
+    "The week holds no fault labels, so nothing here detects a fault.",
+    "Eighteen candidates were tried and none was selected, with no correction for multiplicity, so one pass is not strong evidence on its own.",
+    "The last stretch of the week runs above the power range seen in the fit rows, so a share of the test rows lies outside the input "
+    "envelope and gets no estimate (not_ready_share per candidate; claim U1-04).",
+    "Found after the results were seen (post hoc): in roughly the last ten hours of the week the feedwater and reheat steam flows stop "
+    "tracking generator power. The cause is unknown and the study did not test it as the reason the power estimate fails (claim U1-03).",
+)
+
+
+def _unit1_candidates(block: Dict[str, Any]) -> List[Dict[str, Any]]:
+    rows: List[Dict[str, Any]] = []
+    for tier, t in block["tiers"].items():
+        for model in UNIT1_MODELS:
+            s = t["series"].get(model)
+            if s is None:
+                continue
+            m = s["metrics"]["test"]
+            rows.append({
+                "tier": tier, "model": model, "inputs": t["inputs"],
+                "rmse": m["rmse"], "mae": m["mae"], "r2": m["r2"], "bias": m["bias"],
+                "ratio_vs_b1": {k: s["ratio_vs_B1"][k] for k in UNIT1_PARTS},
+                "interval_nominal": s["interval"]["nominal"],
+                "interval_coverage": {k: s["interval"]["coverage"][k] for k in UNIT1_PARTS},
+                "not_ready_share": t["envelope"]["not_ready_share"]["test"],
+                "rmse_inside_envelope": s["rmse_inside_envelope"]["rmse"],
+                "rmse_outside_envelope": s["rmse_outside_envelope"]["rmse"],
+                "S1_accuracy": s["criteria"]["S1_accuracy"], "S2_interval": s["criteria"]["S2_interval"],
+                "passes": s["criteria"]["passes"],
+            })
+    return rows
+
+
+def _unit1_baselines(block: Dict[str, Any]) -> List[Dict[str, Any]]:
+    rows = []
+    for tier, t in block["tiers"].items():
+        for name in ("B0", "B1"):
+            m = t["series"][name]["metrics"]["test"]
+            rows.append({"tier": tier, "baseline": name, "input": t["b1"]["input"] if name == "B1" else None,
+                         "rmse": m["rmse"], "r2": m["r2"]})
+    return rows
+
+
+def _unit1_sensor(key: str, block: Dict[str, Any]) -> Dict[str, Any]:
+    candidates = _unit1_candidates(block)
+    passing = [f"{c['tier']}/{c['model']}" for c in candidates if c["passes"]]
+    return {
+        "sensor": key, "title": block["title"], "target": block["target"], "unit": UNIT1_TARGET_UNITS.get(key),
+        "n_fit": block["n_fit"], "n_calibration": block["n_calibration"], "n_test": block["n_test"],
+        "regime_cuts": block["regime_cuts"],
+        "readiness": "READY" if passing else "NOT_READY", "n_candidates": len(candidates), "passing": passing,
+        "candidates": candidates, "baselines": _unit1_baselines(block),
+        "envelope": {tier: {"not_ready_share": t["envelope"]["not_ready_share"],
+                            "share_flagged_by_range": t["envelope"].get("share_flagged_by_range"),
+                            "share_flagged_by_joint_distance_only": t["envelope"].get("share_flagged_by_joint_distance_only")}
+                     for tier, t in block["tiers"].items()},
+    }
+
+
+@sensor_router.get("/unit1")
+def unit1_sensor_card() -> Dict[str, Any]:
+    """Result of the declared test of three exploratory virtual sensors on Unit 1 (the 600 MW unit, one week).
+
+    ``readiness`` is given per sensor: READY only if some candidate of that sensor passed both declared criteria,
+    otherwise NOT_READY. The contract block carries no single readiness, because the three sensors differ. No live
+    estimate is served: the endpoint reports the card, it does not compute an estimate.
+    """
+    path = reports_dir().joinpath(*UNIT1_REPORT)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail=(
+            "The Unit 1 sensor card has not been generated. Run 'python -X utf8 -m scripts.virtual_sensors.unit1_sensor_eval "
+            "--out reports/virtual_sensors'."))
+    try:
+        report = read_json(path)
+        sensors = [_unit1_sensor(key, block) for key, block in report["results"].items()]
+        protocol, code, data = report.get("protocol") or {}, report.get("code") or {}, report.get("data") or {}
+        split = (protocol.get("content") or {}).get("split") or {}
+        summary = report["summary"]
+        passed = bool(summary["passes"])
+        some_outside = any(c["not_ready_share"] > 0 for s in sensors for c in s["candidates"])
+        quality = ["ONE_WEEK_OF_DATA", "EXPLORATORY_NO_MULTIPLICITY_CORRECTION", "NO_YEAR_OR_TIME_ZONE_IN_SOURCE"]
+        quality += ["SOME_TEST_ROWS_OUTSIDE_INPUT_ENVELOPE"] if some_outside else []
+        quality += ["PASS_IS_A_CONSISTENCY_CHECK_NOT_INDEPENDENT_EVIDENCE"] if passed else ["NO_CANDIDATE_PASSES"]
+        contract = stamp(
+            Origin.DERIVED, Lane.PLANT, run_id=report.get("run_id"),
+            source_id="600 MW unit one-week operating data, historical file (not a live feed)",
+            unit_id="Unit 1, 600 MW coal-fired unit",
+            time_basis="file order at two-minute steps over one week; the source's time label has no year or time zone",
+            quality=quality,
+            lineage={"report": "/".join(UNIT1_REPORT), "created_utc": report.get("created_utc"),
+                     "protocol_file": protocol.get("file"), "protocol_sha256": protocol.get("sha256"),
+                     "code_git_head": code.get("git_head"), "code_module_sha256": code.get("module_sha256"),
+                     "data_file": data.get("file"), "data_sha256": data.get("sha256"),
+                     "register_claims": ["U1-02", "U1-03", "U1-04"]})
+        body = {
+            "scope": report.get("scope"),
+            "protocol": {"file": protocol.get("file"), "sha256": protocol.get("sha256"), "declared_utc": protocol.get("declared_utc"),
+                         "note": "Settings were written before the first fit and first committed to git afterwards, so this is a declared protocol, not a registered pre-registration."},
+            "design": {"rows": data.get("rows"), "blocks": data.get("blocks"), "gap_rows": split.get("gap_rows")},
+            "sensors": sensors,
+            "summary": {k: summary[k] for k in ("candidates", "passes", "S1_only", "S2_only", "neither")},
+            "limits": list(UNIT1_LIMITS),
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise HTTPException(status_code=500, detail="The Unit 1 sensor card report could not be read.") from error
+
+    return {"status": "success", "contract": contract, "estimate_available": False,
+            "reason": ("At least one candidate passed both declared criteria (see sensors[].passing). No live estimate is served, and a pass is "
+                       "a consistency check between tags at the same instant, found among eighteen candidates in one week."
+                       if passed else
+                       "No candidate passed both declared criteria (accuracy against the best single input, and 85 to 95% coverage "
+                       "of the 90% interval), so no estimate or interval is offered."),
             **body}

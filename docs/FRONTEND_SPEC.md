@@ -34,22 +34,23 @@ These come from the data contract and from the plan (table row 5: no control pat
 | Need | Route | Origin | Notes |
 |---|---|---|---|
 | Replay banner | `GET /contract/banner` | CONTEXT | `mode`, `text`, `live_plant_connection`, `control_path`, `writes_to_plant` |
-| Origin vocabulary and field map | `GET /contract/origins`, `/contract/routes` | CONTEXT | 19 routes, per-field origin, lane, writes |
+| Origin vocabulary and field map | `GET /contract/origins`, `/contract/routes` | CONTEXT | 20 routes, per-field origin, lane, writes |
 | 600 MW latest values | `GET /runtime/latest`, `/runtime/raw` | MEASURED (replayed) | `contract` block in the body since B1 (source, unit, replay time basis, quality flags) |
 | Trend: measured, forecast made for that moment, signed residual (generator power only) | `GET /runtime/series?tag=power&last=120` | MEASURED and DERIVED | Built as B2: points oldest first, newest replay only, `contract` is the DERIVED block with the measured block inside `lineage.measured_values` |
 | Forecasts | `GET /predictions/latest` | DERIVED | `contract` block since B1: run id, lineage, skill against holding the last value, quality flags. Still no interval |
 | Decisions | `GET /decision/history` | DERIVED | Each event has `model_domain`; `contract` block since B1 |
+| Unit 1 sensor card | `GET /virtual-sensors/unit1` | DERIVED | Built as B3. `readiness` is per sensor: power `NOT_READY`, oxygen `NOT_READY`, air preheater `READY` (1 of 18 candidates, with the caveats in `limits` and `contract.quality`); `estimate_available` is always `false` |
 | Elia outage risk | `GET /outage-risk/summary`, `/units`, `/robustness` | DERIVED | Has `contract`, `run_id`, snapshot time, licence, attribution, intervals, notes |
 | Unit 2 sensor card | `GET /virtual-sensors/unit2-tey` | DERIVED | `readiness` is `NOT_READY` (no candidate passes); `estimate_available` is always `false`, so there is no number to show |
 | Lineage | `GET /lineage/runs`, `/lineage/runs/{run_id}`, `/lineage/claims` | CONTEXT | 16 runs, 64 claims today |
 
-There is no route for the Unit 1 sensor card; the run is listed under `/lineage/runs` (area `virtual_sensors`) and that is enough for the screen (B3).
+The Unit 1 sensor card has its own route since B3 (`GET /virtual-sensors/unit1`); the run is also listed under `/lineage/runs` (area `virtual_sensors`).
 
 ## 4. Backend work that comes first (backend only)
 
 - **B1. Built 2026-11-24** (`scripts/api/plant_contract.py`, described in `docs/API_CONTRACT.md`): the `contract` block in the six 600 MW routes (`/runtime/latest`, `/runtime/raw`, `/predictions/latest`, `/decision/history`, `POST /forecast`, `POST /decision`). One added key per body; no existing key changes, so the current dashboard keeps working. Measured replies carry source, unit, the replay time basis and quality flags; derived replies carry the run id (the evaluation of the frozen forecast models), the lineage and flags, including that the models' mean skill against holding the last value is not positive at any horizon. The block holds no interval, because these models have none.
 - **B2. Built 2026-11-24** (`scripts/api/series.py`, described in `docs/API_CONTRACT.md`): `GET /runtime/series?tag=power&last=120`, plant lane, GET only, registered. Each point has the measured value, the forecast issued one horizon earlier for that moment (2, 10 and 30 minutes) and the signed residual (measured minus forecast), so the plan's first view (6.6) can be drawn. Only the newest replay is returned, because replay clocks of two runs overlap; `tag` is `power` only, because the replay stores no other tag. The `contract` block is the DERIVED one with the MEASURED block inside `lineage.measured_values`. The two SQL statements were not run against PostgreSQL.
-- **B3. A Unit 1 sensor-card route** like the Unit 2 one. Optional: no sensor is claimed (U1-02), so the lineage page may be enough.
+- **B3. Built 2026-11-24** (`lineage.py`, described in `docs/API_CONTRACT.md`): `GET /virtual-sensors/unit1`, plant lane, GET only, registered, like the Unit 2 route. Three sensors, each with its own `readiness` (the contract block has none, because the sensors differ), six candidates each with the two declared criteria, baselines, envelope, a summary and six limits, one of them the post hoc finding about the last ten hours of the week. No live estimate. The `READY` of the air preheater is the declared rule as written, not a recommendation (eighteen candidates tried, related tags, one week); the screen must show the limits next to it.
 - **B4. Structured decision fields** (`action`, `reason`, `level`) beside the text, so the screen stops parsing it, and drop `predicted_attack_mechanism` from new events.
 
 ## 5. Changes by screen
@@ -75,7 +76,7 @@ There is no route for the Unit 1 sensor card; the run is listed under `/lineage/
 
 **C8. Lineage screen.** Runs table from `/lineage/runs` (newest first), run detail, claims by status. Every `DERIVED` chip links to its run.
 
-**C9. Sensor-card view.** Unit 2 TEY: show `NOT READY`, the reason, the six candidates with their criteria, and no estimate. The view is labelled "Unit 2 gas turbine, a different unit from the 600 MW plant".
+**C9. Sensor-card view.** Unit 2 TEY: show `NOT READY`, the reason, the six candidates with their criteria, and no estimate. The view is labelled "Unit 2 gas turbine, a different unit from the 600 MW plant". Unit 1 (B3): one block per sensor with its own readiness chip, the candidates with their criteria, the `limits` text and the `quality` flags always visible next to any `READY`, and no estimate; labelled "Unit 1, 600 MW coal-fired unit, one week of data".
 
 **C10. Accessibility.** No meaning by colour alone; keyboard focus on the chips and the inspector; the live-region on the inspector already exists (`aria-live`).
 
@@ -112,6 +113,6 @@ Checks per step: `npm run build` and `npm run lint` pass; a text search for the 
 - The dashboard was not run or built; nothing here was tested on screen.
 - No database route was called (no password was used).
 - The pilot was not run and its settings file is not written.
-- B1 and B2 were built afterwards (section 4); B3 and B4 were not.
+- B1, B2 and B3 were built afterwards (section 4); B4 was not.
 - B2's two SQL statements were tested against a fake connection only; none ran against PostgreSQL.
-- Which of B3 and B4 to build, and whether the rule that `frontend/` is off limits is lifted, are the owner's decisions.
+- Whether to build B4, and whether the rule that `frontend/` is off limits is lifted, are the owner's decisions.
