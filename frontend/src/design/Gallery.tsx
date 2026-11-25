@@ -142,7 +142,7 @@ export default function Gallery() {
           <div className="ds-g-row"><SourceBadge source="layer2" /><SourceBadge source="layer1" /><SourceBadge source="elia" /></div>
           <div className="ds-g-row">
             <ConnectionPill label="API" state="online" /><ConnectionPill label="DB" state="not-connected" note="replay" />
-            <ConnectionPill label="MQTT" state="not-connected" note="replay" /><ConnectionPill label="API" state="checking" />
+            <ConnectionPill label="Replay feed" state="updating" /><ConnectionPill label="Replay feed" state="idle" note="no new row in 3 min" /><ConnectionPill label="API" state="checking" />
           </div>
         </Section>
 

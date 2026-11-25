@@ -26,7 +26,7 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 .ds-pill { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 2px var(--space-sm); border: 1px solid var(--color-border-strong); color: var(--color-text-primary); white-space: nowrap; }
 .ds-pill-label { color: var(--color-text-muted); }
 .ds-pill small { font-size: 1em; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--color-text-muted); }
-.ds-pill--not-connected { border-style: dashed; border-color: var(--color-border-default); color: var(--color-text-muted); }
+.ds-pill--not-connected, .ds-pill--unknown { border-style: dashed; border-color: var(--color-border-default); color: var(--color-text-muted); }
 .ds-pill--checking { border-color: var(--color-quality-border); color: var(--color-quality-fg); }
 
 /* Title block: the replay statement, set like the title block of a drawing. On every view. */

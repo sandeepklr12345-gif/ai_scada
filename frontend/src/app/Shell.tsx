@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_REPLAY_MS, POLL_SLOW_MS, useResource } from '../api/client'
-import type { Banner, Health, RuntimeLatest } from '../api/types'
+import type { Banner, Health, RuntimeLatest, SystemStatus } from '../api/types'
+import type { Resource } from '../api/client'
 import { ConnectionPill, LaneLabel, NavRailItem, ReplayBanner, ThemeToggle } from '../design/components'
-import type { NavGlyph } from '../design/components'
+import type { ConnectionState, NavGlyph } from '../design/components'
 import { applyTheme, initialTheme } from '../design/theme'
 import type { Theme } from '../design/theme'
 import { Alarms } from '../views/Alarms'
@@ -53,12 +54,37 @@ function View({ route }: { route: Route }): ReactNode {
   }
 }
 
+type Pill = { state: ConnectionState; note?: string; hint?: string }
+
+/** What the API can see itself: whether the database answers, and whether rows are being stored. The MQTT broker is not tested. */
+function systemPills(system: Resource<SystemStatus>): { database: Pill; feed: Pill } {
+  if (system.status === 'error') {
+    const unknown: Pill = { state: 'unknown', hint: `status not received: ${system.message}` }
+    return { database: unknown, feed: unknown }
+  }
+  if (system.status !== 'ok') return { database: { state: 'checking' }, feed: { state: 'checking' } }
+  const { database, feed } = system.data
+  const hint = feed.what_this_is
+  const minutes = Math.round(feed.window_seconds / 60)
+  const feedPills: Record<SystemStatus['feed']['state'], Pill> = {
+    UPDATING: { state: 'updating', hint },
+    IDLE: { state: 'idle', note: `no new row in ${minutes} min`, hint },
+    WATCHING: { state: 'checking', hint },
+    UNKNOWN: { state: 'unknown', hint: `The database is not answering. ${hint}` },
+  }
+  return {
+    database: database.state === 'ONLINE' ? { state: 'online' } : { state: 'not-connected', hint: `The database did not answer the API (${database.detail ?? 'no detail'}).` },
+    feed: feedPills[feed.state],
+  }
+}
+
 export default function Shell() {
   const route = useRoute()
   const [theme, setTheme] = useState<Theme>(initialTheme)
   const banner = useResource<Banner>('/contract/banner', POLL_SLOW_MS)
   const health = useResource<Health>('/health', POLL_REPLAY_MS)
   const latest = useResource<RuntimeLatest>('/runtime/latest', POLL_REPLAY_MS)
+  const pills = systemPills(useResource<SystemStatus>('/system/status', POLL_REPLAY_MS))
   const main = useRef<HTMLElement>(null)
 
   const choose = (next: Theme) => {
@@ -89,8 +115,8 @@ export default function Shell() {
         ]}
       >
         <ConnectionPill label="API" state={api} note={health.status === 'error' ? health.message : undefined} />
-        <ConnectionPill label="Database" state="not-connected" note="status not exposed" />
-        <ConnectionPill label="MQTT" state="not-connected" note="no live feed" />
+        <ConnectionPill label="Database" {...pills.database} />
+        <ConnectionPill label="Replay feed" {...pills.feed} />
         <ThemeToggle theme={theme} onChange={choose} />
       </ReplayBanner>
 

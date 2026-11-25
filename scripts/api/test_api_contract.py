@@ -319,7 +319,7 @@ def test_api_modules_contain_no_write_or_network_path():
     banned_calls = {"write_text", "write_bytes", "unlink", "rename", "mkdir", "touch", "rmtree"}
     banned_os = {"remove", "replace", "rename", "system", "unlink", "makedirs", "mkdir", "popen", "startfile", "move", "copy", "copyfile"}
     for name in ("contract.py", "lineage.py", "outage_risk.py", "lane_keys.py", "decision_events.py", "series.py",
-                 "plant_contract.py"):
+                 "plant_contract.py", "system_status.py"):
         tree = ast.parse((PROJECT_ROOT / "scripts" / "api" / name).read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

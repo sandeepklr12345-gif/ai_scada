@@ -277,7 +277,7 @@ export function Overview() {
             </div>
             {gapNote !== null ? (
               <p className="t-caption vw-note">
-                Generator power is the stored measurement at {clock}. The other four readings, and the picture's other tags, come from the latest replay row at {rawTime}, {gapNote}. That row's own power output is a different moment of the replay, so it is a different number. Both are measured replay values.
+                Generator power is the stored measurement at {clock}. The other readings, and the picture's other tags, come from the latest replay row at {rawTime}, {gapNote}. That row's own power output is a different moment of the replay, so it is a different number. Both are measured replay values.
               </p>
             ) : null}
           </Sheet>

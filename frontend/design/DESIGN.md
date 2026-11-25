@@ -143,7 +143,7 @@ Both pages are loaded only when `import.meta.env.DEV` is true, so they are not i
 |---|---|
 | Origin mark (`OriginChip`) | Shape plus word, no pill, no fill |
 | Source stamp (`SourceBadge`) | Three line styles |
-| Connection tag (`ConnectionPill`) | Square; online, not connected (dashed), checking |
+| Connection tag (`ConnectionPill`) | Square; online, updating, idle, unknown and not connected (both dashed), checking |
 | Title block (`ReplayBanner`) | Mode, the banner sentence from `/contract/banner`, optional fields (replay clock, run), a slot for the theme toggle |
 | Readiness, Severity, Quality marks | Rectangular legends |
 | Not connected, Disabled action | As above |

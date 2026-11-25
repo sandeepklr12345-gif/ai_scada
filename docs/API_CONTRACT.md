@@ -36,6 +36,7 @@ readiness (estimates only)
 | Route | Lane | Returns |
 |---|---|---|
 | `GET /contract/origins`, `/contract/routes`, `/contract/banner` | system | The vocabulary, the route registry with per-field origins and the known gaps, the replay banner |
+| `GET /system/status` | system | Built 2026-11-25 (`scripts/api/system_status.py`). `database.state`: `ONLINE` when one read of the newest 600 MW power row returns, `NOT_ANSWERING` when it raises (the error's class name only, never its message). `feed.state`: `UPDATING` when a new row was noticed in the last 180 s, `IDLE` after 180 s without one, `WATCHING` before that, `UNKNOWN` without the database. It is **not a test of the MQTT broker**, which the API never contacts. Each call is one database read. The watch is in memory, starts again on a restart, and starts again when a row is first seen after more than 60 s without a call |
 | `GET /lineage/runs` (`limit`, `area`) | system | Every recorded run, newest first: report file (relative), code commit, module hash, settings hash, data hash, number of register claims citing it |
 | `GET /lineage/runs/{run_id}` | system | One run and the register rows that cite it. The id must match `YYYYMMDDTHHMMSSZ-xxxxxxxx`; it is only looked up in the catalogue and never used as a path |
 | `GET /lineage/claims` (`status`, `limit`) | system | The claims register, read only |

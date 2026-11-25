@@ -40,7 +40,7 @@ from scripts.database.postgres_storage import PostgreSQLStorage
 from scripts.api.decision_events import decision_event_flags, recent_decision_events
 
 from scripts.api.lane_keys import write_key
-from scripts.api import plant_contract, series as series_view
+from scripts.api import plant_contract, series as series_view, system_status as system_status_view
 
 
 
@@ -414,6 +414,22 @@ def health():
 
         "service": "AI_SCADA",
 
+    }
+
+
+feed_watch = system_status_view.FeedWatch()
+
+
+@app.get("/system/status")
+def system_status():
+    """Whether the database answers and whether new rows are being stored (``scripts/api/system_status.py``). Read only."""
+    result = system_status_view.read(postgres_storage, feed_watch)
+    return {
+        "status": "success",
+        "checked_utc": result.checked_utc,
+        "database": result.database,
+        "feed": result.feed,
+        "contract": system_status_view.status_stamp(result.database["state"]),
     }
 
 

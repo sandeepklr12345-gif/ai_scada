@@ -66,23 +66,30 @@ export function SourceBadge({ source }: { source: Source }) {
   return <span className={`ds-source ds-source--${source} t-chip`}>{SOURCE_TEXT[source]}</span>
 }
 
-export type ConnectionState = 'online' | 'not-connected' | 'checking'
+export type ConnectionState = 'online' | 'updating' | 'idle' | 'unknown' | 'not-connected' | 'checking'
 
 const CONNECTION_TEXT: Record<ConnectionState, string> = {
   online: 'ONLINE',
+  updating: 'UPDATING',
+  idle: 'IDLE',
+  unknown: 'UNKNOWN',
   'not-connected': 'NOT CONNECTED',
   checking: 'CHECKING',
 }
 
 const CONNECTION_GLYPH: Record<ConnectionState, ReactNode> = {
   online: <circle cx="5" cy="5" r="3.4" fill="currentColor" />,
+  updating: <circle cx="5" cy="5" r="3.4" fill="currentColor" />,
+  idle: <circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.4" />,
+  unknown: <path d="M2 5h6" fill="none" stroke="currentColor" strokeWidth="1.4" />,
   'not-connected': <circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 1.6" />,
   checking: <path d="M5 1.6a3.4 3.4 0 1 1-3.4 3.4" fill="none" stroke="currentColor" strokeWidth="1.4" />,
 }
 
-export function ConnectionPill({ label, state, note }: { label: string; state: ConnectionState; note?: string }) {
+/** `hint` is the longer explanation in the tooltip; without it the tooltip repeats the note. */
+export function ConnectionPill({ label, state, note, hint }: { label: string; state: ConnectionState; note?: string; hint?: string }) {
   return (
-    <span className={`ds-pill ds-pill--${state} t-chip`} title={note}>
+    <span className={`ds-pill ds-pill--${state} t-chip`} title={hint ?? note}>
       <Glyph>{CONNECTION_GLYPH[state]}</Glyph>
       <span className="ds-pill-label">{label}</span>
       <strong>{CONNECTION_TEXT[state]}</strong>

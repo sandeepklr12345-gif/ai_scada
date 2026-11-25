@@ -116,6 +116,8 @@ _LINEAGE_ENVELOPE = {"status": O.STATUS, "contract": O.CONTEXT}
 
 ROUTES: Tuple[Route, ...] = (
     Route("GET", "/health", "main", (L.SYSTEM,), {"status": O.STATUS, "service": O.CONTEXT}, "Service health"),
+    Route("GET", "/system/status", "main", (L.SYSTEM,), {"status": O.STATUS, "checked_utc": O.CONTEXT, "database": O.STATUS, "feed": O.STATUS, "contract": O.CONTEXT},
+          "Whether the database answers and whether new rows are being stored (not a test of the MQTT broker)"),
     Route("GET", "/models", "main", (L.SYSTEM,), {"*": O.CONTEXT}, "Descriptions of the models"),
     Route("POST", "/forecast", "main", (L.PLANT,), {"status": O.STATUS, "forecast": O.DERIVED, "contract": O.CONTEXT},
           "Forecast from supplied features (computes and returns; nothing is stored)"),

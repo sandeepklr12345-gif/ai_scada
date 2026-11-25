@@ -19,6 +19,11 @@ export type Contract = {
 
 export type Banner = { mode: string; text: string; live_plant_connection: boolean; control_path: boolean; writes_to_plant: boolean }
 export type Health = { status: string; service: string }
+export type SystemStatus = {
+  checked_utc: string
+  database: { state: 'ONLINE' | 'NOT_ANSWERING'; detail: string | null; newest_measurement_id: number | null }
+  feed: { state: 'UPDATING' | 'IDLE' | 'WATCHING' | 'UNKNOWN'; watched_seconds: number | null; seconds_since_new_row: number | null; window_seconds: number; what_this_is: string }
+}
 
 export type ModelCatalog = {
   forecasting?: { model_family?: string; horizons?: string[] }
