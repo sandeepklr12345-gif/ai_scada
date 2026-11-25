@@ -5,7 +5,7 @@ Overview showing the 2D drawing (condition A) and two with the 3D scene (conditi
 chips and the inspector let a reader tell measured from computed values, and whether the 3D scene slows anyone down or misleads
 them. With 5 people it cannot show that 3D helps, and it says nothing about operators or real plant use.
 
-The settings are in `config/ui_pilot_protocol.json` (declared 2026-11-24 22:16 UTC, SHA-256 `e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12`, built on frontend commit `dd751e4`; amended once, A1 at 2026-11-25T14:42:12+00:00: build now `192bd76`, SHA-256 now `07e8cc90a35f533bf67ec7cac5b3bd762bce0c165a5ca7923b3a501db3cf34c3`; a further change is another amendment). The tool is
+The settings are in `config/ui_pilot_protocol.json` (declared 2026-11-24 22:16 UTC, SHA-256 `e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12`, built on frontend commit `dd751e4`; amended twice: A1 at 2026-11-25T14:42:12+00:00, build `192bd76`, SHA-256 `07e8cc90a35f533bf67ec7cac5b3bd762bce0c165a5ca7923b3a501db3cf34c3`; A2 at 2026-11-25T14:57:52+00:00, build now `2db2f94`, SHA-256 now `ee87295353979f63ae986b05c7ad3942eb3840d786268a1f08e8ea4c1a2595a1`; a further change is another amendment). The tool is
 `scripts/ui_pilot/pilot.py`; its tests are `scripts/ui_pilot/test_pilot.py`. Results go to `reports/ui_pilot/` (a number per person, no names).
 
 ## Before the first person (owner)

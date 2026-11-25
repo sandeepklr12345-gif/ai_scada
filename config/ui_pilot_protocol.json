@@ -161,6 +161,19 @@
       "reason": "The dry run against the real API on 2026-11-25 (docs/UI_PILOT.md) found two places where a person could be confused by the screen itself rather than by the question: two power numbers (474.7 and 468.278 MW) and two times two minutes apart on the Overview, and a Unit 1 sentence that contradicted itself and named an API field.",
       "effect_on_answers": "None. pilot.py key --api against the real API printed no problems and the same key for T1 to T4 after the change (T1 measured; T2 last measured value held flat, not shown to beat it; T3 run 79156adb with 8 claims; T4 not usable, NOT_READY).",
       "rows_before_this": "None. No result row had been collected, so no row carries the declared hash e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12 together with the old build."
+    },
+    {
+      "id": "A2",
+      "date_utc": "2026-11-25T14:57:52+00:00",
+      "approved_by": "the owner, 'Database and MQTT status' chosen in chat when asked what to connect; the option said it needs amendment A2",
+      "changed": "The build the people will see: frontend commit 192bd76 becomes 2db2f94 (frontend/ and one new read-only API route, GET /system/status). Nothing else in this file changed: task wording, correct answers, correct_if rules, schedule, timing, recorded fields, analysis and the 3D rule are as declared.",
+      "what_the_build_change_is": [
+        "Header, on every view: the Database tag shows whether the API's database read returns (it read 'not connected, status not exposed'). The MQTT tag ('not connected, no live feed') is replaced by Replay feed, which shows whether a new row was stored while the API watched: UPDATING, IDLE, CHECKING or UNKNOWN. The MQTT broker itself is not tested.",
+        "Overview note added in A1: 'The other four readings' now reads 'The other readings'; there are five."
+      ],
+      "reason": "The owner asked for everything that has a real source to be connected before people take part.",
+      "effect_on_answers": "None. No task asks about the header tags. pilot.py key --api against the real API printed no problems and the same key for T1 to T4 after the change (T1 measured; T2 last measured value held flat, not shown to beat it; T3 run 79156adb with 8 claims; T4 not usable, NOT_READY).",
+      "rows_before_this": "None. No result row had been collected, so no row carries the hash 07e8cc90a35f533bf67ec7cac5b3bd762bce0c165a5ca7923b3a501db3cf34c3 together with build 192bd76."
     }
   ]
 }
