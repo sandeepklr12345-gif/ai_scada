@@ -148,5 +148,19 @@
     "The answer key for T2 to T4 is read from the API just before each person, not fixed in advance, because the stored run and counts can change.",
     "Added: 180 s cap, people who built or reviewed the screens excluded, and the first-sight rule (no demonstration)."
   ],
-  "amendments": []
+  "amendments": [
+    {
+      "id": "A1",
+      "date_utc": "2026-11-25T14:42:12+00:00",
+      "approved_by": "the owner, 'Fix both' in chat, after the dry-run findings were reported",
+      "changed": "The build the people will see: frontend commit dd751e4 becomes 192bd76 (frontend/ and the API's Unit 1 sensor-card sentence). Nothing else in this file changed: task wording, correct answers, correct_if rules, schedule, timing, recorded fields, analysis and the 3D rule are as declared.",
+      "what_the_build_change_is": [
+        "Overview: when the stored measurement (power, forecasts, residuals) and the latest replay row (the other readings and the 71-tag list) are a replay step apart, a note under the readouts and one above the tag list say which is which and how far apart. No value, label or chip changed.",
+        "Sensor Cards, Unit 1: the sentence under 'No estimate is computed.' now reads '1 of 18 candidates passed both declared criteria: air_preheater/H2/ridge. A pass is only a consistency check...' instead of 'At least one candidate passed ... (see sensors[].passing)'. Unit 2 text unchanged."
+      ],
+      "reason": "The dry run against the real API on 2026-11-25 (docs/UI_PILOT.md) found two places where a person could be confused by the screen itself rather than by the question: two power numbers (474.7 and 468.278 MW) and two times two minutes apart on the Overview, and a Unit 1 sentence that contradicted itself and named an API field.",
+      "effect_on_answers": "None. pilot.py key --api against the real API printed no problems and the same key for T1 to T4 after the change (T1 measured; T2 last measured value held flat, not shown to beat it; T3 run 79156adb with 8 claims; T4 not usable, NOT_READY).",
+      "rows_before_this": "None. No result row had been collected, so no row carries the declared hash e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12 together with the old build."
+    }
+  ]
 }

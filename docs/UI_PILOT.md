@@ -5,7 +5,7 @@ Overview showing the 2D drawing (condition A) and two with the 3D scene (conditi
 chips and the inspector let a reader tell measured from computed values, and whether the 3D scene slows anyone down or misleads
 them. With 5 people it cannot show that 3D helps, and it says nothing about operators or real plant use.
 
-The settings are in `config/ui_pilot_protocol.json` (declared 2026-11-24 22:16 UTC, SHA-256 `e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12`, built on frontend commit `dd751e4`; a change is now an amendment). The tool is
+The settings are in `config/ui_pilot_protocol.json` (declared 2026-11-24 22:16 UTC, SHA-256 `e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12`, built on frontend commit `dd751e4`; amended once, A1 at 2026-11-25T14:42:12+00:00: build now `192bd76`, SHA-256 now `07e8cc90a35f533bf67ec7cac5b3bd762bce0c165a5ca7923b3a501db3cf34c3`; a further change is another amendment). The tool is
 `scripts/ui_pilot/pilot.py`; its tests are `scripts/ui_pilot/test_pilot.py`. Results go to `reports/ui_pilot/` (a number per person, no names).
 
 ## Before the first person (owner)
@@ -56,8 +56,10 @@ Real API on 127.0.0.1:8000 (PostgreSQL behind it, GET routes only, nothing writt
 
 Both conditions were opened (Drawing and 3D); in both, T1 and T2 are answered without leaving the Overview. All 11 routes the dashboard reads, `/runtime/series` (first time its SQL ran on PostgreSQL, 0.3 s, 120 points) and `/runtime/raw` returned 200. No failed requests in 18 s of polling (one round of 9 routes every 4 s).
 
-What a person may trip on (not changed; any change to the screens is a new build and the protocol records `dd751e4`):
+What a person might trip on. Items 1 and 2 were fixed afterwards in frontend commit `192bd76` and written into the protocol as amendment A1 (2026-11-25T14:42:12+00:00); the text below is what the dry run saw before the fix:
 
 - The Overview shows two replay times two minutes apart: 05:58:08 for power, forecasts and the inspector (stored measurement), 06:00:08 for the other strip tags (raw replay row). The collapsed "All tags in the latest replay row" list therefore shows Power output 468.278 MW, not 474.7. Both are MEASURED, so T1's answer is the same, but a person who opens that list sees two different power numbers.
 - The Unit 1 card, the first tab of Sensor Cards, opens with the API's sentence "No estimate is computed. At least one candidate passed both declared criteria (see sensors[].passing)...", which reads as a contradiction and names an API field. T4 asks about Unit 2, which is one tab over.
-- The Overview picture follows the last choice stored in the browser, so the facilitator must set Drawing or 3D before every task.
+- The Overview picture follows the last choice stored in the browser, so the facilitator must set Drawing or 3D before every task (not changed; the guide already says so).
+
+After the fix (same API, same day): the Overview says under the readouts that Generator power is the stored measurement at 05:58:08 and the other readings are from the replay row at 06:00:08, 2 min later, and the all-tags list says the same from its side. The Unit 1 card reads "1 of 18 candidates passed both declared criteria: air_preheater/H2/ridge. A pass is only a consistency check...". `pilot.py key --api` printed no problems and the same key for T1 to T4.
