@@ -1,0 +1,490 @@
+"""Tests of the simulated plant and its service.
+
+    python -X utf8 -m pytest scripts/simulator -q
+
+No port is opened and no real database is touched: the service runs in-process with an in-memory SQLite store.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.simulator import service as S  # noqa: E402
+from scripts.simulator import wear as W  # noqa: E402
+from scripts.simulator.engine import ACTIONS, OFFLINE, RUNNING, STARTING, TAGS, TRIPPED, Engine, Refused  # noqa: E402
+from scripts.simulator.store import Store  # noqa: E402
+
+ORIGIN = {"Origin": "http://127.0.0.1:5173"}
+
+
+def cmd(e, action, **args):
+    return e.command(action, args)
+
+
+def manual(e, loop, value):
+    cmd(e, "mode", loop=loop, mode="MANUAL")
+    cmd(e, "output", loop=loop, value=value)
+
+
+def until(e, done, limit_s=7200):
+    for _ in range(limit_s):
+        if done(e):
+            return True
+        e.step()
+    return False
+
+
+# ---- running
+
+
+def test_load_steps_settle_and_stay_inside_the_real_ranges():
+    events = []
+    e = Engine(on_event=events.append)
+    for target in (300, 460, 600, 300):
+        cmd(e, "setpoint", loop="load", value=target)
+        for _ in range(3600):
+            e.step()
+            t = e.tags
+            assert 290 < t["power"] < 611 and 147 < t["coal_flow"] < 347 and 2.4 < t["oxygen"] < 8.9
+            assert 8.5 < t["steam_pressure"] < 18.0 and 517 < t["steam_temperature"] < 546 and abs(t["drum_level"]) < 40
+        powers = [(e.step(), e.tags["power"])[1] for _ in range(300)]
+        assert abs(sum(powers) / 300 - target) < 2.0 and max(powers) - min(powers) < 8.0
+    assert not [x for x in events if x["kind"] in ("TRIP", "ALARM")]
+
+
+def test_an_hour_at_60x_holds_and_runs_faster_than_60x():
+    e = Engine(seed=4)
+    began = time.perf_counter()
+    for hour in range(60):
+        if hour % 4 == 0:
+            cmd(e, "setpoint", loop="load", value=(300, 540, 420, 600)[hour // 4 % 4])
+        e.step(3600)
+        assert e.state == RUNNING and all(math.isfinite(v) for v in e.tags.values())
+    assert time.perf_counter() - began < 3600
+    e.step(7200)
+    assert abs(e.tags["power"] - e.loops["load"].setpoint) < 4
+
+
+def test_the_same_seed_and_commands_give_the_same_readings():
+    def play(seed):
+        e = Engine(seed=seed)
+        cmd(e, "setpoint", loop="load", value=500)
+        e.step(900)
+        return e.tags
+
+    assert play(7) == play(7) and play(7) != play(8)
+
+
+def test_load_moves_no_faster_than_its_ramp():
+    e = Engine(power=300)
+    cmd(e, "setpoint", loop="load", value=600)
+    e.step(600)
+    assert e.load_target == pytest.approx(380, abs=0.5)
+
+
+# ---- loops
+
+
+@pytest.mark.parametrize("loop", ["load", "pressure", "temperature", "level", "oxygen", "vacuum"])
+def test_changing_mode_never_jumps_the_valve(loop):
+    e = Engine()
+    lp = e.loops[loop]
+    before = lp.output
+    cmd(e, "mode", loop=loop, mode="MANUAL")
+    e.step(30)
+    assert lp.output == before
+    cmd(e, "output", loop=loop, value=min(100.0, before + 4))
+    e.step(60)
+    held = lp.output
+    cmd(e, "mode", loop=loop, mode="AUTO")
+    e.step(5)
+    assert abs(lp.output - held) < 1.5
+
+
+def test_valves_move_no_faster_than_their_rate():
+    e = Engine()
+    cmd(e, "setpoint", loop="temperature", value=500)
+    cmd(e, "setpoint", loop="oxygen", value=9)
+    for _ in range(60):
+        before = {n: lp.output for n, lp in e.loops.items()}
+        e.step()
+        assert all(abs(lp.output - before[n]) <= lp.cfg["rate"] + 1e-9 for n, lp in e.loops.items())
+
+
+def test_pressure_and_oxygen_follow_the_load_until_the_operator_sets_them():
+    e = Engine(power=440)
+    start = e.loops["pressure"].setpoint
+    cmd(e, "setpoint", loop="load", value=540)
+    e.step(1800)
+    assert e.loops["pressure"].setpoint > start + 1
+    cmd(e, "setpoint", loop="pressure", value=14.0)
+    e.step(3600)
+    assert e.loops["pressure"].setpoint == 14.0 and abs(e.tags["steam_pressure"] - 14.0) < 0.4
+    cmd(e, "follow", loop="pressure")
+    e.step(1)
+    assert e.loops["pressure"].setpoint > 16
+
+
+# ---- trips
+
+
+def vibrate(e):
+    e.machines["turbine"].update(damage=0.999, rate=0.0)
+
+
+def hot_winding(e):
+    e.machines["generator"].update(damage=0.999, rate=0.0)
+    cmd(e, "setpoint", loop="load", value=600)
+
+
+def overspeed(e):
+    cmd(e, "fault", fault="stuck_governor", on=True)
+    e.step(5)
+    cmd(e, "fault", fault="load_rejection", on=True)
+
+
+def overpressure(e):
+    manual(e, "pressure", 100)
+    manual(e, "load", 40)
+
+
+TRIP_CAUSES = {
+    "steam_overpressure": overpressure, "steam_overtemperature": lambda e: manual(e, "temperature", 0),
+    "drum_level_high": lambda e: manual(e, "level", 100), "drum_level_low": lambda e: manual(e, "level", 0), "overspeed": overspeed,
+    "low_vacuum": lambda e: manual(e, "vacuum", 0), "high_vibration": vibrate,
+    "bearing_temperature": lambda e: cmd(e, "fault", fault="bearing_wear", on=True), "generator_winding": hot_winding,
+}
+
+
+def test_every_trip_in_the_settings_has_a_cause_here():
+    assert {t["id"] for t in Engine().cfg["trips"]} == set(TRIP_CAUSES)
+
+
+@pytest.mark.parametrize("trip", sorted(TRIP_CAUSES))
+def test_each_trip_fires_first_out_and_shuts_the_unit_down(trip):
+    e = Engine()
+    TRIP_CAUSES[trip](e)
+    assert until(e, lambda x: x.state == TRIPPED)
+    assert e.first_out["id"] == trip and e.first_out["limit"] is not None
+    e.step(600)
+    assert e.state == TRIPPED and e.first_out["id"] == trip  # later causes do not replace the first
+    assert not e.plant.breaker and not e.plant.fuel and not e.plant.turbine_latched and e.tags["power"] < 3 and e.plant.coal < 1
+
+
+def test_a_tripped_unit_ignores_the_valves_and_needs_a_reset_before_a_start():
+    e = Engine()
+    cmd(e, "emergency_stop")
+    for action, args in (("start", {}), ("stop", {}), ("emergency_stop", {}), ("output", {"loop": "pressure", "value": 50}),
+                         ("mode", {"loop": "load", "mode": "MANUAL"})):
+        with pytest.raises(Refused):
+            e.command(action, args)
+    e.step(60)
+    cmd(e, "reset_trip")
+    assert e.state == OFFLINE and e.first_out is None
+
+
+def test_a_trip_cannot_be_reset_while_its_cause_remains():
+    e = Engine()
+    cmd(e, "fault", fault="stuck_feedwater", on=True)
+    cmd(e, "setpoint", loop="load", value=300)
+    assert until(e, lambda x: x.state == TRIPPED)
+    e.step(1800)
+    assert e.tags["drum_level"] > 500
+    with pytest.raises(Refused, match="Drum level"):
+        cmd(e, "reset_trip")
+    cmd(e, "fault", fault="stuck_feedwater", on=False)
+    e.step(2400)
+    cmd(e, "reset_trip")
+    assert e.state == OFFLINE
+
+
+def test_a_later_trip_condition_does_not_replace_the_first():
+    e = Engine()
+    cmd(e, "fault", fault="stuck_feedwater", on=True)
+    cmd(e, "emergency_stop")
+    e.step(900)
+    assert e.tags["drum_level"] > 250 and e.first_out["id"] == "emergency_stop"
+
+
+def test_load_rejection_with_a_free_governor_valve_does_not_overspeed():
+    e = Engine()
+    cmd(e, "fault", fault="load_rejection", on=True)
+    top = max((e.step(), e.tags["turbine_speed"])[1] for _ in range(300))
+    assert e.state == OFFLINE and top < 3300
+
+
+# ---- start and stop
+
+
+def test_stop_then_cold_start_comes_back_to_load():
+    e = Engine()
+    cmd(e, "stop")
+    assert until(e, lambda x: x.state == OFFLINE)
+    e.step(7200)
+    starts = e.machines["turbine"]["starts"]
+    cmd(e, "start")
+    assert e.state == STARTING
+    assert until(e, lambda x: x.state == RUNNING, 4 * 3600)
+    e.step(2 * 3600)
+    assert e.state == RUNNING and abs(e.tags["power"] - 440) < 4 and e.machines["turbine"]["starts"] == starts + 1
+
+
+def test_a_start_can_be_cancelled_and_cannot_be_hurried():
+    e = Engine()
+    cmd(e, "stop")
+    assert until(e, lambda x: x.state == OFFLINE)
+    cmd(e, "start")
+    with pytest.raises(Refused, match="sequence"):
+        cmd(e, "mode", loop="pressure", mode="MANUAL")
+    cmd(e, "stop")
+    assert e.state == OFFLINE
+
+
+# ---- alarms and faults
+
+
+def test_alarms_are_raised_acknowledged_and_cleared():
+    e = Engine()
+    cmd(e, "fault", fault="condenser_fouling", on=True)
+    assert until(e, lambda x: "condenser_pressure_high" in x.alarms)
+    cmd(e, "acknowledge", alarm="condenser_pressure_high")
+    assert e.alarms["condenser_pressure_high"]["acknowledged"]
+    cmd(e, "fault", fault="condenser_fouling", on=False)
+    assert until(e, lambda x: "condenser_pressure_high" not in x.alarms)
+    with pytest.raises(Refused):
+        cmd(e, "acknowledge", alarm="condenser_pressure_high")
+
+
+def test_an_alarm_that_clears_unseen_stays_listed_until_acknowledged():
+    e = Engine()
+    cmd(e, "fault", fault="condenser_fouling", on=True)
+    assert until(e, lambda x: "condenser_pressure_high" in x.alarms)
+    cmd(e, "fault", fault="condenser_fouling", on=False)
+    assert until(e, lambda x: x.alarms["condenser_pressure_high"]["state"] == "CLEARED")
+    cmd(e, "acknowledge", alarm="condenser_pressure_high")
+    assert not e.alarms
+
+
+def test_each_fault_changes_the_reading_it_should():
+    def after(fault, seconds=1200):
+        e = Engine()
+        cmd(e, "fault", fault=fault, on=True)
+        e.step(seconds)
+        return e
+
+    healthy = Engine()
+    healthy.step(1200)
+    assert "feedwater_mismatch" in after("tube_leak").alarms
+    assert after("condenser_fouling").tags["condenser_pressure"] > healthy.tags["condenser_pressure"] + 3
+    assert after("mill_blockage").tags["mill_vibration"] > healthy.tags["mill_vibration"] + 3
+    drift = after("sensor_drift")
+    assert drift.plant.steam_temperature > drift.tags["steam_temperature"] + 20  # the reading looks fine, the steam is hot
+    assert after("bearing_wear", 400).tags["turbine_vibration"] > healthy.tags["turbine_vibration"] + 2
+
+
+# ---- wear
+
+
+def test_wear_is_monotonic_and_a_worn_out_machine_trips_the_unit_and_blocks_the_start():
+    e = Engine()
+    before = {m: v["damage"] for m, v in e.machines.items()}
+    cmd(e, "wear_factor", value=1000)
+    e.step(600)
+    assert all(e.machines[m]["damage"] > before[m] for m in W.MACHINES)
+    e.machines["mill"]["damage"] = 0.9999
+    assert until(e, lambda x: x.state == TRIPPED, 60)
+    assert e.first_out["id"] == "mill_failed"
+    e.step(600)
+    cmd(e, "reset_trip")
+    with pytest.raises(Refused, match="failed"):
+        cmd(e, "start")
+    cmd(e, "maintenance", machine="mill")
+    with pytest.raises(Refused, match="maintenance"):
+        cmd(e, "start")
+    assert until(e, lambda x: x.machines["mill"]["maintenance_hours_left"] is None, 600)
+    assert e.machines["mill"]["damage"] == 0 and not e.machines["mill"]["failed"]
+    cmd(e, "start")
+
+
+def test_maintenance_needs_the_unit_off_the_grid():
+    with pytest.raises(Refused, match="stop the unit"):
+        cmd(Engine(), "maintenance", machine="boiler")
+
+
+def test_worn_machines_show_symptoms_and_a_hotter_boiler_ages_faster():
+    assert W.symptom(0) == 0 and W.symptom(1) == pytest.approx(1) and W.symptom(0.9) > W.symptom(0.5) > W.symptom(0.1)
+    assert W.stress("boiler", 0.8, 550, 5, 1300) > W.stress("boiler", 0.8, 538, 5, 1300)
+
+
+def test_hidden_wear_is_never_shown():
+    text = json.dumps(Engine().snapshot()).lower()
+    assert "damage" not in text and '"rate"' not in text and "life_hours" not in text
+
+
+# ---- command checks
+
+
+@pytest.mark.parametrize("action,args", [
+    ("setpoint", {"loop": "load", "value": 601}), ("setpoint", {"loop": "load", "value": 0}), ("setpoint", {"loop": "load", "value": float("nan")}),
+    ("setpoint", {"loop": "load", "value": 10 ** 400}), ("setpoint", {"loop": "load", "value": "500"}), ("setpoint", {"loop": "load", "value": True}),
+    ("setpoint", {"loop": ["load"], "value": 500}), ("setpoint", {"loop": "nope", "value": 1}), ("setpoint", {"loop": "load"}),
+    ("setpoint", {"loop": "load", "value": 500, "force": True}), ("output", {"loop": "load", "value": 50}), ("output", {"loop": "load", "value": 101}),
+    ("mode", {"loop": "load", "mode": "OFF"}), ("follow", {"loop": "load"}), ("speed", {"value": 600}), ("speed", {"value": True}),
+    ("wear_factor", {"value": 7}), ("pause", {"on": 1}), ("fault", {"fault": "fire", "on": True}), ("fault", {"fault": "load_rejection", "on": False}),
+    ("maintenance", {"machine": "reactor"}), ("acknowledge", {"alarm": "none"}), ("bypass_trip", {}), ("__init__", {}), ("start", {}), ("reset_trip", {}),
+])
+def test_bad_commands_are_refused_and_change_nothing(action, args):
+    e = Engine()
+    before = json.dumps(e.snapshot())
+    with pytest.raises(Refused):
+        e.command(action, args)
+    assert json.dumps(e.snapshot()) == before
+
+
+def test_every_action_has_a_handler_and_nothing_else_is_reachable():
+    handlers = {n[5:] for n in dir(Engine) if n.startswith("_cmd_")}
+    assert handlers == set(ACTIONS) and not [a for a in ACTIONS if "trip" in a and a != "reset_trip"]
+
+
+# ---- service
+
+
+@pytest.fixture()
+def client():
+    app = S.create_app(lambda: S.Runner(Store(":memory:")), run=False)
+    with TestClient(app, base_url="http://127.0.0.1:8001") as c:
+        c.runner = app.state.runner
+        yield c
+
+
+def post(client, action, args=None, headers=ORIGIN, **extra):
+    return client.post("/sim/commands", json={"operator": "Test", "action": action, "args": args or {}, **extra}, headers=headers)
+
+
+def test_every_route_says_it_is_simulated(client):
+    for path in ("status", "state", "tags", "limits", "alarms", "events", "commands", "series?tags=power"):
+        r = client.get("/sim/" + path)
+        assert r.status_code == 200 and r.headers["x-data-mode"] == "SIMULATED_PLANT" and r.json()["data_mode"] == "SIMULATED_PLANT", path
+        assert "damage" not in r.text and "life_hours" not in r.text, path
+
+
+def test_a_command_is_applied_and_logged_with_who_old_and_new(client):
+    r = post(client, "setpoint", {"loop": "load", "value": 500})
+    assert r.status_code == 200 and r.json()["result"] == "ACCEPTED" and "440.00 to 500.00" in r.json()["text"]
+    row = client.get("/sim/commands").json()["commands"][0]
+    assert row["operator"] == "Test" and row["args"] == {"loop": "load", "value": 500} and row["result"] == "ACCEPTED" and row["utc"]
+    assert client.runner.engine.loops["load"].setpoint == 500
+
+
+def test_a_refused_command_is_logged_too(client):
+    r = post(client, "setpoint", {"loop": "load", "value": 900})
+    assert r.status_code == 409 and "between 280 and 600" in r.json()["text"]
+    assert client.get("/sim/commands").json()["commands"][0]["result"] == "REFUSED"
+
+
+@pytest.mark.parametrize("headers", [{}, {"Origin": "http://evil.example"}, {"Origin": "null"}, {"Origin": "http://127.0.0.1:5173.evil.example"}])
+def test_a_command_from_another_page_is_refused_and_not_run(client, headers):
+    assert post(client, "emergency_stop", headers=headers).status_code == 403
+    assert client.runner.engine.state == RUNNING and client.get("/sim/commands").json()["commands"] == []
+
+
+def test_another_host_name_is_refused(client):
+    assert client.get("/sim/state", headers={"Host": "plant.example"}).status_code == 400
+
+
+def test_only_small_json_with_known_fields_is_read(client):
+    assert client.post("/sim/commands", content="{}", headers={**ORIGIN, "Content-Type": "text/plain"}).status_code == 415
+    assert post(client, "start", {"x": "y" * 5000}).status_code == 413
+    assert post(client, "start", extra_field=1).status_code == 422
+    for operator in ("", " ", "x" * 41, "<b>me</b>"):
+        assert client.post("/sim/commands", json={"operator": operator, "action": "stop"}, headers=ORIGIN).status_code == 422
+    assert client.runner.engine.state == RUNNING
+
+
+def test_no_other_route_takes_a_command(client):
+    writes = [(r.path, m) for r in client.app.routes for m in (getattr(r, "methods", None) or ()) if m not in ("GET", "HEAD", "OPTIONS")]
+    assert writes == [("/sim/commands", "POST")]
+
+
+def test_series_are_thinned_and_refuse_unknown_tags(client):
+    with client.runner.lock:
+        client.runner.store.add_samples(client.runner.advance(3000))
+    body = client.get("/sim/series?tags=power,drum_level&minutes=60&points=50").json()
+    assert 2 <= len(body["rows"]) <= 50 and set(body["rows"][0]) == {"clock_s", "power", "drum_level"} and body["rows"][-1]["clock_s"] == 3000
+    assert client.get("/sim/series?tags=power;drop").status_code == 422 and client.get("/sim/series?tags=damage").status_code == 422
+
+
+def test_events_reach_the_log(client):
+    post(client, "emergency_stop")
+    kinds = [x["kind"] for x in client.get("/sim/events").json()["events"]]
+    assert "TRIP" in kinds and client.get("/sim/events?kind=TRIP").json()["events"][0]["text"].startswith("UNIT TRIP")
+    assert client.get("/sim/state").json()["first_out"]["id"] == "emergency_stop"
+
+
+def test_a_command_that_cannot_be_logged_is_not_carried_out():
+    runner = S.Runner(Store(":memory:"))
+    runner.store.close()
+    with pytest.raises(Exception):
+        runner.command("Test", "emergency_stop", {})
+    assert runner.engine.state == RUNNING
+
+
+def test_the_real_time_thread_moves_the_plant_and_pauses():
+    runner = S.Runner(Store(":memory:"))
+    runner.command("Test", "speed", {"value": 60})
+    runner.start()
+    try:
+        time.sleep(1.5)
+        with runner.lock:
+            moved = runner.engine.clock_s
+        assert 30 < moved < 150 and runner.alive and runner.fault is None
+        runner.command("Test", "pause", {"on": True})
+        held = runner.engine.clock_s
+        time.sleep(0.6)
+        assert runner.engine.clock_s == held
+    finally:
+        runner.stop()
+
+
+def test_a_fault_in_the_loop_is_reported_not_hidden():
+    runner = S.Runner(Store(":memory:"))
+    runner.advance = lambda steps: 1 / 0
+    runner.start()
+    time.sleep(0.7)
+    assert not runner.alive and runner.fault == "ZeroDivisionError"
+
+
+# ---- separation from the real data
+
+
+def test_the_simulator_imports_no_database_broker_or_network_client():
+    banned = re.compile(r"^\s*(?:import|from)\s+(psycopg|paho|requests|httpx|urllib|socket|aiohttp|scripts\.api|scripts\.storage|database)", re.M)
+    for path in (PROJECT_ROOT / "scripts" / "simulator").glob("*.py"):
+        if not path.name.startswith("test_"):
+            assert not banned.search(path.read_text(encoding="utf-8")), path.name
+
+
+def test_the_service_listens_on_this_computer_only():
+    assert S.HOST == "127.0.0.1" and S.HOSTS == ["127.0.0.1", "localhost"] and all("127.0.0.1" in o or "localhost" in o for o in S.ORIGINS)
+
+
+def test_the_read_only_api_does_not_know_the_simulator():
+    for path in (PROJECT_ROOT / "scripts" / "api").glob("*.py"):
+        assert "scripts.simulator" not in path.read_text(encoding="utf-8"), path.name
+
+
+def test_every_alarm_and_trip_reads_a_known_tag():
+    cfg = Engine().cfg
+    assert all(r["tag"] in TAGS for r in cfg["alarms"] + cfg["trips"]) and set(cfg["machines"]) == set(W.MACHINES)

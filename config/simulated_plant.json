@@ -1,0 +1,61 @@
+{
+  "name": "Simulated 600 MW coal-fired unit",
+  "status": "Every number in this file is an assumption of the simulator unless 'tuned_to' names its source. None of the wear, limit or repair numbers come from the real 600 MW unit: no failure or maintenance data exists for it.",
+  "tuned_to": "Steady values of scripts data/integration/runtime_simulation/600mw_scada_replay.csv between 291 and 560 MW (2-minute rows, one week): coal, steam flow, drum pressure, O2 and steam temperature against load. Above 560 MW the file's feedwater and reheat steam flows fall while power rises (feedwater 1611 t/h in the 520 to 560 MW bin, 729 t/h above 600 MW), so those rows were not used for flow.",
+  "grid_rpm": 3000,
+  "load_ramp_mw_per_min": 8.0,
+  "speeds": [1, 10, 60],
+  "wear_factors": [1, 100, 1000, 5000],
+  "loops": {
+    "load":        {"title": "Load", "unit": "MW", "setpoint_min": 280, "setpoint_max": 600, "kp": 0.010, "ki": 0.0010, "rate": 2.0, "output": "Turbine governor valve"},
+    "pressure":    {"title": "Steam pressure", "unit": "MPa", "setpoint_min": 6, "setpoint_max": 17.5, "kp": 8.0, "ki": 0.02, "rate": 0.8, "output": "Coal feed"},
+    "temperature": {"title": "Steam temperature", "unit": "°C", "setpoint_min": 500, "setpoint_max": 545, "kp": 1.2, "ki": 0.012, "rate": 3.0, "output": "Spray valve"},
+    "level":       {"title": "Drum level", "unit": "mm", "setpoint_min": -80, "setpoint_max": 80, "kp": 0.10, "ki": 0.0006, "rate": 4.0, "output": "Feedwater valve"},
+    "oxygen":      {"title": "Combustion O2", "unit": "%", "setpoint_min": 2.5, "setpoint_max": 9, "kp": 1.0, "ki": 0.05, "rate": 2.0, "output": "FD fan damper"},
+    "vacuum":      {"title": "Condenser pressure", "unit": "kPa", "setpoint_min": 4, "setpoint_max": 12, "kp": 4.0, "ki": 0.03, "rate": 1.0, "output": "Cooling-water flow"}
+  },
+  "alarms": [
+    {"id": "steam_pressure_high", "tag": "steam_pressure", "op": ">", "limit": 17.8, "severity": "WARNING", "text": "Steam pressure high"},
+    {"id": "steam_temperature_high", "tag": "steam_temperature", "op": ">", "limit": 550, "severity": "WARNING", "text": "Steam temperature high"},
+    {"id": "steam_temperature_low", "tag": "steam_temperature", "op": "<", "limit": 515, "severity": "WARNING", "text": "Steam temperature low", "when": "online"},
+    {"id": "drum_level_high", "tag": "drum_level", "op": ">", "limit": 120, "severity": "WARNING", "text": "Drum level high"},
+    {"id": "drum_level_low", "tag": "drum_level", "op": "<", "limit": -120, "severity": "WARNING", "text": "Drum level low"},
+    {"id": "oxygen_low", "tag": "oxygen", "op": "<", "limit": 2.2, "severity": "WARNING", "text": "Combustion O2 low", "when": "fired"},
+    {"id": "condenser_pressure_high", "tag": "condenser_pressure", "op": ">", "limit": 12, "severity": "WARNING", "text": "Condenser vacuum poor", "when": "latched"},
+    {"id": "turbine_vibration_high", "tag": "turbine_vibration", "op": ">", "limit": 7.1, "severity": "WARNING", "text": "Turbine vibration high"},
+    {"id": "turbine_bearing_hot", "tag": "turbine_bearing_temperature", "op": ">", "limit": 95, "severity": "WARNING", "text": "Turbine bearing hot"},
+    {"id": "generator_winding_hot", "tag": "generator_winding_temperature", "op": ">", "limit": 120, "severity": "WARNING", "text": "Generator winding hot"},
+    {"id": "pump_vibration_high", "tag": "pump_vibration", "op": ">", "limit": 7.1, "severity": "WARNING", "text": "Feedwater pump vibration high"},
+    {"id": "mill_vibration_high", "tag": "mill_vibration", "op": ">", "limit": 9.0, "severity": "WARNING", "text": "Coal mill vibration high"},
+    {"id": "feedwater_mismatch", "tag": "feedwater_mismatch", "op": ">", "limit": 60, "severity": "WARNING", "text": "Feedwater exceeds steam flow, possible tube leak", "when": "online", "delay_s": 120}
+  ],
+  "trips": [
+    {"id": "steam_overpressure", "tag": "steam_pressure", "op": ">", "limit": 18.6, "delay_s": 2, "text": "Steam overpressure"},
+    {"id": "steam_overtemperature", "tag": "steam_temperature", "op": ">", "limit": 565, "delay_s": 10, "text": "Steam overtemperature"},
+    {"id": "drum_level_high", "tag": "drum_level", "op": ">", "limit": 250, "delay_s": 5, "text": "Drum level high-high"},
+    {"id": "drum_level_low", "tag": "drum_level", "op": "<", "limit": -250, "delay_s": 5, "text": "Drum level low-low", "when": "fired"},
+    {"id": "overspeed", "tag": "turbine_speed", "op": ">", "limit": 3300, "delay_s": 0, "text": "Turbine overspeed"},
+    {"id": "low_vacuum", "tag": "condenser_pressure", "op": ">", "limit": 20, "delay_s": 5, "text": "Condenser vacuum lost", "when": "latched"},
+    {"id": "high_vibration", "tag": "turbine_vibration", "op": ">", "limit": 11.0, "delay_s": 3, "text": "Turbine vibration high-high", "when": "latched"},
+    {"id": "bearing_temperature", "tag": "turbine_bearing_temperature", "op": ">", "limit": 107, "delay_s": 5, "text": "Turbine bearing temperature high-high", "when": "latched"},
+    {"id": "generator_winding", "tag": "generator_winding_temperature", "op": ">", "limit": 135, "delay_s": 10, "text": "Generator winding temperature high-high", "when": "latched"}
+  ],
+  "machines": {
+    "boiler":    {"title": "Boiler", "part": "superheater tubes", "life_hours": 45000, "start_hours": 40, "repair_hours": 96},
+    "turbine":   {"title": "Turbine", "part": "bearings and blading", "life_hours": 35000, "start_hours": 60, "repair_hours": 240},
+    "generator": {"title": "Generator", "part": "stator winding", "life_hours": 50000, "start_hours": 30, "repair_hours": 300},
+    "pump":      {"title": "Feedwater pump", "part": "bearings and seals", "life_hours": 16000, "start_hours": 10, "repair_hours": 36},
+    "condenser": {"title": "Condenser", "part": "tube fouling", "life_hours": 8000, "start_hours": 0, "repair_hours": 24},
+    "mill":      {"title": "Coal mill", "part": "grinding rolls", "life_hours": 9000, "start_hours": 5, "repair_hours": 30}
+  },
+  "faults": {
+    "tube_leak": "Boiler tube leak",
+    "bearing_wear": "Turbine bearing wear",
+    "condenser_fouling": "Condenser fouling",
+    "mill_blockage": "Coal mill blockage",
+    "sensor_drift": "Steam temperature sensor reads low",
+    "stuck_governor": "Turbine governor valve stuck",
+    "stuck_feedwater": "Feedwater valve stuck",
+    "load_rejection": "Generator breaker opens"
+  }
+}

@@ -1,0 +1,206 @@
+"""HTTP service of the simulated plant. Run it on this computer only:
+
+    python -X utf8 -m scripts.simulator.service
+
+It is separate from ``scripts/api`` on purpose: that API has no control path and keeps none. This one controls only the
+simulated plant. It opens no database but its own SQLite file and has no network client. There is **no login**: the name
+in a command is what the sender typed, so this must never be opened to a network.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from contextlib import asynccontextmanager
+from typing import Any, Callable, Dict, List, Optional
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from scripts.simulator.engine import ACTIONS, TAGS, Engine, Refused
+from scripts.simulator.store import Store, default_path
+
+HOST, PORT = "127.0.0.1", 8001
+ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
+HOSTS = ["127.0.0.1", "localhost"]
+DATA_MODE = "SIMULATED_PLANT"
+NOTE = "Simulated plant. No real unit, sensor or controller is connected, and no value here was measured."
+TICK_S, SAMPLE_S, MAX_STEPS, MAX_BODY = 0.25, 10, 60, 4096
+
+
+class Runner:
+    """Moves the engine in real time and keeps its history. Everything that touches the engine takes ``lock``."""
+
+    def __init__(self, store: Store, seed: int = 1) -> None:
+        self.store = store
+        self.lock = threading.RLock()
+        self.engine = Engine(seed=seed, on_event=store.add_event)
+        self.fault: Optional[str] = None
+        self.lagging = False
+        self._stop = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._loop, name="simulated-plant", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=5)
+
+    @property
+    def alive(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def _loop(self) -> None:
+        owed, last = 0.0, time.monotonic()
+        try:
+            while not self._stop.wait(TICK_S):
+                now = time.monotonic()
+                passed, last = now - last, now
+                with self.lock:
+                    owed = 0.0 if self.engine.paused else owed + passed * self.engine.speed
+                    steps = min(int(owed), MAX_STEPS)
+                    owed -= steps
+                    self.lagging = owed > 2 * self.engine.speed
+                    if self.lagging:  # the computer was asleep or too slow: run on from here, never jump
+                        owed = 0.0
+                    rows = self.advance(steps)
+                if rows:
+                    self.store.add_samples(rows)
+        except Exception as error:  # the service stays up and says the plant has stopped
+            self.fault = type(error).__name__
+
+    def advance(self, steps: int) -> List[Any]:
+        rows = []
+        for _ in range(steps):
+            self.engine.step()
+            if int(self.engine.clock_s) % SAMPLE_S == 0:
+                rows.append((self.engine.clock_s, dict(self.engine.tags)))
+        return rows
+
+    def command(self, operator: str, action: str, args: Dict[str, Any]) -> Dict[str, Any]:
+        with self.lock:
+            command_id = self.store.begin_command(self.engine.clock_s, operator, action, args)
+            try:
+                text, result = self.engine.command(action, args), "ACCEPTED"
+            except Refused as refused:
+                text, result = str(refused), "REFUSED"
+            except Exception as error:
+                self.store.end_command(command_id, "FAILED", type(error).__name__)
+                raise
+            self.store.end_command(command_id, result, text)
+        return {"id": command_id, "result": result, "text": text}
+
+
+class Command(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    operator: str = Field(min_length=1, max_length=40, pattern=r"^[\w .'-]+$")
+    action: str = Field(min_length=1, max_length=30)
+    args: Dict[str, Any] = Field(default_factory=dict, max_length=4)
+
+
+def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
+    runner = make_runner()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        if run:
+            runner.start()
+        yield
+        runner.stop()
+        runner.store.close()
+
+    app = FastAPI(title="AI-SCADA simulated plant", lifespan=lifespan)
+    app.state.runner = runner
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        """A command must come from the dashboard's own page. A web page elsewhere cannot set its own Origin."""
+        refused = None
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            length = request.headers.get("content-length", "")
+            if request.headers.get("origin") not in ORIGINS:
+                refused = (403, "commands are accepted only from the dashboard on this computer")
+            elif request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+                refused = (415, "send JSON")
+            elif not length.isdigit() or int(length) > MAX_BODY:
+                refused = (413, f"the command must be at most {MAX_BODY} bytes, with a Content-Length")
+        response = JSONResponse({"detail": refused[1]}, refused[0]) if refused else await call_next(request)
+        response.headers["X-Data-Mode"] = DATA_MODE
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    app.add_middleware(CORSMiddleware, allow_origins=list(ORIGINS), allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
+                       expose_headers=["X-Data-Mode"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
+
+    def wrap(**body: Any) -> Dict[str, Any]:
+        return {"data_mode": DATA_MODE, "run": runner.store.run, **body}
+
+    @app.get("/sim/status")
+    def status() -> Dict[str, Any]:
+        with runner.lock:
+            e = runner.engine
+            return wrap(note=NOTE, running=runner.alive, fault=runner.fault, lagging=runner.lagging, state=e.state, clock_s=round(e.clock_s, 1),
+                        speed=e.speed, wear_factor=e.wear_factor, paused=e.paused)
+
+    @app.get("/sim/state")
+    def state() -> Dict[str, Any]:
+        with runner.lock:
+            return wrap(running=runner.alive, fault=runner.fault, **runner.engine.snapshot())
+
+    @app.get("/sim/tags")
+    def tags() -> Dict[str, Any]:
+        return wrap(tags=[{"id": k, "unit": u, "title": t} for k, (u, t, _) in TAGS.items()])
+
+    @app.get("/sim/limits")
+    def limits() -> Dict[str, Any]:
+        cfg = runner.engine.cfg
+        return wrap(status=cfg["status"], actions=ACTIONS, loops={k: {f: v[f] for f in ("title", "unit", "output", "setpoint_min", "setpoint_max", "rate")} for k, v in cfg["loops"].items()},
+                    alarms=cfg["alarms"], trips=cfg["trips"], faults=cfg["faults"], speeds=cfg["speeds"], wear_factors=cfg["wear_factors"],
+                    load_ramp_mw_per_min=cfg["load_ramp_mw_per_min"],
+                    machines={k: {f: v[f] for f in ("title", "part", "repair_hours")} for k, v in cfg["machines"].items()})
+
+    @app.get("/sim/series")
+    def series(tags: str = Query(max_length=400), minutes: float = Query(60, gt=0, le=20_000), points: int = Query(500, ge=2, le=2000)) -> Dict[str, Any]:
+        wanted = list(dict.fromkeys(t for t in tags.split(",") if t))
+        unknown = [t for t in wanted if t not in TAGS]
+        if unknown or not wanted:
+            raise HTTPException(422, f"unknown tags: {', '.join(unknown) or 'none given'}")
+        return wrap(tags=wanted, sample_s=SAMPLE_S, rows=runner.store.series(wanted, runner.engine.clock_s - minutes * 60, points))
+
+    @app.get("/sim/alarms")
+    def alarms() -> Dict[str, Any]:
+        with runner.lock:
+            snap = runner.engine.snapshot()
+        return wrap(first_out=snap["first_out"], alarms=snap["alarms"])
+
+    @app.get("/sim/events")
+    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE)$")) -> Dict[str, Any]:
+        return wrap(events=runner.store.events(limit, kind))
+
+    @app.get("/sim/commands")
+    def command_log(limit: int = Query(200, ge=1, le=2000)) -> Dict[str, Any]:
+        return wrap(commands=runner.store.commands(limit), operator_note="The operator name is what the sender typed. There is no login.")
+
+    @app.post("/sim/commands")
+    def command(body: Command) -> JSONResponse:
+        outcome = runner.command(body.operator, body.action, body.args)
+        return JSONResponse(wrap(**outcome), 200 if outcome["result"] == "ACCEPTED" else 409)
+
+    return app
+
+
+def main() -> None:
+    import uvicorn
+
+    uvicorn.run(create_app(lambda: Runner(Store(default_path()))), host=HOST, port=PORT)
+
+
+if __name__ == "__main__":
+    main()
