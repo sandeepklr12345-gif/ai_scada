@@ -28,10 +28,10 @@ Consequences:
 2. **Header:** product name; status cluster (API from `/health`; Database: "Not connected (replay)"; MQTT: "Not connected (replay)"); "Last updated hh:mm:ss" and the replay clock of the data; theme toggle (dark, light).
 3. **Navigation: a left rail grouped by lane**, so lane separation is structural:
    - LAYER 2 · 600 MW REPLAY: Plant Overview, Load Forecast, Alarms and Decisions, Sensor Cards
-   - LAYER 1 · LAB NODE: Live Sensor
+   - SIMULATED PLANT: Plant, Controls, Trends, Alarms and Log (added 2026-11-26; shown instead of the replay lanes by the source switch in the rail. The lab node lane was removed: no hardware is used)
    - OTHER SOURCES: Outage Risk (Elia), Lineage
    At 1366 px the rail collapses to icons with text tooltips; the lane label stays as a divider.
-4. **Routing:** hash routes (`#/overview`, `#/forecast`, `#/alarms`, `#/sensor-cards`, `#/lab-node`, `#/outage-risk`, `#/lineage/<run_id>`), written by hand, no router dependency. A DERIVED chip links to `#/lineage/<run_id>`.
+4. **Routing:** hash routes (`#/plant`, `#/controls`, `#/trends`, `#/sim-alarms` for the simulation; `#/overview`, `#/forecast`, `#/alarms`, `#/sensor-cards`, `#/outage-risk`, `#/lineage/<run_id>` for the replay), written by hand, no router dependency. A DERIVED chip links to `#/lineage/<run_id>`.
 5. **Data layer:** one typed client (GET only) with a per-view list of routes, a declared poll interval (10 s or slower for replay data, 60 s for lineage and outage), pause when the tab is hidden, abort on view change. A failed request turns that element to "Not connected", never to a stale or made-up value. It reads the `contract` block of each reply.
 
 ## 4. The seven views
@@ -75,7 +75,7 @@ Each view lists the operator's tasks, then zones in reading order.
 3. Right panel: level legend (from `/models` `decision_support.levels`), then the action panel: Acknowledge, Approve, Reject, Override as disabled controls labelled "Not connected: no write route", and "Operator audit trail: Not connected".
 4. Data-quality badges from `contract.quality`: `ANOMALY_STATE_UNAVAILABLE`, `SOME_EVENTS_NOT_PARSED`, `NO_STORED_EVENTS`.
 
-### 4.4 Live Sensor (Layer 1, lab node)
+### 4.4 Live Sensor (Layer 1, lab node): removed 2026-11-26, kept here as the record
 
 **Tasks:** (a) Is the node online, and when was it last seen? (b) What are voltage, current, temperature and pressure, against their limits?
 

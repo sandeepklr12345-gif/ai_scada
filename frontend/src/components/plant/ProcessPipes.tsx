@@ -1,6 +1,6 @@
 import { BoltedFlange, Box, Member, Pipe, SelectionBounds, metal } from './industrial'
 import type { Vec3 } from './industrial'
-import { FlowingParticles, VISUAL_ONLY_DRIVE } from './motion'
+import { FlowingParticles } from './motion'
 
 export const MAIN_STEAM_ROUTE: Vec3[] = [
   [0.05, 14.45, 0],
@@ -92,7 +92,7 @@ export default function ProcessPipes({
         />
         <BoltedFlange position={[0.42, 10.35, 2.4]} radius={0.32} axis="y" thickness={0.14} />
         <BoltedFlange position={[2.45, 3.84, 1.45]} radius={0.31} axis="x" thickness={0.14} />
-        <FlowingParticles points={MAIN_STEAM_ROUTE} color="#ffd2a4" count={9} radius={0.052} speed={0.12} drive={VISUAL_ONLY_DRIVE.steamFlow} offset={[0, 0.13, 0.3]} />
+        <FlowingParticles points={MAIN_STEAM_ROUTE} color="#ffd2a4" count={9} radius={0.052} speed={0.12} drive="steamFlow" offset={[0, 0.13, 0.3]} />
         <Box position={[0.42, 13.45, 2.4]} size={[0.6, 0.66, 0.66]} material={metal.frameDark} />
         <Member from={[0.42, 0.2, 3.05]} to={[0.42, 13.3, 3.05]} width={0.12} material={metal.frameDark} />
         <Box position={[0.42, 0.32, 3.05]} size={[0.7, 0.16, 0.7]} material={metal.frame} />
@@ -115,7 +115,7 @@ export default function ProcessPipes({
           segments={28}
         />
         <BoltedFlange position={[7.72, 2.26, 2.62]} radius={0.37} axis="x" thickness={0.15} />
-        <FlowingParticles points={TURBINE_EXHAUST_ROUTE} color="#d9dfe0" count={7} radius={0.055} speed={0.09} drive={VISUAL_ONLY_DRIVE.steamFlow} offset={[0, 0.22, 0.18]} />
+        <FlowingParticles points={TURBINE_EXHAUST_ROUTE} color="#d9dfe0" count={7} radius={0.055} speed={0.09} drive="steamFlow" offset={[0, 0.22, 0.18]} />
         <Member from={[9.1, 0.45, 0.85]} to={[9.1, 2.54, 1.35]} width={0.11} material={metal.frameDark} />
       </group>
       <group name="CondenserToFeedwaterPumps">
@@ -125,7 +125,7 @@ export default function ProcessPipes({
           material={metal.feedwater}
         />
         <BoltedFlange position={[1.48, 0.96, 8.2]} radius={0.23} axis="x" thickness={0.12} />
-        <FlowingParticles points={CONDENSER_TO_PUMPS_ROUTE} color="#8ddcff" count={7} radius={0.05} speed={0.1} drive={VISUAL_ONLY_DRIVE.feedwaterFlow} offset={[0, 0.18, 0.1]} />
+        <FlowingParticles points={CONDENSER_TO_PUMPS_ROUTE} color="#8ddcff" count={7} radius={0.05} speed={0.1} drive="feedwaterFlow" offset={[0, 0.18, 0.1]} />
         {[-2.6, -0.45, 1.7].map((x) => (
           <Pipe
             key={x}
@@ -156,7 +156,7 @@ export default function ProcessPipes({
         />
         <BoltedFlange position={[0.65, 2.55, 8.55]} radius={0.25} axis="x" thickness={0.12} />
         <BoltedFlange position={[-3.2, 9.15, 2.82]} radius={0.25} axis="y" thickness={0.12} />
-        <FlowingParticles points={FEEDWATER_RETURN_ROUTE} color="#c9e7ef" count={10} radius={0.052} speed={0.095} drive={VISUAL_ONLY_DRIVE.feedwaterFlow} offset={[0, 0.18, 0.12]} />
+        <FlowingParticles points={FEEDWATER_RETURN_ROUTE} color="#c9e7ef" count={10} radius={0.052} speed={0.095} drive="feedwaterFlow" offset={[0, 0.18, 0.12]} />
         {feedwaterSupports.map((position, i) => (
           <group key={i}>
             <Member from={[position[0], 0.35, position[2]]} to={[position[0], position[1], position[2]]} width={0.1} material={metal.frameDark} />
@@ -200,14 +200,14 @@ export default function ProcessPipes({
           material={metal.water}
           segments={34}
         />
-        <FlowingParticles points={COOLING_SUPPLY_ROUTE} color="#70bde0" count={10} radius={0.06} speed={0.075} drive={VISUAL_ONLY_DRIVE.coolingFlow} offset={[0, 0.16, 0.09]} />
+        <FlowingParticles points={COOLING_SUPPLY_ROUTE} color="#70bde0" count={10} radius={0.06} speed={0.075} drive="coolingFlow" offset={[0, 0.16, 0.09]} />
         <Pipe
           points={COOLING_RETURN_ROUTE}
           radius={0.24}
           material={metal.waterReturn}
           segments={54}
         />
-        <FlowingParticles points={COOLING_RETURN_ROUTE} color="#9bcfe2" count={12} radius={0.06} speed={0.065} drive={VISUAL_ONLY_DRIVE.coolingFlow} offset={[0, 0.2, 0.09]} />
+        <FlowingParticles points={COOLING_RETURN_ROUTE} color="#9bcfe2" count={12} radius={0.06} speed={0.065} drive="coolingFlow" offset={[0, 0.2, 0.09]} />
         {[
           { x: 8.2, z: -4.55 },
           { x: 10.8, z: -4.55 },

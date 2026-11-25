@@ -1,0 +1,55 @@
+/* Simulated plant views. Tokens only. */
+.sim-view { padding: var(--space-lg) var(--space-2xl) var(--space-4xl); }
+.sim-strip { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--color-border-default); }
+.sim-strip > div { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 130px; padding: var(--space-sm) var(--space-lg); border-right: 1px solid var(--color-border-subtle); }
+.sim-strip > div:first-child { padding-left: 0; }
+.sim-strip .t-chip { color: var(--color-text-muted); }
+.sim-strip .t-body-sm { color: var(--color-text-secondary); }
+.sim-strip > .sim-strip-state--trip:nth-child(n) { padding-left: var(--space-lg); border: 2px solid var(--color-severity-l3-border); background: var(--color-severity-l3-bg); }
+.sim-strip .sim-strip-state--trip * { color: var(--color-severity-l3-fg); }
+.sim-strip > .sim-strip-end { justify-content: center; margin-left: auto; padding-right: 0; border-right: 0; }
+
+.sim-desk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-xl); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-label { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-text-secondary); }
+.sim-desk-last { flex: 1 1 320px; margin: 0; }
+.sim-result { padding: 0 var(--space-xs); border: 1px solid var(--color-border-strong); }
+.sim-result--no { border-color: var(--color-severity-l2-border); background: var(--color-severity-l2-bg); color: var(--color-severity-l2-fg); }
+.sim-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-2xl); padding: var(--space-md) 0; }
+.sim-choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+.sim-choice > .t-chip { color: var(--color-text-muted); }
+.sim-buttons, .sim-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+
+/* Faceplates: one per loop, a ruled panel with the value, its setpoint mark and the valve */
+.sim-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: var(--space-xl) var(--space-2xl); }
+.sim-face { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; padding-top: var(--space-sm); border-top: 2px solid var(--color-border-strong); }
+.sim-face > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.sim-face h3, .sim-face p { margin: 0; }
+.sim-face-values { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: var(--space-md); min-height: 66px; margin: 0; }
+.sim-face-values dt, .sim-face-values .t-caption { color: var(--color-text-muted); }
+.sim-face-values dd { margin: 0; }
+.sim-bar { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: var(--space-sm); color: var(--color-text-muted); }
+.sim-bar > :first-child { text-align: right; }
+.sim-bar-track { position: relative; display: block; height: 10px; border: 1px solid var(--color-border-strong); }
+.sim-bar-track i { display: block; width: var(--at); height: 100%; background: var(--color-series-measured); }
+.sim-bar--output .sim-bar-track i { background: var(--color-text-secondary); }
+.sim-bar-track b { position: absolute; top: -5px; left: var(--at); height: 18px; border-left: 2px solid var(--color-text-primary); transform: translateX(-1px); }
+.sim-face-set { display: grid; gap: var(--space-2xs); }
+.sim-face-set > .t-chip { color: var(--color-text-muted); }
+.sim-face-set > .ds-button { justify-self: start; }
+.sim-entry { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.sim-entry .ds-field { flex: 1 1 90px; min-width: 80px; max-width: 130px; }
+.sim-step { min-width: 44px; padding-inline: var(--space-xs); font-variant-numeric: tabular-nums; }
+.sim-face-note { color: var(--color-text-muted); }
+
+.sim-picker { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; padding: var(--space-sm) 0; border: 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-picker legend { padding: 0; color: var(--color-text-muted); }
+.sim-picker label { display: inline-flex; align-items: center; gap: var(--space-xs); white-space: nowrap; }
+.sim-picker input { accent-color: var(--color-fill-strong); }
+.sim-table thead th { position: sticky; top: 0; background: var(--color-surface-panel); }
+.sim-view .vw-scroll--log { max-height: 420px; }
+.sim-view .vw-scroll:focus-visible, .sim-picker input:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+
+@media (max-width: 1500px) {
+  .sim-view { padding-inline: var(--space-lg); }
+  .sim-faces { grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: var(--space-xl); }
+}

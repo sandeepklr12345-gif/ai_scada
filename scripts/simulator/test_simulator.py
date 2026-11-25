@@ -424,6 +424,10 @@ def test_series_are_thinned_and_refuse_unknown_tags(client):
     body = client.get("/sim/series?tags=power,drum_level&minutes=60&points=50").json()
     assert 2 <= len(body["rows"]) <= 50 and set(body["rows"][0]) == {"clock_s", "power", "drum_level"} and body["rows"][-1]["clock_s"] == 3000
     assert client.get("/sim/series?tags=power;drop").status_code == 422 and client.get("/sim/series?tags=damage").status_code == 422
+    rows = client.get("/sim/series?tags=power,load_setpoint,pressure_setpoint&minutes=60").json()["rows"]
+    assert rows and all(280 <= r["load_setpoint"] <= 600 and 6 <= r["pressure_setpoint"] <= 17.5 for r in rows)
+    tags = {t["id"]: t["setpoint"] for t in client.get("/sim/tags").json()["tags"]}
+    assert tags["power"] == "load_setpoint" and tags["steam_flow"] is None
 
 
 def test_events_reach_the_log(client):

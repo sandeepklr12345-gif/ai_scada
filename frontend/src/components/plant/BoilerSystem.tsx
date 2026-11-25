@@ -1,6 +1,6 @@
 import { BoltedFlange, Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, Member, SelectionBounds, metal } from './industrial'
 import type { BoxPlacement, CylinderPlacement } from './industrial'
-import { FireboxGlow, VISUAL_ONLY_DRIVE } from './motion'
+import { FireboxGlow } from './motion'
 
 const levels = [0.65, 3.65, 6.65, 9.65, 12.65, 15.65]
 const frameCorners = [-4.85, 4.85] as const
@@ -185,7 +185,7 @@ function BoilerFurnace() {
       {[-1.12, 0, 1.12].map((x) => (
         <Box key={`firebox-recess-${x}`} position={[x, 5.1, 2.67]} size={[0.6, 1, 0.04]} material={metal.furnace} />
       ))}
-      <FireboxGlow drive={VISUAL_ONLY_DRIVE.boilerLoad} />
+      <FireboxGlow />
       <InstancedBoxes placements={burnerDoorFrames} material={metal.furnaceDoor} />
       <InstancedBoxes placements={burnerGrating} material={metal.frameDark} />
       <InstancedCylinders placements={burnerNozzleCollars} material={metal.furnaceDoor} radialSegments={16} />

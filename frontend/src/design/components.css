@@ -17,9 +17,10 @@
 .ds-origin--derived .ds-origin-word { text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 
-/* Source stamp: told apart by line style. Solid = Layer 2, dashed = Layer 1, double = Elia fleet. */
+/* Source stamp: told apart by line style. Solid = Layer 2, dashed = Layer 1, double = Elia fleet, dotted = simulated plant. */
 .ds-source { display: inline-block; padding: 2px var(--space-sm); border: 1px solid var(--color-border-strong); color: var(--color-text-primary); white-space: nowrap; }
 .ds-source--layer1 { border-style: dashed; color: var(--color-text-secondary); }
+.ds-source--sim { border-style: dotted; border-width: 2px; padding: 1px var(--space-sm); }
 .ds-source--elia { padding: 0 var(--space-sm); border: 3px double var(--color-border-strong); }
 
 /* Connection tag */
@@ -32,6 +33,7 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 /* Title block: the replay statement, set like the title block of a drawing. On every view. */
 .ds-title { display: flex; align-items: stretch; border-bottom: 2px solid var(--color-border-strong); background: var(--color-surface-panel); color: var(--color-text-primary); }
 .ds-title > * { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; margin: 0; padding: var(--space-sm) var(--space-lg); }
+.ds-title--sim { border-bottom-style: dotted; border-bottom-width: 3px; }
 .ds-title-mode { border-right: 1px solid var(--color-border-default); }
 .ds-title-text { flex: 1; font: 400 13px/18px var(--font-sans); }
 .ds-title-field { flex-direction: column; align-items: flex-start; gap: 0; border-left: 1px solid var(--color-border-default); }
@@ -53,6 +55,14 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 .ds-notconnected small { font: 400 11px/14px var(--font-sans); }
 .ds-notconnected--compact { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 var(--space-xs); padding: 0 var(--space-xs); }
 .ds-action { padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-disabled); font: 500 12px/16px var(--font-sans); cursor: not-allowed; }
+
+/* A control that acts (simulated plant only). Square, ruled, inverted when it is the main action. */
+.ds-button { padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-border-strong); border-radius: var(--radius-none); background: var(--color-surface-panel); color: var(--color-text-primary); font: 600 12px/18px var(--font-sans); white-space: nowrap; cursor: pointer; }
+.ds-button--main { border-color: var(--color-fill-strong); background: var(--color-fill-strong); color: var(--color-text-on-strong); }
+.ds-button--danger { border: 2px solid var(--color-severity-l3-border); background: var(--color-severity-l3-bg); color: var(--color-severity-l3-fg); }
+.ds-button:disabled, .ds-toggle button:disabled { border-style: dashed; border-color: var(--color-border-default); background: transparent; color: var(--color-text-disabled); cursor: not-allowed; }
+.ds-field { padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-border-strong); border-radius: var(--radius-none); background: var(--color-surface-inset); color: var(--color-text-primary); font: 400 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; }
+.ds-field:disabled { border-style: dashed; border-color: var(--color-border-default); color: var(--color-text-disabled); }
 
 /* Readout: a ruled row, not a tile. Label and replay time on the left, the value on the right, an analog scale below. */
 .ds-readout { display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-lg); row-gap: var(--space-2xs); padding: var(--space-md) 0; border-bottom: 1px solid var(--color-border-subtle); }
@@ -107,6 +117,7 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 /* Theme toggle */
 .ds-toggle { display: inline-flex; border: 1px solid var(--color-border-strong); }
 .ds-toggle button { padding: var(--space-xs) var(--space-md); border: 0; background: transparent; color: var(--color-text-secondary); font: 600 11px/16px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.ds-toggle a { padding: var(--space-xs) var(--space-md); color: var(--color-text-secondary); font: 600 11px/16px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; text-align: center; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
 .ds-toggle .is-on { background: var(--color-fill-strong); color: var(--color-text-on-strong); }
 
 /* Inspector: ruled blocks with dotted leaders from label to value, like a tag list on a drawing */
@@ -138,7 +149,8 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 
 @media (prefers-reduced-motion: no-preference) {
   .ds-toggle button { transition: transform var(--motion-press) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease); }
-  .ds-toggle button:active { transform: scale(0.97); }
+  .ds-button { transition: transform var(--motion-press) var(--motion-ease); }
+  .ds-toggle button:active, .ds-button:not(:disabled):active { transform: scale(0.97); }
   .ds-ann--arrived { animation: ds-light var(--motion-slow) var(--motion-ease) both; }
   @keyframes ds-light { from { opacity: 0.4; } to { opacity: 1; } }
 }

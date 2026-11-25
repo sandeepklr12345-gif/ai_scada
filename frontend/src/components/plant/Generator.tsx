@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Box, Cylinder, Foundation, InstancedBoxes, SelectionBounds, metal } from './industrial'
 import type { BoxPlacement } from './industrial'
-import { VISUAL_ONLY_DRIVE } from './motion'
+import { rotorRate } from './drive'
 
 const generatorRibs: BoxPlacement[] = Array.from({ length: 12 }, (_, i) => ({
   position: [0, 3, -1.47 + i * 0.267],
@@ -13,7 +13,7 @@ const generatorRibs: BoxPlacement[] = Array.from({ length: 12 }, (_, i) => ({
 function GeneratorCoupling() {
   const coupling = useRef<THREE.Group>(null)
   useFrame((_, delta) => {
-    if (coupling.current) coupling.current.rotation.x += delta * (1.6 + VISUAL_ONLY_DRIVE.turbineSpeed * 2.2)
+    if (coupling.current) coupling.current.rotation.x += delta * rotorRate()
   })
 
   return (

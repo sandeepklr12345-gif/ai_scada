@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, InstancedMembers, SelectionBounds, metal } from './industrial'
 import type { BoxPlacement, CylinderPlacement, MemberPlacement, Vec3 } from './industrial'
-import { RisingVapor, RotatingPumpCoupling, VISUAL_ONLY_DRIVE } from './motion'
+import { RisingVapor, RotatingPumpCoupling } from './motion'
 
 const towerProfile: [number, number][] = [
   [4.55, 0.25],
@@ -162,7 +162,7 @@ function CoolingTower() {
         <torusGeometry args={[3.04, 0.1, 8, 64]} />
       </mesh>
       <group name="VisualOnlyCoolingPlume" position={[0, 14.42, 0]}>
-        <RisingVapor count={16} height={4.2} radius={0.62} speed={0.42} drive={VISUAL_ONLY_DRIVE.coolingFlow} />
+        <RisingVapor count={16} height={4.2} radius={0.62} speed={0.42} drive="coolingFlow" />
       </group>
       <Cylinder position={[0, 0.55, 0]} radius={4.55} length={0.56} material={metal.frameDark} radialSegments={52} />
       {[1.25, 3.05, 5.2, 7.3, 9.15, 10.6, 12.15, 13.6].map((y) => (
@@ -199,7 +199,7 @@ function CoolingPump({ position, index }: { position: [number, number, number]; 
       <Cylinder position={[0.45, 0.72, 0]} radius={0.43} length={1.05} material={metal.casingLight} rotation={[0, 0, Math.PI / 2]} />
       <Cylinder position={[1, 0.72, 0]} radius={0.3} length={0.22} material={metal.frameDark} rotation={[0, 0, Math.PI / 2]} />
       <Cylinder position={[-0.97, 0.72, 0]} radius={0.28} length={0.18} material={metal.frameDark} rotation={[0, 0, Math.PI / 2]} />
-      <RotatingPumpCoupling drive={VISUAL_ONLY_DRIVE.coolingFlow} />
+      <RotatingPumpCoupling drive="coolingFlow" />
       <Box position={[-0.42, 1.22, 0]} size={[0.55, 0.14, 0.92]} material={metal.casing} />
     </group>
   )

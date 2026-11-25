@@ -131,7 +131,7 @@ export default function Gallery() {
 
         <Section title="Marks that carry meaning without colour">
           <div className="ds-g-row">
-            <OriginChip origin="MEASURED" /><OriginChip origin="DERIVED" href="#/design" /><OriginChip origin="CONTEXT" /><OriginChip origin="STATUS" />
+            <OriginChip origin="MEASURED" /><OriginChip origin="DERIVED" href="#/design" /><OriginChip origin="CONTEXT" /><OriginChip origin="STATUS" /><OriginChip origin="SIMULATED" />
           </div>
           <div className="ds-g-row"><SeverityBadge level={1} /><SeverityBadge level={2} /><SeverityBadge level={3} /></div>
           <div className="ds-g-row">
@@ -194,13 +194,13 @@ export default function Gallery() {
               <LaneLabel>Layer 2 · 600 MW replay</LaneLabel>
               <NavRailItem label="Plant Overview" glyph="plant" active /><NavRailItem label="Load Forecast" glyph="forecast" />
               <NavRailItem label="Alarms and Decisions" glyph="alarms" /><NavRailItem label="Sensor Cards" glyph="cards" />
-              <LaneLabel>Layer 1 · Lab node</LaneLabel><NavRailItem label="Live Sensor" glyph="live" />
+              <LaneLabel>Simulated plant</LaneLabel><NavRailItem label="Controls" glyph="controls" /><NavRailItem label="Trends" glyph="trends" />
               <LaneLabel>Other sources</LaneLabel><NavRailItem label="Outage Risk" glyph="outage" /><NavRailItem label="Lineage" glyph="lineage" />
             </nav>
             <nav className="ds-g-rail ds-g-rail--icons" aria-label="Rail, icons only">
               <NavRailItem label="Plant Overview" glyph="plant" active iconOnly /><NavRailItem label="Load Forecast" glyph="forecast" iconOnly />
               <NavRailItem label="Alarms and Decisions" glyph="alarms" iconOnly /><NavRailItem label="Sensor Cards" glyph="cards" iconOnly />
-              <NavRailItem label="Live Sensor" glyph="live" iconOnly /><NavRailItem label="Outage Risk" glyph="outage" iconOnly /><NavRailItem label="Lineage" glyph="lineage" iconOnly />
+              <NavRailItem label="Controls" glyph="controls" iconOnly /><NavRailItem label="Trends" glyph="trends" iconOnly /><NavRailItem label="Outage Risk" glyph="outage" iconOnly /><NavRailItem label="Lineage" glyph="lineage" iconOnly />
             </nav>
             <div className="ds-g-inspector">
               <InspectorBlock title="Measured" origin="MEASURED">

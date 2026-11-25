@@ -28,6 +28,8 @@ ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
 HOSTS = ["127.0.0.1", "localhost"]
 DATA_MODE = "SIMULATED_PLANT"
 NOTE = "Simulated plant. No real unit, sensor or controller is connected, and no value here was measured."
+SETPOINT_TAGS = {loop: f"{loop}_setpoint" for loop in Engine.MEASURED}  # kept in the history, not readings
+SERIES_TAGS = {*TAGS, *SETPOINT_TAGS.values()}
 TICK_S, SAMPLE_S, MAX_STEPS, MAX_BODY = 0.25, 10, 60, 4096
 
 
@@ -80,7 +82,8 @@ class Runner:
         for _ in range(steps):
             self.engine.step()
             if int(self.engine.clock_s) % SAMPLE_S == 0:
-                rows.append((self.engine.clock_s, dict(self.engine.tags)))
+                setpoints = {SETPOINT_TAGS[n]: lp.setpoint for n, lp in self.engine.loops.items()}
+                rows.append((self.engine.clock_s, {**self.engine.tags, **setpoints}))
         return rows
 
     def command(self, operator: str, action: str, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -156,7 +159,8 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
 
     @app.get("/sim/tags")
     def tags() -> Dict[str, Any]:
-        return wrap(tags=[{"id": k, "unit": u, "title": t} for k, (u, t, _) in TAGS.items()])
+        setpoint = {tag: SETPOINT_TAGS[loop] for loop, tag in Engine.MEASURED.items()}
+        return wrap(tags=[{"id": k, "unit": u, "title": t, "setpoint": setpoint.get(k)} for k, (u, t, _) in TAGS.items()])
 
     @app.get("/sim/limits")
     def limits() -> Dict[str, Any]:
@@ -169,7 +173,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
     @app.get("/sim/series")
     def series(tags: str = Query(max_length=400), minutes: float = Query(60, gt=0, le=20_000), points: int = Query(500, ge=2, le=2000)) -> Dict[str, Any]:
         wanted = list(dict.fromkeys(t for t in tags.split(",") if t))
-        unknown = [t for t in wanted if t not in TAGS]
+        unknown = [t for t in wanted if t not in SERIES_TAGS]
         if unknown or not wanted:
             raise HTTPException(422, f"unknown tags: {', '.join(unknown) or 'none given'}")
         return wrap(tags=wanted, sample_s=SAMPLE_S, rows=runner.store.series(wanted, runner.engine.clock_s - minutes * 60, points))

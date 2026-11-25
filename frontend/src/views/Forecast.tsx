@@ -7,6 +7,7 @@ import { ChartFrame, NotConnected, OriginChip, Sheet, SourceBadge } from '../des
 import { addMinutes, fmt, hhmm, percent, replayTime, signed } from '../app/format'
 import { flagText, skillByHorizon, skillFlags } from '../app/flags'
 import { lineageHref } from '../app/route'
+import { linePath, niceScale } from './chart'
 import { FailedRoutes, QualityFlags, Section } from './shared'
 import './views.css'
 
@@ -16,33 +17,6 @@ const L = 58
 const R = 14
 const T = 12
 const B = 26
-
-function niceScale(min: number, max: number, target = 5): { lo: number; hi: number; ticks: number[] } {
-  const span = max > min ? max - min : 1
-  const raw = span / target
-  const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = ([1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw)
-  const lo = Math.floor((max > min ? min : min - 0.5) / step) * step
-  const hi = Math.ceil((max > min ? max : max + 0.5) / step) * step
-  const ticks: number[] = []
-  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toFixed(10)))
-  return { lo, hi, ticks }
-}
-
-/** 'M x y L x y …', with a new subpath wherever a value is missing, so a gap in the forecast is a gap in the line. */
-function path(values: readonly (number | null)[], x: (i: number) => number, y: (v: number) => number): string {
-  let d = ''
-  let open = false
-  values.forEach((v, i) => {
-    if (v === null) {
-      open = false
-      return
-    }
-    d += `${open ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`
-    open = true
-  })
-  return d
-}
 
 type ChartProps = {
   points: readonly SeriesPoint[]
@@ -197,8 +171,8 @@ export function Forecast() {
               <Plot points={points} height={300} hover={hover} onHover={setHover} unit="MW" label="Measured generator power and the forecast for the same moments" values={(p) => [p.measured, p[forecastKey]]}>
                 {({ x, y, series: columns }) => (
                   <>
-                    <path className="fc-line fc-line--forecast" d={path(columns[1], x, y)} />
-                    <path className="fc-line fc-line--measured" d={path(columns[0], x, y)} />
+                    <path className="fc-line fc-line--forecast" d={linePath(columns[1], x, y)} />
+                    <path className="fc-line fc-line--measured" d={linePath(columns[0], x, y)} />
                   </>
                 )}
               </Plot>
@@ -214,7 +188,7 @@ export function Forecast() {
           >
             {n > 0 && hasResidual ? (
               <Plot points={points} height={200} hover={hover} onHover={setHover} unit="MW" symmetric label="Residual of the forecast at the chosen horizon" values={(p) => [p[residualKey]]}>
-                {({ x, y, series: columns }) => <path className="fc-line fc-line--residual" d={path(columns[0], x, y)} />}
+                {({ x, y, series: columns }) => <path className="fc-line fc-line--residual" d={linePath(columns[0], x, y)} />}
               </Plot>
             ) : null}
           </ChartFrame>

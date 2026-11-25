@@ -42,7 +42,7 @@ No operator study exists. "Operator" here is a design intent, not evidence. The 
 
 ## What it will not do (non-goals)
 
-- No control, approval, acknowledgement or any other write. The designed buttons for those are disabled and labelled "Not connected: no write route".
+- On the replay views: no control, approval, acknowledgement or any other write. The designed buttons for those are disabled and labelled "Not connected: no write route". Controls and acknowledgement on the simulation views act on the simulator only; no AI moves a valve.
 - No connection to a live plant, MQTT or a database from the browser.
 - No anomaly or outage detection for the 600 MW unit; no attack classifier.
 - No mobile layout. Primary 1920×1080, checked at 1366×768.
@@ -50,11 +50,11 @@ No operator study exists. "Operator" here is a design intent, not evidence. The 
 
 ## Checkable success criteria
 
-1. A replay banner is visible on every view; the string "live" appears only in negation, or on the lab-node view as "not connected".
+1. A banner names the source on every view: the replay banner on replay views, the SIMULATED PLANT banner on simulation views (default since 2026-11-26). "Live" appears only in negation or as "live simulation".
 2. Every number on a screenshot has an origin chip, a unit and a time.
 3. Every DERIVED chip links to its run.
 4. Every forecast sits beside "last measured value held flat", its skill flag and "no interval".
 5. An abnormal decision event is findable within 2 seconds by a reader who has never seen the screen (checked by the pilot task test, as a screening step only).
-6. No `attack_classification` or `anomaly` string except the one allowed line; no POST, PUT, PATCH or DELETE in `frontend/src`.
+6. No `attack_classification` or `anomaly` string except the one allowed line; no PUT, PATCH or DELETE in `frontend/src`, and POST only in `src/sim/client.ts`, which can reach only the simulated plant.
 7. Both themes pass WCAG AA text contrast; every control works by keyboard; `prefers-reduced-motion` is respected.
 8. `npm run build` and `npm run lint` pass.

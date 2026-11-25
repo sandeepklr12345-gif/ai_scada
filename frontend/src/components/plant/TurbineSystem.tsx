@@ -10,7 +10,7 @@ import {
   metal,
   type CylinderPlacement,
 } from './industrial'
-import { VISUAL_ONLY_DRIVE } from './motion'
+import { rotorRate } from './drive'
 
 const turbineStages = [
   { x: -2.3, radius: 0.88, length: 2.1 },
@@ -143,7 +143,7 @@ function TurbineStageShell({
 function TurbineRotor() {
   const rotor = useRef<THREE.Group>(null)
   useFrame((_, delta) => {
-    if (rotor.current) rotor.current.rotation.x += delta * (1.6 + VISUAL_ONLY_DRIVE.turbineSpeed * 2.2)
+    if (rotor.current) rotor.current.rotation.x += delta * rotorRate()
   })
 
   return (

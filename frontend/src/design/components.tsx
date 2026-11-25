@@ -7,13 +7,14 @@ import './components.css'
    make no requests: callers pass values in. A missing value is passed as null and shown as NotConnected, never as an
    empty box or a zero. */
 
-export type Origin = 'MEASURED' | 'DERIVED' | 'CONTEXT' | 'STATUS'
+export type Origin = 'MEASURED' | 'DERIVED' | 'CONTEXT' | 'STATUS' | 'SIMULATED'
 
 const ORIGIN_HELP: Record<Origin, string> = {
   MEASURED: 'Measured: a stored plant value, replayed',
   DERIVED: 'Derived: computed by a model or rule',
   CONTEXT: 'Context: background information',
   STATUS: 'Status: a state such as READY or NOT READY',
+  SIMULATED: 'Simulated: computed by the plant model, not measured on any real unit',
 }
 
 function Glyph({ children, size = 10, box = 10 }: { children: ReactNode; size?: number; box?: number }) {
@@ -25,12 +26,13 @@ function Glyph({ children, size = 10, box = 10 }: { children: ReactNode; size?: 
 }
 
 /* Shapes borrowed from ISA 5.1 instrument symbols (not a conformant P&ID): a circle is a field instrument, a hexagon a
-   computer function, a square a note, a diamond a state. */
+   computer function, a square a note, a diamond a state, and an open circle with a bar a simulated instrument. */
 const ORIGIN_GLYPH: Record<Origin, ReactNode> = {
   MEASURED: <circle cx="6" cy="6" r="4.4" fill="currentColor" />,
   DERIVED: <polygon points="3.2,1.4 8.8,1.4 11.2,6 8.8,10.6 3.2,10.6 0.8,6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />,
   CONTEXT: <rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.4" />,
   STATUS: <polygon points="6,0.8 11.2,6 6,11.2 0.8,6" fill="currentColor" />,
+  SIMULATED: <path d="M6 1.6a4.4 4.4 0 1 1 0 8.8a4.4 4.4 0 0 1 0-8.8M1.6 6h8.8" fill="none" stroke="currentColor" strokeWidth="1.4" />,
 }
 
 /** Origin of a value: instrument shape plus the word. A DERIVED mark with an href links to its run. */
@@ -53,15 +55,16 @@ export function OriginChip({ origin, href }: { origin: Origin; href?: string }) 
   )
 }
 
-export type Source = 'layer2' | 'layer1' | 'elia'
+export type Source = 'layer2' | 'layer1' | 'elia' | 'sim'
 
 const SOURCE_TEXT: Record<Source, string> = {
   layer2: 'LAYER 2 · 600 MW REPLAY · historical',
   layer1: 'LAYER 1 · LAB NODE · not plant data',
   elia: 'ELIA FLEET · research only · not the 600 MW unit',
+  sim: 'SIMULATED PLANT · not plant data',
 }
 
-/** A stamp. Solid frame = Layer 2, dashed = Layer 1, double = Elia fleet. */
+/** A stamp. Solid frame = Layer 2, dashed = Layer 1, double = Elia fleet, dotted = simulated plant. */
 export function SourceBadge({ source }: { source: Source }) {
   return <span className={`ds-source ds-source--${source} t-chip`}>{SOURCE_TEXT[source]}</span>
 }
@@ -100,13 +103,15 @@ export function ConnectionPill({ label, state, note, hint }: { label: string; st
 
 export type TitleField = { label: string; value: string | null }
 
-/** The title block of a drawing, on every view. The sentence comes from GET /contract/banner; this component does not invent it. */
-export function ReplayBanner({ text, fields, children }: { text: string; fields?: TitleField[]; children?: ReactNode }) {
+type BannerProps = { text: string; fields?: TitleField[]; children?: ReactNode }
+
+/** The title block of a drawing, on every view. The sentence comes from the service behind the view; this component does not invent it. */
+function TitleBlock({ mode, origin, text, fields, children }: BannerProps & { mode: string; origin: Origin }) {
   return (
-    <header className="ds-title" role="note">
+    <header className={`ds-title${origin === 'SIMULATED' ? ' ds-title--sim' : ''}`} role="note">
       <div className="ds-title-mode">
-        <OriginChip origin="CONTEXT" />
-        <strong className="t-heading-md">Historical replay</strong>
+        <OriginChip origin={origin} />
+        <strong className="t-heading-md">{mode}</strong>
       </div>
       <p className="ds-title-text">{text}</p>
       {fields?.map((field) => (
@@ -119,6 +124,11 @@ export function ReplayBanner({ text, fields, children }: { text: string; fields?
     </header>
   )
 }
+
+/** The sentence is the one of GET /contract/banner. */
+export const ReplayBanner = (props: BannerProps) => <TitleBlock mode="Historical replay" origin="CONTEXT" {...props} />
+/** The sentence is the note of GET /sim/status. */
+export const SimulationBanner = (props: BannerProps) => <TitleBlock mode="SIMULATED PLANT" origin="SIMULATED" {...props} />
 
 export function ReadinessChip({ ready }: { ready: boolean }) {
   return (
@@ -345,7 +355,7 @@ export function LaneLabel({ children }: { children: ReactNode }) {
   return <p className="ds-lane t-chip">{children}</p>
 }
 
-export type NavGlyph = 'plant' | 'forecast' | 'alarms' | 'cards' | 'live' | 'outage' | 'lineage'
+export type NavGlyph = 'plant' | 'forecast' | 'alarms' | 'cards' | 'outage' | 'lineage' | 'controls' | 'trends'
 
 /* 16 px line icons, one per view, drawn with currentColor so they follow the item's state. */
 const NAV_GLYPH: Record<NavGlyph, ReactNode> = {
@@ -353,7 +363,8 @@ const NAV_GLYPH: Record<NavGlyph, ReactNode> = {
   forecast: <path d="M2 13h12M3 10l3-3 2.5 2L13 4M10.5 4H13v2.5" />,
   alarms: <path d="M8 2.5 14 13H2zM8 6.5v3M8 11v.5" />,
   cards: <path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M5 9.5h3" />,
-  live: <path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" />,
+  controls: <path d="M4 2v12M8 2v12M12 2v12M2.5 5.5h3M6.5 10h3M10.5 4h3" />,
+  trends: <path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" />,
   outage: <path d="M9 1.5 4 9h4l-1 5.5L12 7H8z" />,
   lineage: (
     <>

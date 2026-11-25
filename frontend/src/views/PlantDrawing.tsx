@@ -4,10 +4,10 @@ import { EQUIPMENT } from './plantData'
 import './plantDrawing.css'
 
 /* The 2D plant drawing (the "drawing sheet" direction). Colour carries flow type only, and every line is also named in
-   text. A bubble on a stub is an instrument tap: a circle is a stored plant value, a hexagon a computed one, a dashed
+   text. A bubble on a stub is an instrument tap: a circle is an instrument (a stored plant value, or a simulated one in the simulation), a hexagon a computed one, a dashed
    circle has no source. A tap with no value says NOT CONNECTED. Nothing in the drawing moves. */
 
-export type Tap = { value: string | null; unit?: string; caption: string; kind: 'measured' | 'derived' | 'none' }
+export type Tap = { value: string | null; unit?: string; caption: string; kind: 'measured' | 'derived' | 'simulated' | 'none' }
 export type Taps = Record<'steamPressure' | 'steamTemperature' | 'turbineSpeed' | 'forecast' | 'power' | 'feedwater' | 'vacuum' | 'waterTemperature', Tap>
 
 const hex = (x: number, y: number, r: number): string =>

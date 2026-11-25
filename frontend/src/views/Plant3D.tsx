@@ -22,7 +22,7 @@ class SceneBoundary extends Component<{ onFail: (message: string) => void; child
   }
 }
 
-export function Plant3D({ selection, onSelect, onFail }: { selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
+export function Plant3D({ selection, onSelect, onFail, caption = 'Animation is illustrative, not measured.' }: { caption?: string; selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
   const still = useReducedMotion()
   const labels = useRef<Array<HTMLElement | null>>([])
   // Closing the view releases its graphics context on purpose, which also reports "lost": only a loss while open is a failure.
@@ -61,7 +61,7 @@ export function Plant3D({ selection, onSelect, onFail }: { selection: EquipmentS
         </div>
       </div>
       <div className="p3-legend t-caption">
-        <strong className="t-chip">Animation is illustrative, not measured.</strong>
+        <strong className="t-chip">{caption}</strong>
         <span>No values are drawn in the scene; the readings are in the inspector.</span>
         <span className="p3-key"><i className="p3-swatch p3-swatch--steam" />Steam</span>
         <span className="p3-key"><i className="p3-swatch p3-swatch--feedwater" />Feedwater</span>

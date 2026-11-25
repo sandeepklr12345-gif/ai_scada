@@ -127,7 +127,8 @@ Both pages are loaded only when `import.meta.env.DEV` is true, so they are not i
 | Origin DERIVED | Hexagon outline, word `DERIVED` with a dashed underline (the dash the forecast lines use); links to its run |
 | Origin CONTEXT | Hollow square, word in muted text |
 | Origin STATUS | Filled diamond, word in secondary text |
-| Source stamp | Solid frame = Layer 2 replay, dashed = Layer 1 lab node, double = Elia fleet |
+| Origin SIMULATED | Circle crossed by a line, word `SIMULATED` in secondary text; every value of the simulated plant |
+| Source stamp | Solid frame = Layer 2 replay, dashed = Layer 1 lab node, double = Elia fleet, dotted = simulated plant |
 | Decision level 2 | Triangle, amber window, text `LEVEL 2 · APPROVAL REQUIRED` |
 | Decision level 3 | Octagon, red window with a 2 px border, text `LEVEL 3 · HUMAN ONLY` |
 | Data-quality badge | Indigo, rectangular, small `i` mark, plain-language text; never the shape of a severity mark |

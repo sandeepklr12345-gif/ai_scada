@@ -1,6 +1,6 @@
 /* Layout and detail styles of the seven views. Tokens only; the look of each component is in design/components.css. */
 
-.fc, .alm, .lab, .sc, .out, .ln { padding: var(--space-lg) var(--space-2xl) var(--space-4xl); }
+.fc, .alm, .sc, .out, .ln { padding: var(--space-lg) var(--space-2xl) var(--space-4xl); }
 
 :where(.vw-link, .vw-more, .vw-scroll, .vw-tabs a, .vw-eqitem, .vw-details summary, .vw-search input, .vw-search select, .fc-charts):focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
@@ -130,7 +130,7 @@
 @media (max-width: 1500px) {
   .ovw-body { grid-template-columns: minmax(0, 1fr) 320px; }
   .ovw-sheet { padding-inline: var(--space-lg); }
-  .fc, .alm, .lab, .sc, .out, .ln { padding-inline: var(--space-lg); }
+  .fc, .alm, .sc, .out, .ln { padding-inline: var(--space-lg); }
   .alm { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-xl); }
 }
 
