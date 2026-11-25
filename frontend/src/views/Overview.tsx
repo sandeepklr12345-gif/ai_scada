@@ -5,7 +5,7 @@ import { HORIZONS } from '../api/types'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, ReplayRuler, Sheet, SourceBadge } from '../design/components'
 import type { RulerMark, RulerTick } from '../design/components'
-import { fmt, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
+import { fmt, minutesBetween, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
 import { lineageHref } from '../app/route'
 import { Plant3D } from './Plant3D'
 import { PlantDrawing } from './PlantDrawing'
@@ -220,6 +220,9 @@ export function Overview() {
   const clock = replayTime(measurement?.timestamp)
   const marks = rulerMarks(events, measurement?.timestamp ?? null)
   const rawTime = replayTime(rawData?.timestamp)
+  // The stored measurement and the latest replay row can be one step apart. Say so where they meet, so two power numbers are not a puzzle.
+  const gap = minutesBetween(clock, rawTime)
+  const gapNote = gap === null || gap === 0 || clock === null || rawTime === null ? null : `${Math.abs(gap)} min ${gap > 0 ? 'later' : 'earlier'}`
   const forecast10 = forecastData?.predictions.find((p) => p.prediction_horizon_minutes === 10)?.predicted_value ?? null
   const runId = forecastData?.contract.run_id ?? null
   const runDetail = useResource<LineageRunDetail>(selected === 'Generator' && runId ? `/lineage/runs/${runId}` : null, POLL_SLOW_MS)
@@ -272,6 +275,11 @@ export function Overview() {
                 <Readout key={spec.label} label={spec.label} value={fmt(read(index, spec).value, spec === SPEC.steamPressure ? 2 : 1)} unit={spec.unit} origin="MEASURED" time={rawTime} reason={noRow} />
               ))}
             </div>
+            {gapNote !== null ? (
+              <p className="t-caption vw-note">
+                Generator power is the stored measurement at {clock}. The other four readings, and the picture's other tags, come from the latest replay row at {rawTime}, {gapNote}. That row's own power output is a different moment of the replay, so it is a different number. Both are measured replay values.
+              </p>
+            ) : null}
           </Sheet>
 
           <Section title="Recent stored decisions" aside={decisions.status === 'ok' ? <LevelCount rows={events} /> : undefined}>
@@ -309,7 +317,7 @@ export function Overview() {
             </dl>
           </Section>
 
-          <TagBrowser features={index} time={rawTime} />
+          <TagBrowser features={index} time={rawTime} storedPower={power === null || clock === null || gap === null || gap === 0 ? null : { value: power, time: clock, gap: `${Math.abs(gap)} min ${gap > 0 ? 'earlier' : 'later'}` }} />
         </div>
 
         <aside className="ovw-inspector" aria-label="Equipment inspector">

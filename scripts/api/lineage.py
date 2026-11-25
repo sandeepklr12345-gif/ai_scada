@@ -427,8 +427,9 @@ def unit1_sensor_card() -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail="The Unit 1 sensor card report could not be read.") from error
 
     return {"status": "success", "contract": contract, "estimate_available": False,
-            "reason": ("At least one candidate passed both declared criteria (see sensors[].passing). No live estimate is served, and a pass is "
-                       "a consistency check between tags at the same instant, found among eighteen candidates in one week."
+            "reason": (f"{len(summary['passes'])} of {summary['candidates']} candidates passed both declared criteria: {', '.join(summary['passes'])}. "
+                       f"A pass is only a consistency check between tags at the same instant, found among {summary['candidates']} candidates in one week "
+                       "with no correction for trying many, so it is not evidence that an estimate can be trusted."
                        if passed else
                        "No candidate passed both declared criteria (accuracy against the best single input, and 85 to 95% coverage "
                        "of the 90% interval), so no estimate or interval is offered."),

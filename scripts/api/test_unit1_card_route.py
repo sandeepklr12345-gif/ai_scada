@@ -184,6 +184,9 @@ def test_quality_flags_and_reason_follow_the_result(world):
     assert {"ONE_WEEK_OF_DATA", "EXPLORATORY_NO_MULTIPLICITY_CORRECTION", "NO_YEAR_OR_TIME_ZONE_IN_SOURCE",
             "SOME_TEST_ROWS_OUTSIDE_INPUT_ENVELOPE", "PASS_IS_A_CONSISTENCY_CHECK_NOT_INDEPENDENT_EVIDENCE"} <= set(quality)
     assert "NO_CANDIDATE_PASSES" not in quality and "consistency check" in body["reason"] and body["estimate_available"] is False
+    # A person reads this under "No estimate is computed.": it names the real count and the passing candidate, and no API field name.
+    assert body["reason"].startswith("1 of 18 candidates passed both declared criteria: air_preheater/H2/ridge.")
+    assert "sensors[]" not in body["reason"] and "live" not in body["reason"].lower()
 
     add_unit1_card(world.root, unit1_report(passing=(), not_ready=0.0))
     none = world.client().get(PATH).json()

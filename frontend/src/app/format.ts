@@ -30,6 +30,11 @@ export const hhmm = (iso: string): string => iso.slice(11, 16)
 /** Milliseconds of a replay time, read as if it were UTC so that differences are exact. */
 export const replayMs = (iso: string): number => Date.parse(/(Z|[+-]\d\d:\d\d)$/.test(iso) ? iso : `${iso}Z`)
 
+/** Whole minutes from the first replay time to the second (positive when the second is later); null when either is missing. */
+export function minutesBetween(from: string | null | undefined, to: string | null | undefined): number | null {
+  return from && to ? Math.round((replayMs(to) - replayMs(from)) / 60_000) : null
+}
+
 export function addMinutes(iso: string, minutes: number): string {
   return new Date(replayMs(iso) + minutes * 60_000).toISOString().slice(0, 19)
 }

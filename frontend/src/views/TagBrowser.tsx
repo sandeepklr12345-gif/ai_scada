@@ -4,7 +4,7 @@ import type { FeatureIndex } from './plantData'
 import { fmt } from '../app/format'
 
 /** Every tag of the latest replay row with its value, searchable. Unused tags of the plant views are here too. */
-export function TagBrowser({ features, time }: { features: FeatureIndex; time: string | null }) {
+export function TagBrowser({ features, time, storedPower }: { features: FeatureIndex; time: string | null; storedPower: { value: number; time: string; gap: string } | null }) {
   const [query, setQuery] = useState('')
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -22,6 +22,11 @@ export function TagBrowser({ features, time }: { features: FeatureIndex; time: s
             <span>Filter tags</span>
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="for example feedwater" />
           </label>
+          {storedPower !== null ? (
+            <p className="t-caption vw-note">
+              Power output here is from this row ({time ?? 'time not available'}). The stored measurement beside the plant picture, {fmt(storedPower.value)} MW, is from {storedPower.time}, {storedPower.gap} than this row. Both are measured.
+            </p>
+          ) : null}
           <div className="vw-scroll">
             <table className="vw-table">
               <caption className="t-caption">{rows.length} of {features.size} tags · replay time {time ?? 'not available'}</caption>
