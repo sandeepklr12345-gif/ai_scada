@@ -1,6 +1,6 @@
 # Reproducing the results
 
-What can be checked from a clone alone, what needs the outside input data, and the command for each study. Written 2026-11-24 (plan section 17.16). The environment it was checked in: Python 3.11.9 on Windows 11, pandas 2.2.3, numpy 2.0.2, scikit-learn 1.8.0. A fresh-machine install from the lock file was not tried.
+What can be checked from a clone alone, what needs the outside input data, and the command for each study. Written 2026-11-24 (plan section 17.16). The environment it was checked in: Python 3.11.9 on Windows 11, pandas 2.2.3, numpy 2.0.2, scikit-learn 1.8.0. On 2026-11-26 the lock file was installed fresh (Python 3.11.9) in a new Windows environment and in a Linux container, and the check below passed in a clean clone on both. A different physical machine was not tried.
 
 ## 1. Check the repository (a clone is enough)
 
@@ -12,16 +12,16 @@ python -m pip install -r requirements-lock.txt
 python -X utf8 -m scripts.provenance.repro_check --tests
 ```
 
-It needs no outside data and no network, and takes under a minute. It checks:
+It needs no outside data and no network, and takes two to three minutes with the tests. `.github/workflows/ci.yml` runs the same checks on Linux and Windows, and the frontend lint, token, contrast and build checks, for every pull request and every push to `main`. It checks:
 
 | Check | What it proves | What it does not prove |
 |---|---|---|
 | checksums | The tracked raw files (Git LFS) are the bytes listed in `SHA256SUMS` | That the data are correct, only that they are the data that was used |
 | claims | `docs/claims_register.csv` is well formed: 64 claims, known statuses, each run id present | That a claim is true |
-| protocols | Every settings file a report names still has the SHA-256 the report recorded (18 hashes in 16 reports), so the settings are the ones the run used | That the run was done as declared; the reports say that |
+| protocols | Every settings file a report names still has the SHA-256 the report recorded (18 hashes in 17 reports), so the settings are the ones the run used | That the run was done as declared; the reports say that |
 | run ids | Every run id the register cites belongs to a report | |
-| code | For each report, whether the code that made it is unchanged (14 of 16 are; informational, not a failure) | |
-| tests | The whole suite passes (535 tests) | That the studies give the same numbers; they need the outside data |
+| code | For each report, whether the code that made it is unchanged (14 of 17 are; informational, not a failure) | |
+| tests | The whole suite passes (684 tests on 2026-11-26) | That the studies give the same numbers; they need the outside data |
 
 Raw files, settings files, reports and the hashed scripts are stored byte for byte (`.gitattributes`, `-text`): their hashes are over raw bytes, and a clone must have those bytes. A clone taken with `GIT_LFS_SKIP_SMUDGE=1` has pointer files in place of the four raw files and the checksum line fails; run `git lfs pull` (or `git lfs checkout`) to fix it.
 
