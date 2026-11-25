@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from scripts.simulator.advice import Advisor, Oracle
 from scripts.simulator.engine import ACTIONS, TAGS, Engine, Refused
 from scripts.simulator.store import Store, default_path
 
@@ -31,28 +32,35 @@ NOTE = "Simulated plant. No real unit, sensor or controller is connected, and no
 SETPOINT_TAGS = {loop: f"{loop}_setpoint" for loop in Engine.MEASURED}  # kept in the history, not readings
 SERIES_TAGS = {*TAGS, *SETPOINT_TAGS.values()}
 TICK_S, SAMPLE_S, MAX_STEPS, MAX_BODY = 0.25, 10, 60, 4096
+ADVICE_S = 1.0
+ALL_ACTIONS = {**ACTIONS, "advice": ["advice", "decision"]}
 
 
 class Runner:
     """Moves the engine in real time and keeps its history. Everything that touches the engine takes ``lock``."""
 
-    def __init__(self, store: Store, seed: int = 1) -> None:
+    def __init__(self, store: Store, seed: int = 1, oracle: Optional[Oracle] = None) -> None:
         self.store = store
         self.lock = threading.RLock()
         self.engine = Engine(seed=seed, on_event=store.add_event)
+        self.advisor = Advisor(oracle or Oracle(None))
         self.fault: Optional[str] = None
         self.lagging = False
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
+        self._adviser: Optional[threading.Thread] = None
 
     def start(self) -> None:
         self._thread = threading.Thread(target=self._loop, name="simulated-plant", daemon=True)
         self._thread.start()
+        self._adviser = threading.Thread(target=self._advise, name="simulated-plant-ai", daemon=True)
+        self._adviser.start()
 
     def stop(self) -> None:
         self._stop.set()
-        if self._thread:
-            self._thread.join(timeout=5)
+        for thread in (self._thread, self._adviser):
+            if thread:
+                thread.join(timeout=5)
 
     @property
     def alive(self) -> bool:
@@ -77,10 +85,31 @@ class Runner:
         except Exception as error:  # the service stays up and says the plant has stopped
             self.fault = type(error).__name__
 
+    def _advise(self) -> None:
+        while not self._stop.wait(ADVICE_S):
+            self.read_machines()
+
+    def read_machines(self) -> bool:
+        """One reading by the AI. The model works outside the lock, so the plant never waits for it; a fault in the AI
+        stops the AI and nothing else."""
+        try:
+            with self.lock:
+                job = self.advisor.take(self.engine)
+            if job is None:
+                return False
+            found = self.advisor.compute(job)
+            with self.lock:
+                self.advisor.put(self.engine, job, found)
+            return True
+        except Exception as error:
+            self.advisor.fault = type(error).__name__
+            return False
+
     def advance(self, steps: int) -> List[Any]:
         rows = []
         for _ in range(steps):
             self.engine.step()
+            self.advisor.watch(self.engine)
             if int(self.engine.clock_s) % SAMPLE_S == 0:
                 setpoints = {SETPOINT_TAGS[n]: lp.setpoint for n, lp in self.engine.loops.items()}
                 rows.append((self.engine.clock_s, {**self.engine.tags, **setpoints}))
@@ -90,7 +119,10 @@ class Runner:
         with self.lock:
             command_id = self.store.begin_command(self.engine.clock_s, operator, action, args)
             try:
-                text, result = self.engine.command(action, args), "ACCEPTED"
+                if action == "advice":
+                    text, result = self.advisor.decide(self.engine, operator, args), "ACCEPTED"
+                else:
+                    text, result = self.engine.command(action, args), "ACCEPTED"
             except Refused as refused:
                 text, result = str(refused), "REFUSED"
             except Exception as error:
@@ -165,7 +197,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
     @app.get("/sim/limits")
     def limits() -> Dict[str, Any]:
         cfg = runner.engine.cfg
-        return wrap(status=cfg["status"], actions=ACTIONS, loops={k: {f: v[f] for f in ("title", "unit", "output", "setpoint_min", "setpoint_max", "rate")} for k, v in cfg["loops"].items()},
+        return wrap(status=cfg["status"], actions=ALL_ACTIONS, loops={k: {f: v[f] for f in ("title", "unit", "output", "setpoint_min", "setpoint_max", "rate")} for k, v in cfg["loops"].items()},
                     alarms=cfg["alarms"], trips=cfg["trips"], faults=cfg["faults"], speeds=cfg["speeds"], wear_factors=cfg["wear_factors"],
                     load_ramp_mw_per_min=cfg["load_ramp_mw_per_min"],
                     machines={k: {f: v[f] for f in ("title", "part", "repair_hours")} for k, v in cfg["machines"].items()})
@@ -184,8 +216,13 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
             snap = runner.engine.snapshot()
         return wrap(first_out=snap["first_out"], alarms=snap["alarms"])
 
+    @app.get("/sim/health")
+    def health() -> Dict[str, Any]:
+        with runner.lock:
+            return wrap(clock_s=round(runner.engine.clock_s, 1), state=runner.engine.state, **runner.advisor.view(runner.engine))
+
     @app.get("/sim/events")
-    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE)$")) -> Dict[str, Any]:
+    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE)$")) -> Dict[str, Any]:
         return wrap(events=runner.store.events(limit, kind))
 
     @app.get("/sim/commands")
@@ -203,7 +240,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
 def main() -> None:
     import uvicorn
 
-    uvicorn.run(create_app(lambda: Runner(Store(default_path()))), host=HOST, port=PORT)
+    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle())), host=HOST, port=PORT)
 
 
 if __name__ == "__main__":

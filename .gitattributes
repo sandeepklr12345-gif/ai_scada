@@ -5,6 +5,7 @@ SHA256SUMS text eol=lf
 # no line-ending conversion on commit or checkout, so a clone has the bytes the hashes were computed on.
 config/** -text
 reports/** -text
+models/simulated_lives/** -text
 docs/claims_register.csv -text
 scripts/outage_risk/*.py -text
 scripts/data_audit/*.py -text

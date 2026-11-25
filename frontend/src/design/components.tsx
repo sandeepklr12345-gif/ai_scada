@@ -355,7 +355,7 @@ export function LaneLabel({ children }: { children: ReactNode }) {
   return <p className="ds-lane t-chip">{children}</p>
 }
 
-export type NavGlyph = 'plant' | 'forecast' | 'alarms' | 'cards' | 'outage' | 'lineage' | 'controls' | 'trends'
+export type NavGlyph = 'plant' | 'forecast' | 'alarms' | 'cards' | 'outage' | 'lineage' | 'controls' | 'trends' | 'health' | 'faults'
 
 /* 16 px line icons, one per view, drawn with currentColor so they follow the item's state. */
 const NAV_GLYPH: Record<NavGlyph, ReactNode> = {
@@ -365,6 +365,8 @@ const NAV_GLYPH: Record<NavGlyph, ReactNode> = {
   cards: <path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M5 9.5h3" />,
   controls: <path d="M4 2v12M8 2v12M12 2v12M2.5 5.5h3M6.5 10h3M10.5 4h3" />,
   trends: <path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" />,
+  health: <path d="M2.5 4h11M2.5 8h11M2.5 12h11M5 2.5v3M11 6.5v3M7.5 10.5v3" />,
+  faults: <path d="M1.5 9.5h4l5-4.5M10.5 9.5h4M8 12v2M8 2v1.5" />,
   outage: <path d="M9 1.5 4 9h4l-1 5.5L12 7H8z" />,
   lineage: (
     <>

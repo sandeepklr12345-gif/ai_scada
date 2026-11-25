@@ -350,6 +350,8 @@ class Engine:
         if self.on_event:
             self.on_event({"seq": self.seq, "clock_s": round(self.clock_s, 1), "wear_hours": round(self.wear_hours, 1), "kind": kind, "text": text})
 
+    note = _event  # the AI's lines in the same log
+
     def command(self, action: str, args: Dict[str, Any]) -> str:
         if action not in ACTIONS:
             raise Refused(f"unknown action '{action}'")

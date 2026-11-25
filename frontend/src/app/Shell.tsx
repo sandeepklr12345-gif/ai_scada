@@ -9,6 +9,8 @@ import { applyTheme, initialTheme } from '../design/theme'
 import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
 import { ControlsView } from '../sim/ControlsView'
+import { FaultsView } from '../sim/FaultsView'
+import { HealthView } from '../sim/HealthView'
 import { PlantView } from '../sim/PlantView'
 import { SimAlarmsView } from '../sim/SimAlarmsView'
 import { TrendsView } from '../sim/TrendsView'
@@ -35,7 +37,9 @@ const LANES: Lane[] = [
       { view: 'plant', label: 'Plant', glyph: 'plant' },
       { view: 'controls', label: 'Controls', glyph: 'controls' },
       { view: 'trends', label: 'Trends', glyph: 'trends' },
+      { view: 'health', label: 'Machine Health', glyph: 'health' },
       { view: 'sim-alarms', label: 'Alarms and Log', glyph: 'alarms' },
+      { view: 'faults', label: 'Fault Injection', glyph: 'faults' },
     ],
   },
   {
@@ -69,7 +73,9 @@ function View({ route }: { route: Route }): ReactNode {
     case 'overview': return <Overview />
     case 'controls': return <ControlsView />
     case 'trends': return <TrendsView />
+    case 'health': return <HealthView />
     case 'sim-alarms': return <SimAlarmsView />
+    case 'faults': return <FaultsView />
     default: return <PlantView />
   }
 }

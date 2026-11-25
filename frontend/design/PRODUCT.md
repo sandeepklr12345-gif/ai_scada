@@ -42,7 +42,7 @@ No operator study exists. "Operator" here is a design intent, not evidence. The 
 
 ## What it will not do (non-goals)
 
-- On the replay views: no control, approval, acknowledgement or any other write. The designed buttons for those are disabled and labelled "Not connected: no write route". Controls and acknowledgement on the simulation views act on the simulator only; no AI moves a valve.
+- On the replay views: no control, approval, acknowledgement or any other write. The designed buttons for those are disabled and labelled "Not connected: no write route". Controls and acknowledgement on the simulation views act on the simulator only; no AI moves a valve. Accept and Reject on an AI proposal write the answer to the simulator's log and change nothing in the plant; Machine Health says the AI was tested on simulated failures only.
 - No connection to a live plant, MQTT or a database from the browser.
 - No anomaly or outage detection for the 600 MW unit; no attack classifier.
 - No mobile layout. Primary 1920×1080, checked at 1366×768.

@@ -49,6 +49,35 @@
 .sim-view .vw-scroll--log { max-height: 420px; }
 .sim-view .vw-scroll:focus-visible, .sim-picker input:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
+/* Machine Health: one ruled row per machine on a shared time scale */
+.sim-read { margin: var(--space-sm) 0; color: var(--color-text-secondary); }
+.sim-health th[scope='row'] { padding-left: 0; white-space: nowrap; }
+.sim-health tbody :is(td, th) { vertical-align: middle; }
+.sim-rowbutton { padding: var(--space-2xs) var(--space-sm); border: 1px solid transparent; background: none; color: inherit; text-align: left; cursor: pointer; }
+.sim-rowbutton:hover { border-color: var(--color-border-strong); }
+.sim-row--on .sim-rowbutton { border-color: var(--color-border-strong); background: var(--color-surface-raised); }
+.sim-row--on > * { border-bottom-color: var(--color-border-strong); }
+.sim-life-head { width: 30%; min-width: 260px; }
+.sim-life-ticks, .sim-life { position: relative; display: block; margin-inline: 14px; }
+.sim-life-ticks { height: 16px; color: var(--color-text-muted); }
+.sim-life-ticks span { position: absolute; transform: translateX(-50%); }
+.sim-life { height: 14px; margin-block: var(--space-2xs); border-bottom: 1px solid var(--color-border-strong); }
+.sim-life i { position: absolute; top: 3px; bottom: 3px; border: 1px solid var(--color-series-measured); }
+.sim-life b { position: absolute; top: 0; bottom: 0; border-left: 3px solid var(--color-text-primary); transform: translateX(-1px); }
+.sim-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--space-lg) var(--space-3xl); padding-top: var(--space-sm); }
+.sim-detail h4 { margin: var(--space-md) 0 var(--space-2xs); }
+.sim-detail > div > h4:first-child { margin-top: 0; }
+.sim-detail p { margin: var(--space-2xs) 0 var(--space-sm); }
+.sim-facts { margin: 0; }
+.sim-facts > div { display: grid; grid-template-columns: 180px 1fr; gap: var(--space-md); padding: var(--space-xs) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-facts dt, .sim-facts small { color: var(--color-text-secondary); }
+.sim-facts dd { margin: 0; }
+.sim-facts small { display: block; }
+.sim-advice { margin: 0; padding: 0; list-style: none; }
+.sim-advice > li { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-advice header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+.sim-advice p { margin: var(--space-2xs) 0; }
+
 @media (max-width: 1500px) {
   .sim-view { padding-inline: var(--space-lg); }
   .sim-faces { grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: var(--space-xl); }

@@ -23,6 +23,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from scripts.simulator import service as S  # noqa: E402
 from scripts.simulator import wear as W  # noqa: E402
+from scripts.simulator.advice import CONFIRM, MEAN_OF, Oracle  # noqa: E402
 from scripts.simulator.engine import ACTIONS, OFFLINE, RUNNING, STARTING, TAGS, TRIPPED, Engine, Refused  # noqa: E402
 from scripts.simulator.store import Store  # noqa: E402
 
@@ -492,3 +493,148 @@ def test_the_read_only_api_does_not_know_the_simulator():
 def test_every_alarm_and_trip_reads_a_known_tag():
     cfg = Engine().cfg
     assert all(r["tag"] in TAGS for r in cfg["alarms"] + cfg["trips"]) and set(cfg["machines"]) == set(W.MACHINES)
+
+
+# ---- AI advice
+
+
+class Said(Oracle):
+    """Says what the test tells it, in place of the trained model."""
+
+    def __init__(self):
+        super().__init__(None)
+        self.missing, self.verdicts, self.seen = None, {m: "PASSED" for m in W.MACHINES}, []
+        self.chance = 0.0
+
+    def assess(self, readings, hours):
+        self.seen.append((readings, hours))
+        one = {"basis": "AI", "remaining": {"low": 400, "middle": 900, "high": 1500, "at_cap": False}, "reasons": []}
+        return {m: {**one, "chance": {"168": 0.0, "720": self.chance if m == "turbine" else 0.0}} for m in hours}
+
+
+@pytest.fixture
+def advised():
+    runner = S.Runner(Store(":memory:"), oracle=Said())
+
+    def read(times=1):
+        for _ in range(times):
+            runner.advance(MEAN_OF)
+            assert runner.read_machines()
+
+    with TestClient(S.create_app(lambda: runner, run=False), base_url="http://127.0.0.1") as client:
+        yield runner, client, read
+
+
+def answer(client, **args):
+    return client.post("/sim/commands", json={"operator": "Tester", "action": "advice", "args": args}, headers=ORIGIN)
+
+
+def raise_one(runner, read):
+    runner.advisor.oracle.chance = 0.9
+    read(CONFIRM)
+    return runner.advisor.advice[-1]["id"]
+
+
+def test_the_ai_reads_a_one_minute_mean_of_the_declared_inputs_and_never_the_wear(advised):
+    runner, client, read = advised
+    read()
+    readings, hours = runner.advisor.oracle.seen[0]
+    assert set(readings) == set(TAGS) - {"load_target"} and set(hours) == set(W.MACHINES)
+    assert readings["power"] == pytest.approx(440, abs=1.5)
+    text = client.get("/sim/health").text
+    assert "damage" not in text and "rate\"" not in text
+    body = client.get("/sim/health").json()
+    assert body["data_mode"] == "SIMULATED_PLANT" and "says nothing about a real plant" in body["note"]
+    assert runner.read_machines() is False  # not twice in one minute
+
+
+def test_the_ai_is_silent_while_the_load_moves_and_while_the_unit_is_off(advised):
+    runner, client, read = advised
+    read()
+    cmd(runner.engine, "setpoint", loop="load", value=520)
+    runner.advance(300)
+    assert runner.read_machines() is False and "load has moved" in client.get("/sim/health").json()["blocked"]
+    runner.advance(2400)
+    assert client.get("/sim/health").json()["blocked"] is None and runner.read_machines()
+    cmd(runner.engine, "emergency_stop")
+    runner.advance(120)
+    body = client.get("/sim/health").json()
+    assert runner.read_machines() is False and "TRIPPED" in body["blocked"]
+    assert body["machines"][0]["estimate"] and body["read_at_s"] < body["clock_s"]  # the last reading stays, with its time
+
+
+def test_a_proposal_needs_several_readings_and_is_raised_once(advised):
+    runner, client, read = advised
+    runner.advisor.oracle.chance = 0.9
+    read(CONFIRM - 1)
+    assert runner.advisor.advice == []
+    read(5)
+    assert [(a["machine"], a["level"], a["status"]) for a in runner.advisor.advice] == [("turbine", "SOON", "OPEN")]
+    assert [e["kind"] for e in client.get("/sim/events?kind=ADVICE").json()["events"]] == ["ADVICE"]
+
+
+@pytest.mark.parametrize("decision,status", [("accept", "ACCEPTED"), ("reject", "REJECTED")])
+def test_an_answer_is_logged_and_moves_nothing(advised, decision, status):
+    runner, client, read = advised
+    number = raise_one(runner, read)
+    before = {k: v for k, v in runner.engine.snapshot().items()}
+    assert answer(client, advice=number, decision=decision).status_code == 200
+    assert runner.engine.snapshot() == before
+    a = client.get("/sim/health").json()["advice"][0]
+    assert (a["status"], a["decided_by"]) == (status, "Tester")
+    assert f"{status.lower()} by Tester" in client.get("/sim/events?kind=ADVICE").json()["events"][0]["text"]
+    log = client.get("/sim/commands").json()["commands"][0]
+    assert (log["action"], log["operator"], log["result"]) == ("advice", "Tester", "ACCEPTED")
+    assert answer(client, advice=number, decision=decision).status_code == 409  # once only
+    read(CONFIRM + 1)
+    assert len(runner.advisor.advice) == 1  # not asked again
+
+
+@pytest.mark.parametrize("args", [{"advice": 99, "decision": "accept"}, {"advice": 1, "decision": "maybe"}, {"advice": True, "decision": "accept"},
+                                  {"advice": 1}, {"advice": 1, "decision": ["accept"]}, {"advice": [1], "decision": "accept"}])
+def test_a_bad_answer_is_refused_and_logged(advised, args):
+    runner, client, read = advised
+    raise_one(runner, read)
+    assert answer(client, **args).status_code == 409
+    assert runner.advisor.advice[0]["status"] == "OPEN"
+    assert client.get("/sim/commands").json()["commands"][0]["result"] == "REFUSED"
+
+
+def test_an_unanswered_proposal_is_withdrawn_when_the_readings_recover(advised):
+    runner, _, read = advised
+    raise_one(runner, read)
+    runner.advisor.oracle.chance = 0.0
+    read(CONFIRM)
+    assert runner.advisor.advice[0]["status"] == "WITHDRAWN"
+
+
+def test_maintenance_closes_the_proposal_and_the_estimate(advised):
+    runner, client, read = advised
+    raise_one(runner, read)
+    cmd(runner.engine, "emergency_stop")
+    cmd(runner.engine, "maintenance", machine="turbine")
+    body = client.get("/sim/health").json()
+    turbine = next(m for m in body["machines"] if m["id"] == "turbine")
+    assert turbine["estimate"] is None and turbine["state"] == "IN MAINTENANCE" and body["advice"][0]["status"] == "CLOSED"
+
+
+def test_without_a_model_the_service_says_so_and_runs_on(client):
+    body = client.get("/sim/health").json()
+    assert body["missing"] and all(m["estimate"] is None for m in body["machines"]) and body["advice"] == []
+
+
+def test_a_fault_in_the_ai_stops_the_ai_and_not_the_plant(advised):
+    runner, client, _ = advised
+    runner.advisor.oracle.assess = lambda *a: 1 / 0
+    runner.advance(MEAN_OF)
+    assert runner.read_machines() is False
+    assert "ZeroDivisionError" in client.get("/sim/health").json()["blocked"]
+    runner.advance(MEAN_OF)
+    assert runner.fault is None
+
+
+def test_a_missing_or_changed_model_file_is_not_opened(tmp_path):
+    (tmp_path / "m.joblib").write_bytes(b"not the model")
+    assert "missing" in Oracle(tmp_path / "m.joblib", tmp_path / "none.json").missing
+    (tmp_path / "r.json").write_text(json.dumps({"model_sha256": "0" * 64, "machines": {}}), encoding="utf-8")
+    assert "hash" in Oracle(tmp_path / "m.joblib", tmp_path / "r.json").missing

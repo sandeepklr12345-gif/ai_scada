@@ -10,8 +10,8 @@ import { PlantDrawing } from '../views/PlantDrawing'
 import type { Tap, Taps } from '../views/PlantDrawing'
 import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
 import '../views/views.css'
-import { simClock, simValue, useSim, useSimState } from './client'
-import type { SimState, SimTag, SimTags } from './client'
+import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
+import type { SimHealth, SimState, SimTag, SimTags } from './client'
 import { SimulatorGate, UnitStrip } from './parts'
 
 const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string }> = {
@@ -62,9 +62,11 @@ function useSceneDrive(data: SimState | null) {
   useEffect(() => () => setPlantDrive(null), [])
 }
 
-function Inspector({ id, data, units }: { id: EquipmentId; data: SimState; units: Units }) {
+function Inspector({ id, data, units, health }: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null }) {
   const { tags, machine: machineId } = READINGS[id]
   const machine = data.machines.find((m) => m.id === machineId)
+  const estimate = health?.machines.find((m) => m.id === machineId)?.estimate
+  const why = health?.missing ?? health?.blocked ?? 'no estimate yet'
   return (
     <>
       <h2 className="t-heading-lg vw-inspector-title">{EQUIPMENT[id].title}</h2>
@@ -82,8 +84,9 @@ function Inspector({ id, data, units }: { id: EquipmentId; data: SimState; units
           <InspectorRow label="Service hours" value={machine.service_hours.toFixed(1)} unit="h" />
           <InspectorRow label="Starts" value={String(machine.starts)} />
           <InspectorRow label="State" value={machine.failed ? 'FAILED' : machine.maintenance_hours_left !== null ? `IN MAINTENANCE, ${machine.maintenance_hours_left} h left` : 'IN SERVICE'} />
-          <InspectorRow label="Remaining service time" value={null} reason="AI not trained yet" />
-          <InspectorRow label="Outage risk" value={null} reason="AI not trained yet" />
+          <InspectorRow label="Remaining service time" value={estimate ? (estimate.remaining.middle >= 8760 ? 'over 8,760' : estimate.remaining.middle.toLocaleString('en-GB')) : null} unit="h" reason={why} />
+          <InspectorRow label="Outage risk, 30 days" value={estimate ? chanceText(estimate.chance['720']) : null} reason={why} />
+          {estimate ? <InspectorRow label="Estimate by" value={BASIS_TEXT[estimate.basis]} /> : null}
         </InspectorBlock>
       ) : (
         <InspectorBlock title="Machine" origin="CONTEXT">
@@ -119,6 +122,7 @@ function EquipmentList({ data, units, selected, onSelect }: { data: SimState; un
 
 export function PlantView() {
   const state = useSimState()
+  const health = dataOf(useSim<SimHealth>('health', POLL_LOG_MS)) ?? null
   const tags = useSim<SimTags>('tags', POLL_SLOW_MS)
   const units: Units = useMemo(() => new Map((dataOf(tags)?.tags ?? []).map((tag) => [tag.id, tag])), [tags])
   const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
@@ -201,7 +205,7 @@ export function PlantView() {
               </Sheet>
             </div>
             <aside className="ovw-inspector" aria-label="Equipment inspector">
-              <Inspector id={selection.id} data={data} units={units} />
+              <Inspector id={selection.id} data={data} units={units} health={health} />
             </aside>
           </div>
         </div>

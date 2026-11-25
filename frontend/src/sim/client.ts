@@ -28,12 +28,32 @@ export type SimState = {
 export type SimStatus = { note: string; running: boolean; fault: string | null; lagging: boolean; state: UnitState; clock_s: number }
 export type SimTag = { id: string; unit: string; title: string; setpoint: string | null }
 export type SimTags = { tags: SimTag[] }
-export type SimLimits = { speeds: number[]; wear_factors: number[]; load_ramp_mw_per_min: number; alarms: { tag: string; op: string; limit: number; text: string }[]; trips: { tag: string; op: string; limit: number; text: string }[] }
+export type SimLimits = { faults: Record<string, string>; speeds: number[]; wear_factors: number[]; load_ramp_mw_per_min: number; alarms: { tag: string; op: string; limit: number; text: string }[]; trips: { tag: string; op: string; limit: number; text: string }[] }
 export type SimSeries = { sample_s: number; rows: ({ clock_s: number } & Record<string, number | null>)[] }
 export type SimEvent = { id: number; utc: string; clock_s: number; kind: string; text: string }
 export type SimEvents = { events: SimEvent[] }
 export type SimCommand = { id: number; utc: string; clock_s: number; operator: string; action: string; args: Record<string, unknown>; result: string; text: string }
 export type SimCommands = { commands: SimCommand[]; operator_note: string }
+
+export type SimReason = { tag: string; title: string; unit: string; value: number; usual: number; hours: number }
+type Remaining = { low: number; middle: number; high: number; at_cap: boolean }
+type Chance = Record<'168' | '720', number>
+type Basis = 'AI' | 'HOURS'
+type Score = { mae_hours: number; brier_168: number; brier_720: number; range_coverage?: number }
+type TestSet = { scores: Record<'ai' | 'hours' | 'average_life', Score> }
+export type SimHealthMachine = {
+  id: string; title: string; part: string; state: 'IN SERVICE' | 'IN MAINTENANCE' | 'FAILED'; service_hours: number; starts: number; maintenance_hours_left: number | null; repair_hours: number
+  verdict: string | null; test: Record<'test' | 'test_out_of_range', TestSet> | null
+  estimate: { basis: Basis; remaining: Remaining; chance: Chance; reasons: SimReason[] } | null
+}
+export type SimAdvice = {
+  id: number; machine: string; title: string; level: 'SOON' | 'NOW'; text: string; basis: Basis; raised_s: number; remaining: Remaining; chance: Chance; reasons: SimReason[]
+  status: 'OPEN' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'REPLACED' | 'CLOSED'; decided_by: string | null; decided_s: number | null; closed: string | null
+}
+export type SimHealth = {
+  note: string; limits: { reading: string; proposal: string; reasons: string }; missing: string | null; blocked: string | null; read_at_s: number | null; faults_active: boolean
+  wear_factor: number; speed: number; machines: SimHealthMachine[]; advice: SimAdvice[]
+}
 
 export const useSim = <T,>(path: string | null, intervalMs: number = POLL_STATE_MS): Resource<T> => useResource<T>(path && `${simBase}/sim/${path}`, intervalMs)
 export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
@@ -121,3 +141,7 @@ const DIGITS: Record<string, number> = { MPa: 2, '%': 2, kPa: 2, 'mm/s': 2, rpm:
 export const digitsOf = (unit: string): number => DIGITS[unit] ?? 1
 export const simValue = (value: number | null | undefined, unit: string): string | null =>
   value === null || value === undefined || !Number.isFinite(value) ? null : value.toFixed(digitsOf(unit))
+export const hoursText = (hours: number): string => `${Math.round(hours).toLocaleString('en-GB')} h`
+export const daysText = (hours: number): string => (hours < 48 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`)
+export const chanceText = (chance: number): string => (chance < 0.01 ? '< 1 %' : chance > 0.99 ? '> 99 %' : `${Math.round(chance * 100)} %`)
+export const BASIS_TEXT = { AI: 'AI', HOURS: 'Hours baseline' } as const

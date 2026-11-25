@@ -5,11 +5,12 @@ import type { Resource } from '../api/client'
 import { NotConnected, OriginChip, Sheet, SourceBadge } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
+import { AdviceList } from './advice'
 import { POLL_LOG_MS, simClock, useSim, useSimState } from './client'
-import type { SimAlarm, SimCommands, SimEvents } from './client'
+import type { SimAlarm, SimCommands, SimEvents, SimHealth } from './client'
 import { CommandBar, CommandButton, SimulatorGate, UnitStrip } from './parts'
 
-const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE'] as const
+const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'ADVICE'] as const
 const LIMIT = 200
 const KIND_LEVEL: Record<string, 2 | 3> = { TRIP: 3, ALARM: 2 }
 
@@ -42,6 +43,8 @@ export function SimAlarmsView() {
   const [kind, setKind] = useState<(typeof KINDS)[number]>('ALL')
   const events = useSim<SimEvents>(`events?limit=${LIMIT}${kind === 'ALL' ? '' : `&kind=${kind}`}`, POLL_LOG_MS)
   const commands = useSim<SimCommands>(`commands?limit=${LIMIT}`, POLL_LOG_MS)
+  const health = useSim<SimHealth>('health', POLL_LOG_MS)
+  const healthData = dataOf(health)
   const eventRows = dataOf(events)?.events
   const commandRows = dataOf(commands)?.commands
   return (
@@ -74,8 +77,8 @@ export function SimAlarmsView() {
             <p className="t-caption vw-note">An alarm leaves the list when it has cleared and been acknowledged. All limits are assumptions of the simulator.</p>
           </Section>
 
-          <Section title="AI advice">
-            <NotConnected reason="The AI for remaining service time and outage risk is not trained yet. It will advise here and will never move a valve." />
+          <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine Health</a>}>
+            {healthData ? <AdviceList health={healthData} limit={5} empty="No proposal since the simulator started." /> : missing(health, 'AI advice')}
           </Section>
 
           <Section
