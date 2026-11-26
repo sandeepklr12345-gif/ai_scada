@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import type { Resource } from '../api/client'
 import type { Contract, DecisionEventRow } from '../api/types'
 import { NotConnected, QualityBadge, SeverityBadge } from '../design/components'
@@ -86,5 +86,46 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
       </header>
       {children}
     </section>
+  )
+}
+
+const INSPECTOR_KEY = 'ai-scada-inspector'
+
+/** The equipment inspector at the right of a plant view, which the operator can fold away to give the plant the width.
+    The choice is remembered. Picking another piece of equipment (`reveal` changes) opens it again. */
+export function InspectorPanel({ reveal, children }: { reveal?: string; children: ReactNode }) {
+  const id = useId()
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(INSPECTOR_KEY) !== 'hidden'
+    } catch {
+      return true
+    }
+  })
+  const [shown, setShown] = useState(reveal)
+  if (reveal !== shown) {
+    setShown(reveal)
+    setOpen(true)
+  }
+  const toggle = () => {
+    setOpen(!open)
+    try {
+      window.localStorage.setItem(INSPECTOR_KEY, open ? 'hidden' : 'shown')
+    } catch {
+      /* the page works without the remembered choice */
+    }
+  }
+  return (
+    <aside className={`ovw-inspector${open ? '' : ' is-hidden'}`} aria-label="Equipment inspector">
+      <button type="button" className="ovw-inspector-toggle t-chip" aria-expanded={open} aria-controls={id} onClick={toggle} title={open ? 'Hide the inspector' : 'Show the inspector'}>
+        <svg className="ds-glyph" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+          <path d={open ? 'M3.5 1.5 7 5 3.5 8.5' : 'M6.5 1.5 3 5 6.5 8.5'} fill="none" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+        {open ? 'Hide' : 'Inspector'}
+      </button>
+      <div id={id} className="ovw-inspector-body" hidden={!open}>
+        {children}
+      </div>
+    </aside>
   )
 }

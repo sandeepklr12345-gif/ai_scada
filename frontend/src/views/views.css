@@ -60,7 +60,14 @@
 .ovw { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
 .ovw-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; }
 .ovw-sheet { display: flex; flex-direction: column; min-width: 0; overflow: auto; padding: var(--space-lg) var(--space-2xl) var(--space-2xl); }
-.ovw-inspector { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; overflow: auto; padding: var(--space-lg); border-left: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
+.ovw-inspector { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; overflow: auto; padding: var(--space-sm) var(--space-lg) var(--space-lg); border-left: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
+.ovw-inspector-body { display: flex; flex-direction: column; gap: var(--space-lg); }
+.ovw-inspector-body[hidden] { display: none; }
+.ovw-inspector-toggle { display: inline-flex; align-items: center; gap: var(--space-2xs); align-self: flex-end; padding: var(--space-2xs) var(--space-xs); border: 1px solid var(--color-border-strong); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.ovw-inspector-toggle:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.ovw-body:has(> .ovw-inspector.is-hidden) { grid-template-columns: minmax(0, 1fr) 40px; }
+.ovw-inspector.is-hidden { align-items: center; padding: var(--space-sm) 0; overflow: hidden; }
+.ovw-inspector.is-hidden .ovw-inspector-toggle { align-self: center; writing-mode: vertical-rl; padding: var(--space-sm) var(--space-2xs); }
 .vw-inspector-title { margin: 0; }
 .vw-draw { position: relative; margin-top: var(--space-md); border: 1px solid var(--color-border-default); background: var(--color-surface-inset); }
 .vw-draw svg { display: block; width: 100%; height: auto; }
@@ -123,6 +130,7 @@
 .ln-claims td:nth-child(3), .ln-claims td:nth-child(5) { min-width: 280px; }
 
 @media (hover: hover) and (pointer: fine) {
+  .ovw-inspector-toggle:hover { background: var(--color-surface-raised); color: var(--color-text-primary); }
   .vw-eqitem:not([aria-pressed='true']):hover { background: var(--color-surface-raised); }
   .vw-link:hover { text-decoration-thickness: 2px; }
 }
@@ -139,6 +147,8 @@
   .ovw-body { display: block; }
   .ovw-sheet, .ovw-inspector { overflow: visible; }
   .ovw-inspector { border-left: 0; border-top: 1px solid var(--color-border-default); }
+  .ovw-inspector.is-hidden { align-items: stretch; padding: var(--space-sm) var(--space-lg); }
+  .ovw-inspector.is-hidden .ovw-inspector-toggle { align-self: flex-end; writing-mode: horizontal-tb; padding: var(--space-2xs) var(--space-xs); }
   .alm { display: block; }
   .alm-side { margin-top: var(--space-xl); }
   .vw-draw { overflow-x: auto; }

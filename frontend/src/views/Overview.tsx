@@ -15,7 +15,7 @@ import type { Taps } from './PlantDrawing'
 import { TagBrowser } from './TagBrowser'
 import { EQUIPMENT, EQUIPMENT_ORDER, KPI, SPEC, indexFeatures, read } from './plantData'
 import type { FeatureIndex, Spec } from './plantData'
-import { FailedRoutes, LevelCount, QualityFlags, Section, TagRow } from './shared'
+import { FailedRoutes, InspectorPanel, LevelCount, QualityFlags, Section, TagRow } from './shared'
 import { eventKey, latestLit, toEvent, useArrival } from './decisions'
 import './views.css'
 
@@ -320,10 +320,10 @@ export function Overview() {
           <TagBrowser features={index} time={rawTime} storedPower={power === null || clock === null || gap === null || gap === 0 ? null : { value: power, time: clock, gap: `${Math.abs(gap)} min ${gap > 0 ? 'earlier' : 'later'}` }} />
         </div>
 
-        <aside className="ovw-inspector" aria-label="Equipment inspector">
+        <InspectorPanel reveal={selected}>
           <DecisionCard event={lit} runHref={lineageHref(decisionData?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
           <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} runDetail={dataOf(runDetail)} />
-        </aside>
+        </InspectorPanel>
       </div>
 
       <ReplayRuler

@@ -9,6 +9,7 @@ import { Plant3D } from '../views/Plant3D'
 import { PlantDrawing } from '../views/PlantDrawing'
 import type { Tap, Taps } from '../views/PlantDrawing'
 import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
+import { InspectorPanel } from '../views/shared'
 import '../views/views.css'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
 import type { SimHealth, SimState, SimTag, SimTags } from './client'
@@ -204,9 +205,9 @@ export function PlantView() {
                 <p className="t-body-sm vw-note"><OriginChip origin="SIMULATED" /> All values are live simulation. <a className="vw-link" href="#/controls">Open Controls to start, stop or change load</a></p>
               </Sheet>
             </div>
-            <aside className="ovw-inspector" aria-label="Equipment inspector">
+            <InspectorPanel reveal={selection.id}>
               <Inspector id={selection.id} data={data} units={units} health={health} />
-            </aside>
+            </InspectorPanel>
           </div>
         </div>
       )}
