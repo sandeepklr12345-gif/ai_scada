@@ -120,10 +120,13 @@ function ReplayStatus({ view }: { view: ViewId }) {
             <a key={item.view} href={hrefOf(item.view)} aria-current={item.view === view ? 'page' : undefined}>{item.label}</a>
           ))}
         </nav>
-        <Facts facts={[
-          { label: 'Replay clock', value: replayTime(measurement?.timestamp) },
-          { label: 'Updated', value: latest.status === 'ok' ? localClock(latest.at) : null },
-        ]} />
+        {/* The overview carries its own replay clock, next to the plant it dates. */}
+        {view === 'overview' ? <span className="app-sub-push" /> : (
+          <Facts facts={[
+            { label: 'Replay clock', value: replayTime(measurement?.timestamp) },
+            { label: 'Updated', value: latest.status === 'ok' ? localClock(latest.at) : null },
+          ]} />
+        )}
         <StatusMenu
           items={[
             { label: 'API', state: api, note: health.status === 'error' ? health.message : undefined },

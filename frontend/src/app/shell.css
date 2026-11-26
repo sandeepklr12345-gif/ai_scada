@@ -8,6 +8,7 @@
 .app-sub { padding: var(--space-sm) var(--gutter); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-page); }
 .app-sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-2xl); }
 .app-facts { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-2xl); margin: 0 0 0 auto; }
+.app-sub-push { margin-left: auto; }
 .app-facts > div { display: flex; align-items: baseline; gap: var(--space-sm); }
 .app-facts dt { color: var(--color-text-muted); font-size: 13px; }
 .app-facts dd { margin: 0; color: var(--color-text-primary); }

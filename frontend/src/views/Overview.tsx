@@ -4,7 +4,7 @@ import type { DecisionHistory, LineageRunDetail, ModelCatalog, Predictions, RawS
 import { HORIZONS } from '../api/types'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, Sheet, SourceBadge } from '../design/components'
-import { fmt, minutesBetween, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
+import { fmt, localClock, minutesBetween, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
 import { lineageHref } from '../app/route'
 import { Plant3D } from './Plant3D'
 import { PlantDrawing } from './PlantDrawing'
@@ -239,6 +239,10 @@ export function Overview() {
             title="Plant overview"
             meta={
               <div className="vw-meta">
+                <dl className="app-facts ovw-clock" aria-label="Replay clock">
+                  <div><dt>Replay clock</dt><dd className="t-tag">{replayTime(latestData?.measurement?.timestamp) ?? 'Not connected'}</dd></div>
+                  <div><dt>Updated</dt><dd className="t-tag">{latest.status === 'ok' ? localClock(latest.at) : 'Not connected'}</dd></div>
+                </dl>
                 <SourceBadge source="layer2" />
                 <div className="ds-toggle" role="group" aria-label="Plant view">
                   <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'is-on' : ''} disabled={!webgl} title={webgl ? undefined : 'This browser cannot draw 3D (no WebGL)'} onClick={() => { setSceneNote(null); choose('3d') }}>3D</button>
