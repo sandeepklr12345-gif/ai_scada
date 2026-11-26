@@ -64,7 +64,7 @@
 .sim-life { height: 14px; margin-block: var(--space-2xs); border-bottom: 1px solid var(--color-border-strong); }
 .sim-life i { position: absolute; top: 3px; bottom: 3px; border: 1px solid var(--color-series-measured); }
 .sim-life b { position: absolute; top: 0; bottom: 0; border-left: 3px solid var(--color-text-primary); transform: translateX(-1px); }
-.sim-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--space-lg) var(--space-3xl); padding-top: var(--space-sm); }
+.sim-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-lg) var(--space-3xl); padding-top: var(--space-sm); }
 .sim-detail h4 { margin: var(--space-md) 0 var(--space-2xs); }
 .sim-detail > div > h4:first-child { margin-top: 0; }
 .sim-detail p { margin: var(--space-2xs) 0 var(--space-sm); }

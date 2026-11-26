@@ -151,6 +151,7 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
         <h4 className="t-heading-md">How far to trust it</h4>
         {verdict ? <p className="t-body-md"><strong>{verdict.label}.</strong> {verdict.text}</p> : <NotConnected reason="no test result" />}
         {m.test ? (
+          <div className="vw-scroll" tabIndex={0} role="region" aria-label="Test scores">
           <table className="vw-table">
             <thead>
               <tr><th scope="col" className="t-heading-md">Unseen simulated lives</th><th scope="col" className="t-heading-md vw-num">AI</th><th scope="col" className="t-heading-md vw-num">Hours only</th><th scope="col" className="t-heading-md vw-num">Average life</th></tr>
@@ -167,6 +168,7 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
               })}
             </tbody>
           </table>
+          </div>
         ) : null}
         <p className="t-caption ds-muted">Lower error and Brier are better; the 80 % range should hold 70 to 90 % of the time. Pass rules were written before training. The rule for the other wear range could be read two ways; the stricter reading was chosen after the results were seen.</p>
       </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Resource } from '../api/client'
 import { NotConnected, OriginChip } from '../design/components'
@@ -116,15 +116,21 @@ export function CommandButton(props: { label: string; action: string; args?: Rec
 export function EmergencyStop({ blocked }: { blocked: string | null }) {
   const [asking, setAsking] = useState(false)
   const { operator } = useCommandDesk()
+  const stopRef = useRef<HTMLButtonElement>(null)
+  const returnFocus = useRef(false)
+  useEffect(() => {
+    if (!asking && returnFocus.current) { returnFocus.current = false; stopRef.current?.focus() }
+  }, [asking])
+  const cancel = () => { returnFocus.current = true; setAsking(false) }
   if (!asking || blocked !== null) {
     const reason = blocked ?? (operatorOk(operator) ? null : 'Type an operator name first')
-    return <button type="button" className="ds-button ds-button--danger" disabled={reason !== null} title={reason ?? undefined} onClick={() => setAsking(true)}>Emergency stop…</button>
+    return <button ref={stopRef} type="button" className="ds-button ds-button--danger" disabled={reason !== null} title={reason ?? undefined} onClick={() => setAsking(true)}>Emergency stop…</button>
   }
   return (
-    <span className="sim-confirm" role="group" aria-label="Confirm the emergency stop">
+    <span className="sim-confirm" role="group" aria-label="Confirm the emergency stop" onKeyDown={(e) => { if (e.key === 'Escape') cancel() }}>
       <span className="t-body-sm">Trip the simulated unit now?</span>
       <CommandButton label="Yes, trip" action="emergency_stop" kind="danger" onSent={() => setAsking(false)} />
-      <button type="button" className="ds-button" autoFocus onClick={() => setAsking(false)}>Cancel</button>
+      <button type="button" className="ds-button" autoFocus onClick={cancel}>Cancel</button>
     </span>
   )
 }
