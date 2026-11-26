@@ -9,6 +9,7 @@ import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
 import { CommandBar, UnitStrip } from '../sim/parts'
 import { ControlsView } from '../sim/ControlsView'
+import { SimDetailsView } from '../sim/DetailsView'
 import { FaultsView } from '../sim/FaultsView'
 import { HealthView } from '../sim/HealthView'
 import { PlantView } from '../sim/PlantView'
@@ -36,6 +37,7 @@ const SIM_PAGES: Item[] = [
   { view: 'health', label: 'Machine health' },
   { view: 'sim-alarms', label: 'Alarms and log' },
   { view: 'faults', label: 'Fault injection' },
+  { view: 'sim-details', label: 'Details' },
 ]
 /** The stored replay views, grouped under "Research" in the top bar and listed here as tabs. */
 const RESEARCH: Item[] = [
@@ -63,6 +65,7 @@ function View({ route }: { route: Route }): ReactNode {
     case 'health': return <HealthView />
     case 'sim-alarms': return <SimAlarmsView />
     case 'faults': return <FaultsView />
+    case 'sim-details': return <SimDetailsView />
     default: return <PlantView />
   }
 }

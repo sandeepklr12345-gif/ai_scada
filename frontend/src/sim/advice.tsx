@@ -43,7 +43,7 @@ export function AdviceList({ health, limit, empty }: { health: SimHealth; limit?
           ))}
         </ol>
       )}
-      <p className="t-caption vw-note">The AI proposes and the operator decides. An answer is written to the log and changes nothing in the plant: stop the unit and start the maintenance yourself.</p>
+      <p className="t-caption vw-note">The AI proposes; the operator decides.</p>
     </>
   )
 }

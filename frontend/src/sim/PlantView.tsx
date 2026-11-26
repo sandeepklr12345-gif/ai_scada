@@ -29,7 +29,6 @@ const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string 
   ProcessPipes: { tags: ['steam_pressure', 'steam_flow', 'spray_flow'] },
 }
 const KEY_TAGS = ['power', 'steam_pressure', 'steam_temperature', 'drum_level', 'oxygen', 'condenser_pressure', 'turbine_speed', 'feedwater_flow', 'coal_flow']
-const NOTE = 'Tuned to the real file’s coal, steam flow, pressure, O₂ and steam temperature against load. Turbine speed, condenser vacuum, cooling-water temperature and drum level have no real data to check against. Wear and its symptoms are assumptions.'
 
 type Units = Map<string, SimTag>
 
@@ -94,7 +93,6 @@ function Inspector({ id, data, units, health }: { id: EquipmentId; data: SimStat
           <InspectorRow label="Wear" value={null} reason="not one of the six machines that wear" />
         </InspectorBlock>
       )}
-      <p className="t-caption vw-note">{NOTE}</p>
     </>
   )
 }
@@ -200,7 +198,6 @@ export function PlantView() {
                     )
                   })}
                 </div>
-                <p className="t-body-sm vw-note"><a className="vw-link" href="#/controls">Open Controls to start, stop or change load</a></p>
               </Sheet>
             </div>
             <InspectorPanel reveal={selection.id}>

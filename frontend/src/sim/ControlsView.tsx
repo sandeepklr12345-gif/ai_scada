@@ -116,7 +116,7 @@ function Faceplate({ loop, data, target }: { loop: SimLoop; data: SimState; targ
         <span className="t-chip">{loop.output_name}</span>
         <Entry label={loop.output_name} unit="%" current={loop.output} low={0} high={100} steps={[1, 5]} blocked={sequence ?? (manual ? null : 'Switch to MANUAL to move the valve by hand')} action="output" args={{ loop: loop.id }} />
       </div>
-      <p className="sim-face-note t-caption">{sequence ?? (manual ? 'MANUAL: the controller is off, the valve stays where you put it.' : 'AUTO: the controller moves the valve.')}</p>
+      <p className="sim-face-note t-caption">{sequence ?? (manual ? 'MANUAL: valve held by hand.' : 'AUTO: controller moves the valve.')}</p>
     </article>
   )
 }
@@ -155,7 +155,7 @@ export function ControlsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Controls" meta={<span className="t-caption ds-muted">Controls act on the simulation only.</span>}>
+          <Sheet title="Controls" meta={<span className="t-caption ds-muted">No AI moves a valve.</span>}>
             <div className="sim-controls">
               <div className="sim-choice">
                 <span className="t-chip">Unit</span>
@@ -180,10 +180,6 @@ export function ControlsView() {
                 <Faceplate key={loop.id} loop={loop} data={data} target={loop.id === 'load' && data.breaker_closed ? data.tags.load_target : null} />
               ))}
             </div>
-            <p className="t-caption vw-note">
-              Trips act at once and shut the fuel and turbine valves. No AI moves a valve: every change on this page comes from the operator, a controller in AUTO, the start and stop sequence, or a trip.
-              {limits ? ` Load ramps at ${limits.load_ramp_mw_per_min} MW per minute.` : ''}
-            </p>
           </Section>
         </div>
       )}

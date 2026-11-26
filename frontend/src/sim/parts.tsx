@@ -84,7 +84,7 @@ export function CommandBar() {
           <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} t-chip`}>{last.ok ? 'ACCEPTED' : 'NOT CARRIED OUT'}</strong> {last.text} <span className="t-caption ds-muted">{localClock(last.at)}</span></>
         ) : ok ? 'No command sent yet.' : operator === '' ? 'Type a name to enable the controls.' : "A name may have letters, numbers, spaces and . ' - only."}
       </p>
-      <small id="sim-operator-note" className="t-caption ds-muted">The name is written to the command log. There is no login.</small>
+      <small id="sim-operator-note" className="t-caption ds-muted">Written to the command log.</small>
     </div>
   )
 }

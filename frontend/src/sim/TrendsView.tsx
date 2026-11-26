@@ -67,7 +67,7 @@ function TrendChart({ tag, rows, from, to, hover, onHover }: ChartProps) {
           {setpoints ? (
             <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--forecast" x1="0" x2="28" y1="4" y2="4" /></svg>Setpoint <strong className="t-value-sm">{simValue(setpoints[index], tag.unit) ?? 'none'}</strong></span>
           ) : (
-            <span className="ds-muted">No setpoint: no loop controls this tag</span>
+            <span className="ds-muted">No setpoint</span>
           )}
           <span>at {simClock(rows[index]?.clock_s) ?? 'no sample'}</span>
         </>
@@ -137,7 +137,7 @@ export function TrendsView() {
                   <button key={value} type="button" aria-pressed={minutes === value} className={minutes === value ? 'is-on' : ''} onClick={() => setMinutes(value)}>{value < 60 ? `${value} min` : `${value / 60} h`}</button>
                 ))}
               </div>
-              <span className="t-caption">Simulated time. One sample every 10 simulated seconds, from the simulator’s own file; long windows are thinned to {POINTS} points.</span>
+              <span className="t-caption">Simulated time</span>
             </div>
             <fieldset className="sim-picker">
               <legend className="t-chip">Tags, up to {MAX_TAGS}</legend>

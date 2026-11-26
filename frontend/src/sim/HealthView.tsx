@@ -6,17 +6,12 @@ import '../views/views.css'
 import { AdviceList } from './advice'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, daysText, hoursText, simClock, simValue, useSim, useSimState } from './client'
 import type { SimHealth, SimHealthMachine, SimState } from './client'
+import { VERDICT } from './notes'
 import { CommandButton, SimulatorGate } from './parts'
 
 const CAP = 8760
 const TICKS = [0, 2190, 4380, 6570, CAP]
 const at = (hours: number) => `${(Math.min(hours, CAP) / CAP) * 100}%`
-
-const VERDICT: Record<string, { label: string; text: string }> = {
-  PASSED: { label: 'AI passed', text: 'On unseen simulated lives it beat both baselines and its range held, also with wear rates outside the training range.' },
-  PASSED_INSIDE_RANGE: { label: 'AI passed inside the training range only', text: 'On unseen simulated lives it beat both baselines and its range held. With wear rates outside the training range it did not pass: see ‘other wear range’.' },
-  FAILED: { label: 'Hours baseline', text: 'The AI did not pass its declared test for this machine, so the estimate comes from the machine hours alone.' },
-}
 
 const remainingText = (m: SimHealthMachine): string | null => {
   const r = m.estimate?.remaining
@@ -105,7 +100,7 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
           </div>
           <div><dt className="t-body-sm">Expected outage window</dt><dd className="t-body-md">{windowText(m)}{e && e.remaining.low < CAP ? <small className="t-caption">Middle estimate: {watchTime(e.remaining.middle, health)}</small> : null}</dd></div>
           <div><dt className="t-body-sm">Outage chance</dt><dd className="t-value-md">{e ? `${chanceText(e.chance['168'])} in 7 days, ${chanceText(e.chance['720'])} in 30 days` : <NotConnected compact reason="no estimate" />}</dd></div>
-          <div><dt className="t-body-sm">Length of the repair</dt><dd className="t-value-md">{m.repair_hours} h <span className="t-body-sm">(an assumption)</span></dd></div>
+          <div><dt className="t-body-sm">Length of the repair</dt><dd className="t-value-md">{m.repair_hours} h</dd></div>
         </dl>
         <h4 className="t-heading-md">Proposed action</h4>
         <p className="t-body-md">{open ? `${open.text}. ${open.status === 'OPEN' ? 'Not answered yet.' : `${open.status === 'ACCEPTED' ? 'Accepted' : 'Rejected'} by ${open.decided_by}.`}` : e ? 'Keep running. No maintenance is proposed.' : 'None: there is no estimate.'}</p>
@@ -118,9 +113,7 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
           ) : null}
           <CommandButton label="Do maintenance" name={`Do maintenance: ${m.title}`} action="maintenance" args={{ machine: m.id }} blocked={blocked} />
         </div>
-        <p className="t-caption ds-muted">
-          {m.maintenance_hours_left !== null ? `In maintenance, ${m.maintenance_hours_left} h left on the wear clock. The machine then returns as new.` : `${blocked ?? 'The unit is off the grid'}. It takes the machine out for ${m.repair_hours} h on the wear clock and returns it as new.`}
-        </p>
+        {m.maintenance_hours_left !== null ? <p className="t-caption ds-muted">In maintenance, {m.maintenance_hours_left} h left.</p> : null}
       </div>
       <div>
         <h4 className="t-heading-md">Main reasons</h4>
@@ -147,30 +140,8 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
             </tbody>
           </table>
         )}
-        <p className="t-caption ds-muted">{health.limits.reasons}</p>
         <h4 className="t-heading-md">How far to trust it</h4>
-        {verdict ? <p className="t-body-md"><strong>{verdict.label}.</strong> {verdict.text}</p> : <NotConnected reason="no test result" />}
-        {m.test ? (
-          <div className="vw-scroll" tabIndex={0} role="region" aria-label="Test scores">
-          <table className="vw-table">
-            <thead>
-              <tr><th scope="col" className="t-heading-md">Unseen simulated lives</th><th scope="col" className="t-heading-md vw-num">AI</th><th scope="col" className="t-heading-md vw-num">Hours only</th><th scope="col" className="t-heading-md vw-num">Average life</th></tr>
-            </thead>
-            <tbody>
-              {(['test', 'test_out_of_range'] as const).map((set) => {
-                const s = m.test![set].scores
-                const name = set === 'test' ? 'Same wear range' : 'Other wear range'
-                return [
-                  <tr key={set}><th scope="row" className="t-body-sm">{name}: mean error, h</th>{(['ai', 'hours', 'average_life'] as const).map((k) => <td key={k} className="t-value-sm vw-num">{Math.round(s[k].mae_hours)}</td>)}</tr>,
-                  <tr key={`${set}-b`}><th scope="row" className="t-body-sm">{name}: Brier, 30 d</th>{(['ai', 'hours', 'average_life'] as const).map((k) => <td key={k} className="t-value-sm vw-num">{s[k].brier_720.toFixed(4)}</td>)}</tr>,
-                  <tr key={`${set}-c`}><th scope="row" className="t-body-sm">{name}: range holds</th>{(['ai', 'hours', 'average_life'] as const).map((k) => <td key={k} className="t-value-sm vw-num">{s[k].range_coverage === undefined ? 'none' : `${(s[k].range_coverage * 100).toFixed(1)} %`}</td>)}</tr>,
-                ]
-              })}
-            </tbody>
-          </table>
-          </div>
-        ) : null}
-        <p className="t-caption ds-muted">Lower error and Brier are better; the 80 % range should hold 70 to 90 % of the time. Pass rules were written before training. The rule for the other wear range could be read two ways; the stricter reading was chosen after the results were seen.</p>
+        {verdict ? <p className="t-body-md"><strong>{verdict.label}</strong> on unseen simulated lives. <a className="vw-link t-body-sm" href="#/sim-details">Scores</a></p> : <NotConnected reason="no test result" />}
       </div>
     </div>
   )
@@ -187,9 +158,7 @@ export function HealthView() {
         const machine = health?.machines.find((m) => m.id === selected)
         return (
           <div className="sim-view">
-            <Sheet title="Machine health">
-            </Sheet>
-            <p className="t-body-md vw-note"><strong>Simulated failures only.</strong> {health?.note ?? ''}</p>
+            <Sheet title="Machine health" meta="Simulated failures only." />
             {!health || !machine ? (
               resource.status === 'error' ? <NotConnected reason={`Machine health: ${resource.message}`} /> : <p className="t-caption vw-loading" role="status">Loading machine health…</p>
             ) : (
@@ -206,12 +175,10 @@ export function HealthView() {
                     {health.faults_active ? ' A fault is injected: stuck valves and drifting sensors were not in the training data.' : ''}
                   </p>
                   <MachineTable health={health} selected={selected} onSelect={setSelected} />
-                  <p className="t-caption vw-note">{health.limits.reading} Hours are running hours on the wear clock; estimates stop at {CAP} h.</p>
                 </Section>
                 <Section title={machine.title}><Detail machine={machine} health={health} state={data} /></Section>
                 <Section title="Proposals">
                   <AdviceList health={health} empty="No proposal since the simulator started." />
-                  <p className="t-caption vw-note">{health.limits.proposal}</p>
                 </Section>
               </>
             )}

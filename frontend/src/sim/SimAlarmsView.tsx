@@ -72,7 +72,6 @@ export function SimAlarmsView() {
                 ))}
               </Table>
             )}
-            <p className="t-caption vw-note">An alarm leaves the list when it has cleared and been acknowledged. All limits are assumptions of the simulator.</p>
           </Section>
 
           <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine health</a>}>
@@ -92,13 +91,12 @@ export function SimAlarmsView() {
             {eventRows === undefined ? missing(events, 'events') : eventRows.length === 0 ? (
               <p className="t-body-md vw-note">No event of this kind since the simulator started.</p>
             ) : (
-              <Table caption="Event log" head={['Simulation clock', 'Kind', 'Event', 'Written (UTC)']}>
+              <Table caption="Event log" head={['Simulation clock', 'Kind', 'Event']}>
                 {eventRows.map((row) => (
                   <tr key={row.id}>
                     <td className="t-value-sm">{simClock(row.clock_s)}</td>
                     <td><span className={`ds-severity ds-severity--l${KIND_LEVEL[row.kind] ?? 1} t-chip`}>{row.kind}</span></td>
                     <td className="t-body-md">{row.text}</td>
-                    <td className="t-value-sm">{row.utc.slice(0, 19).replace('T', ' ')}</td>
                   </tr>
                 ))}
               </Table>
@@ -121,7 +119,6 @@ export function SimAlarmsView() {
                 ))}
               </Table>
             )}
-            <p className="t-caption vw-note">{dataOf(commands)?.operator_note} The newest {LIMIT} lines of this run are shown; the simulator’s file keeps more.</p>
           </Section>
         </div>
       )}
