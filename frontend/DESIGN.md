@@ -209,6 +209,6 @@ There are no shadows on panels or cards. Separation comes from surface against b
 
 ## Open before building
 
-- **Main audience.** Is it a visitor seeing a demo, or a plant operator? This decides the front page: an explainer with the live plant underneath, or the live plant straight away. The system above works for both.
+- **Main audience: decided 2026-11-26, a demo visitor.** The front page is an explainer with the live plant underneath.
 - **Fonts.** Adding `@fontsource/geist` and `@fontsource/geist-mono` is a new dependency in `package.json`.
 - **Token checks.** `tokens:check` and `tokens:contrast` will need the new token set before any view is changed.

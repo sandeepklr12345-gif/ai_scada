@@ -9,8 +9,9 @@ import { POLL_LOG_MS, simClock, simValue, useSim, useSimState } from '../sim/cli
 import type { SimAdvice, SimAlarm, SimHealth, SimHealthMachine, SimSeries, SimState, SimTags } from '../sim/client'
 import './home.css'
 
-/* The home page of the simulated plant, built on frontend/DESIGN.md. It answers, in this order: what is this, what is
-   the unit doing, does anything need the operator, and how are the machines wearing. Everything else is one link away. */
+/* The front page, built on frontend/DESIGN.md for a demo visitor with no plant background. It answers, in this order:
+   what is this and what can I do with it, what is the unit doing now, does anything need the operator, and how are the
+   machines wearing. Everything else is one link away. */
 
 const NAV: { view: ViewId | 'home'; label: string }[] = [
   { view: 'home', label: 'Home' },
@@ -197,6 +198,25 @@ function toneOf(machine: SimHealthMachine, open: Map<string, Tone>): Tone | null
   return open.get(machine.id) ?? null
 }
 
+/** What this is, for a visitor, and the two things worth trying first. Shown whether or not the simulator answers. */
+function Intro() {
+  return (
+    <section className="dx-hero" aria-labelledby="dx-hero-title">
+      <div className="dx-hero-inner">
+        <h1 id="dx-hero-title" className="dx-display">A power plant you can run, with an AI that watches it wear out</h1>
+        <p className="dx-lead">
+          This is a 600 MW coal-fired unit running in software. You can start it, change its load, or break it on purpose. An AI follows
+          six of its machines as they wear and proposes maintenance before one fails. You decide what to do; the AI never touches the plant.
+        </p>
+        <div className="dx-actions">
+          <a className="dx-btn dx-btn--primary" href={hrefOf('controls')}>Run the plant</a>
+          <a className="dx-btn" href={hrefOf('faults')}>Break something</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function HomeView() {
   const state = useSimState()
   const health = dataOf(useSim<SimHealth>('health', POLL_LOG_MS)) ?? null
@@ -208,11 +228,11 @@ export function HomeView() {
   return (
     <div className="dx">
       <TopBar />
-      <main className="dx-main">
+      <Intro />
+      <main className="dx-main" aria-label="The plant now">
         {state.status !== 'ok' ? (
           <header className="dx-head">
-            <p className="dx-intro">A simulated coal-fired power unit, with an AI that watches its wearing machines.</p>
-            <h1 id="dx-title" className="dx-h1" tabIndex={-1}>{state.status === 'error' ? 'The plant simulator is not running' : 'Connecting to the plant simulator'}</h1>
+            <h2 id="dx-title" className="dx-h1" tabIndex={-1}>{state.status === 'error' ? 'The plant simulator is not running' : 'Connecting to the plant simulator'}</h2>
             {state.status === 'error' ? (
               <>
                 <p className="dx-lead">This page connects by itself as soon as it starts. It tries again every second.</p>
@@ -239,9 +259,8 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
   return (
     <>
       <header className="dx-head">
-        <p className="dx-intro">A simulated 600 MW coal-fired unit. An AI watches six of its machines as they wear and proposes maintenance; the operator decides, and the AI never moves a valve.</p>
         {tone && tagText ? <p className={`dx-tag dx-tag--${tone} dx-state-tag`}>{tagText}</p> : null}
-        <h1 id="dx-title" className="dx-h1" tabIndex={-1}>{head.title}</h1>
+        <h2 id="dx-title" className="dx-h1" tabIndex={-1}>{head.title}</h2>
         <p className="dx-lead">
           {head.lead} {count} {head.next ? <a className="dx-link" href={head.next.href}>{head.next.text}</a> : null}
         </p>
@@ -256,7 +275,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
       <div className={`dx-grid${needs.length > 0 || tone ? ' dx-grid--needs' : ''}`}>
         <section className="dx-panel dx-primary" aria-labelledby="dx-power">
           <div className="dx-panel-head">
-            <h2 id="dx-power" className="dx-h3">Generator power</h2>
+            <h3 id="dx-power" className="dx-h3">Generator power</h3>
             <a className="dx-link" href={hrefOf('trends')}>All trends</a>
           </div>
           <PowerChart series={series} live={{ power: data.tags.power, target: data.tags.load_target }} />
@@ -281,7 +300,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
 
         <div className="dx-aside">
           <section className="dx-panel" aria-labelledby="dx-needs">
-            <h2 id="dx-needs" className="dx-h3">Needs the operator</h2>
+            <h3 id="dx-needs" className="dx-h3">Needs the operator</h3>
             {needs.length === 0 ? (
               <p className="dx-quiet">No alarms, and no maintenance proposed by the AI.</p>
             ) : (
@@ -300,7 +319,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
 
           <section className="dx-panel" aria-labelledby="dx-machines">
             <div className="dx-panel-head">
-              <h2 id="dx-machines" className="dx-h3">Machines</h2>
+              <h3 id="dx-machines" className="dx-h3">Machines</h3>
               <a className="dx-link" href={hrefOf('health')}>Machine health</a>
             </div>
             <p className="dx-small dx-ink3 dx-sub">AI estimate of the time left before each one needs service</p>

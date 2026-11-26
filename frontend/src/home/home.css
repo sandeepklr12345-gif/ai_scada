@@ -124,17 +124,24 @@
 @media (hover: hover) and (pointer: fine) {
   .dx-link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .dx-btn:hover { background: color-mix(in srgb, var(--line) 70%, var(--ink-4)); }
+  .dx-btn--primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--bg)); }
 }
 
 /* ---- page ---- */
 
 .dx-main { max-width: 1600px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+.dx-hero { background: var(--surface); border-bottom: 1px solid var(--line); }
+.dx-hero-inner { max-width: 1600px; margin: 0 auto; padding: clamp(48px, 6.75vw, 96px) var(--gutter); }
+.dx-display { margin: 0; max-width: 18ch; font-size: clamp(36px, 4.2vw, 62px); line-height: 1.1; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.dx-hero .dx-lead { margin-top: 24px; }
+.dx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.dx-actions .dx-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 24px; text-decoration: none; }
+.dx-btn--primary { background: var(--ink); color: var(--bg); font-weight: 500; }
 .dx-head { max-width: 880px; }
 .dx-h1:focus { outline: none; }
 .dx-h1 { margin: 0; font-size: clamp(28px, 3vw, 43px); line-height: 1.15; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .dx-lead { margin: 12px 0 0; max-width: 640px; color: var(--ink-2); font-size: 20px; line-height: 1.4; letter-spacing: -0.01em; }
 .dx-lead code { font-family: var(--mono); font-size: 15px; }
-.dx-intro { margin: 0 0 16px; max-width: 640px; color: var(--ink-3); font-size: 15px; }
 .dx-state-tag { margin: 0 0 12px; }
 .dx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 0; color: var(--ink-3); font-size: 13px; }
 .dx-lead .dx-link { font-size: 15px; }
@@ -152,12 +159,13 @@
 .dx-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 
 /* The one authored moment: the page settles in once, from already-visible content, and live updates never replay it. */
-.dx-head, .dx-grid > * { animation: dx-in 260ms var(--ease-out) both; }
-.dx-grid > .dx-primary { animation-delay: 40ms; }
-.dx-grid > .dx-aside { animation-delay: 90ms; }
+.dx-hero-inner, .dx-head, .dx-grid > * { animation: dx-in 260ms var(--ease-out) both; }
+.dx-head { animation-delay: 30ms; }
+.dx-grid > .dx-primary { animation-delay: 60ms; }
+.dx-grid > .dx-aside { animation-delay: 100ms; }
 @keyframes dx-in { from { opacity: 0.001; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) {
-  .dx-head, .dx-grid > * { animation-name: dx-fade; }
+  .dx-hero-inner, .dx-head, .dx-grid > * { animation-name: dx-fade; }
   @keyframes dx-fade { from { opacity: 0.001; } }
   .dx-btn, .dx-link, .dx-nav a { transition: none; }
   .dx-btn:active, .dx-link:active, .dx-nav a:active { transform: none; }
@@ -228,6 +236,7 @@
 @media (max-width: 767px) {
   .dx { --gutter: 16px; }
   .dx-main { padding-top: 32px; }
+  .dx-actions .dx-btn { flex: 1 1 auto; justify-content: center; }
   .dx-lead { font-size: 17px; }
   .dx-grid { margin-top: 32px; }
   .dx-aside { grid-template-columns: minmax(0, 1fr); }

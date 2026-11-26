@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written 2026-11-26 from the repository. The owner has not yet answered the audience question; every line marked **(inferred)** is a reading of the repo, not a confirmed answer.
+Written 2026-11-26 from the repository. Lines marked **(inferred)** are a reading of the repo, not a confirmed answer.
 
 ## Platform
 
@@ -10,8 +10,8 @@ web
 
 ## Users
 
-- **(inferred)** Two audiences share one interface: a visitor who is shown the project as a demo (a reviewer, an examiner, a hiring manager) and who has no power-plant background, and a person who plays the plant operator in that demo.
-- **Open:** which of the two the front page serves first. The owner has been asked twice.
+- **Primary (confirmed by the owner, 2026-11-26): a demo visitor** with no power-plant background. The front page explains what this is first, then shows the live plant.
+- **(inferred)** Examples of a visitor: a reviewer, an examiner, a hiring manager. The visitor may also play the plant operator in the demo, using Controls and Fault Injection.
 
 ## Product Purpose
 
