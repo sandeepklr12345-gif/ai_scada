@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
 import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
-import type { DecisionHistory, DecisionEventRow, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series } from '../api/types'
+import type { DecisionHistory, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series } from '../api/types'
 import { HORIZONS } from '../api/types'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
-import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, ReplayRuler, Sheet, SourceBadge } from '../design/components'
-import type { RulerMark, RulerTick } from '../design/components'
-import { fmt, minutesBetween, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
+import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, Sheet, SourceBadge } from '../design/components'
+import { fmt, minutesBetween, replayTime, shortHash, signed, utcStamp } from '../app/format'
 import { lineageHref } from '../app/route'
 import { Plant3D } from './Plant3D'
 import { PlantDrawing } from './PlantDrawing'
 import { saveMode, savedMode, webglAvailable } from './environment'
 import type { PlantMode } from './environment'
 import type { Taps } from './PlantDrawing'
+import { ReplayPlayer } from './ReplayPlayer'
 import { TagBrowser } from './TagBrowser'
 import { EQUIPMENT, EQUIPMENT_ORDER, KPI, SPEC, indexFeatures, read } from './plantData'
 import type { FeatureIndex, Spec } from './plantData'
@@ -19,23 +19,7 @@ import { FailedRoutes, InspectorPanel, LevelCount, QualityFlags, Section, TagRow
 import { eventKey, latestLit, toEvent, useArrival } from './decisions'
 import './views.css'
 
-const BACK_MIN = 60
 const AHEAD_MIN = 30
-const TICKS: RulerTick[] = [0, 1, 2, 3, 4, 5, 7, 8, 9].map((i) => ({ at: (i * 10) / (BACK_MIN + AHEAD_MIN), label: i < 6 ? `-${BACK_MIN - i * 10}` : `+${(i - 6) * 10}` }))
-
-function rulerMarks(events: readonly DecisionEventRow[], clock: string | null): RulerMark[] {
-  if (!clock) return []
-  const end = replayMs(clock)
-  const start = end - BACK_MIN * 60_000
-  const marks: RulerMark[] = []
-  for (const row of events) {
-    const at = replayMs(row.timestamp)
-    const level = row.decision.level
-    if (at < start || at > end || (level !== 'LEVEL_2' && level !== 'LEVEL_3')) continue
-    marks.push({ at: (at - start) / ((BACK_MIN + AHEAD_MIN) * 60_000), level: level === 'LEVEL_3' ? 3 : 2, label: `${level === 'LEVEL_3' ? 'Level 3' : 'Level 2'} event at ${replayTime(row.timestamp)}` })
-  }
-  return marks
-}
 
 function makeTaps(index: FeatureIndex, power: number | null, forecast10: number | null): Taps {
   const tag = (spec: Spec, caption: string, digits: number) => ({ value: fmt(read(index, spec).value, digits), unit: spec.unit, caption, kind: 'measured' as const })
@@ -218,7 +202,6 @@ export function Overview() {
   const power = measurement?.value ?? null
   const events = decisionData?.events ?? []
   const clock = replayTime(measurement?.timestamp)
-  const marks = rulerMarks(events, measurement?.timestamp ?? null)
   const rawTime = replayTime(rawData?.timestamp)
   // The stored measurement and the latest replay row can be one step apart. Say so where they meet, so two power numbers are not a puzzle.
   const gap = minutesBetween(clock, rawTime)
@@ -326,14 +309,7 @@ export function Overview() {
         </InspectorPanel>
       </div>
 
-      <ReplayRuler
-        clock={clock}
-        now={BACK_MIN / (BACK_MIN + AHEAD_MIN)}
-        ticks={TICKS}
-        marks={marks}
-        windowLabel={`${BACK_MIN} min back, ${AHEAD_MIN} min ahead · ${marks.length} stored Level 2 or 3 events inside this window`}
-        aheadLabel="forecast horizon · nothing measured here"
-      />
+      <ReplayPlayer points={seriesData?.points ?? []} events={events} unit={seriesData?.unit ?? 'MW'} aheadMin={AHEAD_MIN} failed={series.status === 'error' ? series.message : null} />
     </div>
   )
 }
