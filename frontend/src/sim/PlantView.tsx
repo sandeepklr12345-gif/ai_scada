@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { setPlantDrive } from '../components/plant/drive'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
-import { InspectorBlock, InspectorRow, OriginChip, Readout, Sheet, SourceBadge } from '../design/components'
+import { InspectorBlock, InspectorRow, Readout, Sheet } from '../design/components'
 import { saveMode, savedMode, webglAvailable } from '../views/environment'
 import type { PlantMode } from '../views/environment'
 import { Plant3D } from '../views/Plant3D'
@@ -151,7 +151,6 @@ export function PlantView() {
                 title="Plant"
                 meta={
                   <div className="vw-meta">
-                    <SourceBadge source="sim" />
                     <div className="ds-toggle" role="group" aria-label="Plant view">
                       {(['3d', 'drawing', 'list'] as const).map((value) => (
                         <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'is-on' : ''} disabled={value === '3d' && !webgl} title={value === '3d' && !webgl ? 'This browser cannot draw 3D (no WebGL)' : undefined} onClick={() => choose(value)}>
@@ -202,7 +201,7 @@ export function PlantView() {
                     )
                   })}
                 </div>
-                <p className="t-body-sm vw-note"><OriginChip origin="SIMULATED" /> All values are live simulation. <a className="vw-link" href="#/controls">Open Controls to start, stop or change load</a></p>
+                <p className="t-body-sm vw-note"><a className="vw-link" href="#/controls">Open Controls to start, stop or change load</a></p>
               </Sheet>
             </div>
             <InspectorPanel reveal={selection.id}>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { dataOf } from '../api/client'
-import { NotConnected, OriginChip, Sheet, SourceBadge } from '../design/components'
+import { NotConnected, Sheet } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
@@ -187,7 +187,7 @@ export function HealthView() {
         const machine = health?.machines.find((m) => m.id === selected)
         return (
           <div className="sim-view">
-            <Sheet title="Machine Health" meta={<SourceBadge source="sim" />}>
+            <Sheet title="Machine health">
               <UnitStrip data={data} />
               <CommandBar />
             </Sheet>
@@ -196,7 +196,7 @@ export function HealthView() {
               resource.status === 'error' ? <NotConnected reason={`Machine health: ${resource.message}`} /> : <p className="t-caption vw-loading" role="status">Loading machine health…</p>
             ) : (
               <>
-                <Section title="Machines" aside={<OriginChip origin="SIMULATED" />}>
+                <Section title="Machines">
                   <p className="t-body-sm sim-read" role="status">
                     {health.missing ? <NotConnected reason={`AI: ${health.missing}.`} /> : (
                       <>
@@ -210,8 +210,8 @@ export function HealthView() {
                   <MachineTable health={health} selected={selected} onSelect={setSelected} />
                   <p className="t-caption vw-note">{health.limits.reading} Hours are running hours on the wear clock; estimates stop at {CAP} h.</p>
                 </Section>
-                <Section title={machine.title} aside={<OriginChip origin="SIMULATED" />}><Detail machine={machine} health={health} state={data} /></Section>
-                <Section title="Proposals" aside={<OriginChip origin="SIMULATED" />}>
+                <Section title={machine.title}><Detail machine={machine} health={health} state={data} /></Section>
+                <Section title="Proposals">
                   <AdviceList health={health} empty="No proposal since the simulator started." />
                   <p className="t-caption vw-note">{health.limits.proposal}</p>
                 </Section>

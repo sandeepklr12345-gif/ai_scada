@@ -1,9 +1,5 @@
-/* Home page, built on frontend/DESIGN.md. The tokens are scoped to .dx so the older views keep the drawing-sheet look
-   until each one is redesigned. */
-@import '@fontsource/geist/400.css';
-@import '@fontsource/geist/500.css';
-@import '@fontsource/geist-mono/400.css';
-@import '@fontsource/geist-mono/500.css';
+/* Home page and the shared top bar, built on frontend/DESIGN.md. The .dx names mirror the global tokens in
+   design/tokens.css; every page frame carries the .dx class. */
 
 .dx {
   --bg: #f7f7f7;

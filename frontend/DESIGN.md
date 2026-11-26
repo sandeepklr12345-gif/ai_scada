@@ -1,6 +1,6 @@
 # AI-SCADA frontend: design system for the redesign
 
-Status: **draft, 2026-11-26. First used by the home page (`src/home/`, route `#/home`), whose tokens are scoped to `.dx`; the other views still use the old look.**
+Status: **draft, 2026-11-26. Used by every view: the global tokens in `design/tokens.json` carry these values, every page shares the top bar in `src/app/TopBar.tsx`, and light is the default theme.**
 It replaces the "drawing sheet" direction, which is currently implemented in `src/design/tokens.css`.
 
 ## Where it comes from
@@ -123,7 +123,7 @@ The model is the high-performance HMI approach (ISA-101): **a normal plant looks
 | Warning (advice, wearing machine) | `--warn` | `#B54708` text on `#FEF0C7` | `#FDB022` on `#2A1F05` | A small marker plus words. Never a filled card. |
 | Alarm or trip | `--alarm` | `#B42318` text on `#FEE4E2` | `#F97066` on `#2D0A0A` | Same, plus the alarm list |
 
-Every status colour must come with words or a shape, never colour alone. The pairs above were checked by hand on 2026-11-26: warn 4.8:1 and alarm 5.5:1 in light, 8.8:1 and 6.5:1 in dark. `npm run tokens:contrast` must check them again once they are tokens.
+Every status colour must come with words or a shape, never colour alone. The pairs above were checked by hand on 2026-11-26: warn 4.8:1 and alarm 5.5:1 in light, 8.8:1 and 6.5:1 in dark. They are tokens now and `npm run tokens:contrast` checks them.
 
 Charts use `--ink-2` for measured values, `--accent` for the selected series and a dashed `--ink-3` line for forecasts. There is no categorical rainbow.
 

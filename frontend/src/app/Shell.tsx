@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_REPLAY_MS, POLL_SLOW_MS, useResource } from '../api/client'
 import type { Banner, Health, RuntimeLatest, SystemStatus } from '../api/types'
 import type { Resource } from '../api/client'
-import { LaneLabel, StatusMenu, NavRailItem, ReplayBanner, SimulationBanner, ThemeToggle } from '../design/components'
-import type { ConnectionState, NavGlyph } from '../design/components'
-import { applyTheme, initialTheme } from '../design/theme'
+import { StatusMenu } from '../design/components'
+import type { ConnectionState } from '../design/components'
 import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
 import { ControlsView } from '../sim/ControlsView'
@@ -14,7 +13,6 @@ import { HealthView } from '../sim/HealthView'
 import { PlantView } from '../sim/PlantView'
 import { SimAlarmsView } from '../sim/SimAlarmsView'
 import { TrendsView } from '../sim/TrendsView'
-import type { Theme } from '../design/theme'
 import { Alarms } from '../views/Alarms'
 import { Forecast } from '../views/Forecast'
 import { Lineage } from '../views/Lineage'
@@ -23,45 +21,30 @@ import { Overview } from '../views/Overview'
 import { SensorCards } from '../views/SensorCards'
 import { localClock, replayTime } from './format'
 import { hrefOf, sourceOf, useRoute } from './route'
+import { TopBar } from './TopBar'
 import { ViewBoundary } from './ViewBoundary'
-import type { Route, SourceId, ViewId } from './route'
+import type { Route, ViewId } from './route'
 import './shell.css'
 
-type Item = { view: ViewId; label: string; glyph: NavGlyph }
-type Lane = { label: string; source: SourceId; items: Item[] }
-const LANES: Lane[] = [
-  {
-    label: 'Simulated plant',
-    source: 'simulation',
-    items: [
-      { view: 'plant', label: 'Plant', glyph: 'plant' },
-      { view: 'controls', label: 'Controls', glyph: 'controls' },
-      { view: 'trends', label: 'Trends', glyph: 'trends' },
-      { view: 'health', label: 'Machine Health', glyph: 'health' },
-      { view: 'sim-alarms', label: 'Alarms and Log', glyph: 'alarms' },
-      { view: 'faults', label: 'Fault Injection', glyph: 'faults' },
-    ],
-  },
-  {
-    label: 'Layer 2 · 600 MW replay',
-    source: 'replay',
-    items: [
-      { view: 'overview', label: 'Plant Overview', glyph: 'plant' },
-      { view: 'forecast', label: 'Load Forecast', glyph: 'forecast' },
-      { view: 'alarms', label: 'Alarms and Decisions', glyph: 'alarms' },
-      { view: 'sensor-cards', label: 'Sensor Cards', glyph: 'cards' },
-    ],
-  },
-  {
-    label: 'Other sources',
-    source: 'replay',
-    items: [
-      { view: 'outage-risk', label: 'Outage Risk', glyph: 'outage' },
-      { view: 'lineage', label: 'Lineage', glyph: 'lineage' },
-    ],
-  },
+type Item = { view: ViewId; label: string }
+const SIM_PAGES: Item[] = [
+  { view: 'plant', label: 'Plant' },
+  { view: 'controls', label: 'Controls' },
+  { view: 'trends', label: 'Trends' },
+  { view: 'health', label: 'Machine health' },
+  { view: 'sim-alarms', label: 'Alarms and log' },
+  { view: 'faults', label: 'Fault injection' },
 ]
-const TITLES: Record<ViewId, string> = Object.fromEntries(LANES.flatMap((lane) => lane.items.map((item) => [item.view, item.label]))) as Record<ViewId, string>
+/** The stored replay views, grouped under "Research" in the top bar and listed here as tabs. */
+const RESEARCH: Item[] = [
+  { view: 'overview', label: 'Plant overview' },
+  { view: 'forecast', label: 'Load forecast' },
+  { view: 'alarms', label: 'Alarms and decisions' },
+  { view: 'sensor-cards', label: 'Sensor cards' },
+  { view: 'outage-risk', label: 'Outage risk' },
+  { view: 'lineage', label: 'Lineage' },
+]
+const TITLES = Object.fromEntries([...SIM_PAGES, ...RESEARCH].map((item) => [item.view, item.label])) as Record<ViewId, string>
 
 function View({ route }: { route: Route }): ReactNode {
   switch (route.view) {
@@ -104,8 +87,23 @@ function systemPills(system: Resource<SystemStatus>): { database: Pill; feed: Pi
   }
 }
 
-/** Only the header of the shown source exists, so only the service behind it is asked. */
-function ReplayHeader({ children }: { children: ReactNode }) {
+type Fact = { label: string; value: string | null }
+
+function Facts({ facts }: { facts: Fact[] }) {
+  return (
+    <dl className="app-facts">
+      {facts.map((fact) => (
+        <div key={fact.label}>
+          <dt>{fact.label}</dt>
+          <dd className="t-value-sm">{fact.value ?? 'not received'}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Only the status line of the shown source exists, so only the service behind it is asked. */
+function ReplayStatus({ view }: { view: ViewId }) {
   const banner = useResource<Banner>('/contract/banner', POLL_SLOW_MS)
   const health = useResource<Health>('/health', POLL_REPLAY_MS)
   const latest = useResource<RuntimeLatest>('/runtime/latest', POLL_REPLAY_MS)
@@ -114,23 +112,27 @@ function ReplayHeader({ children }: { children: ReactNode }) {
   const measurement = latest.status === 'ok' ? latest.data.measurement : null
   const text = banner.status === 'ok' ? banner.data.text : banner.status === 'loading' ? 'Loading the replay banner.' : 'The replay banner text could not be loaded from the API.'
   return (
-    <ReplayBanner
-      text={text}
-      fields={[
-        { label: 'Replay clock', value: replayTime(measurement?.timestamp) },
-        { label: 'Last updated', value: latest.status === 'ok' ? localClock(latest.at) : null },
-      ]}
-    >
-      <StatusMenu
-        items={[
-          { label: 'API', state: api, note: health.status === 'error' ? health.message : undefined },
-          { label: 'Database', ...pills.database },
-          { label: 'Replay feed', ...pills.feed },
-        ]}
-      >
-        {children}
-      </StatusMenu>
-    </ReplayBanner>
+    <div className="app-sub">
+      <div className="app-sub-row">
+        <nav className="app-tabs" aria-label="Research pages">
+          {RESEARCH.map((item) => (
+            <a key={item.view} href={hrefOf(item.view)} aria-current={item.view === view ? 'page' : undefined}>{item.label}</a>
+          ))}
+        </nav>
+        <Facts facts={[
+          { label: 'Replay clock', value: replayTime(measurement?.timestamp) },
+          { label: 'Updated', value: latest.status === 'ok' ? localClock(latest.at) : null },
+        ]} />
+        <StatusMenu
+          items={[
+            { label: 'API', state: api, note: health.status === 'error' ? health.message : undefined },
+            { label: 'Database', ...pills.database },
+            { label: 'Replay feed', ...pills.feed },
+          ]}
+        />
+      </div>
+      <p className="app-banner" role="note">{text}</p>
+    </div>
   )
 }
 
@@ -144,34 +146,26 @@ function simulatorPill(state: Resource<SimState>, lagging: boolean): Pill {
   return { state: 'online', note: lagging ? 'running behind' : undefined }
 }
 
-const SIM_TEXT = 'Simulated plant. No real unit, sensor or controller is connected, and no value here was measured.'
-
-function SimulationHeader({ children }: { children: ReactNode }) {
+function SimulationStatus() {
   const state = useSimState()
   const status = useSim<SimStatus>('status', POLL_LOG_MS)
   return (
-    <SimulationBanner
-      text={status.status === 'ok' ? status.data.note : SIM_TEXT}
-      fields={[
-        { label: 'Simulation clock', value: state.status === 'ok' ? simClock(state.data.clock_s) : null },
-        { label: 'Last updated', value: state.status === 'ok' ? localClock(state.at) : null },
-      ]}
-    >
-      <StatusMenu items={[{ label: 'Simulator', ...simulatorPill(state, status.status === 'ok' && status.data.lagging) }]}>{children}</StatusMenu>
-    </SimulationBanner>
+    <div className="app-sub">
+      <div className="app-sub-row">
+        <Facts facts={[
+          { label: 'Simulation clock', value: state.status === 'ok' ? simClock(state.data.clock_s) : null },
+          { label: 'Updated', value: state.status === 'ok' ? localClock(state.at) : null },
+        ]} />
+        <StatusMenu items={[{ label: 'Simulator', ...simulatorPill(state, status.status === 'ok' && status.data.lagging) }]} />
+      </div>
+    </div>
   )
 }
 
 export default function Shell() {
   const route = useRoute()
   const source = sourceOf(route.view)
-  const [theme, setTheme] = useState<Theme>(initialTheme)
   const main = useRef<HTMLElement>(null)
-
-  const choose = (next: Theme) => {
-    applyTheme(next)
-    setTheme(next)
-  }
 
   // The view changes the title and moves focus to the view; the first load leaves focus where the browser puts it, at the top.
   const shown = useRef<ViewId | null>(null)
@@ -181,40 +175,16 @@ export default function Shell() {
     shown.current = route.view
   }, [route.view])
 
-  const Header = source === 'simulation' ? SimulationHeader : ReplayHeader
   return (
-    <div className="app-root">
-      <button type="button" className="app-skip t-chip" onClick={() => main.current?.focus()}>Skip to the view</button>
-      <Header><ThemeToggle theme={theme} onChange={choose} /></Header>
-
-      <div className="app-body">
-        <nav className="app-rail" aria-label="Views">
-          <div className="app-brand">
-            <a className="t-heading-lg app-home" href="#/home">AI-SCADA</a>
-            <span className="t-caption">{source === 'simulation' ? 'Simulated plant dashboard' : 'Read-only replay dashboard'}</span>
-          </div>
-          <div className="app-source">
-            <div className="ds-toggle" role="group" aria-label="Data source">
-              <a href={hrefOf('plant')} aria-current={source === 'simulation' ? 'true' : undefined} className={source === 'simulation' ? 'is-on' : ''} title="Simulated plant">Sim<span>ulation</span></a>
-              <a href={hrefOf('overview')} aria-current={source === 'replay' ? 'true' : undefined} className={source === 'replay' ? 'is-on' : ''} title="Historical replay of the 600 MW file">Replay</a>
-            </div>
-          </div>
-          {LANES.filter((lane) => lane.source === source).map((lane) => (
-            <div key={lane.label}>
-              <LaneLabel>{lane.label}</LaneLabel>
-              {lane.items.map((item) => (
-                <NavRailItem key={item.view} label={item.label} glyph={item.glyph} href={hrefOf(item.view)} active={route.view === item.view} />
-              ))}
-            </div>
-          ))}
-        </nav>
-        <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
-          <h1 id="view-title" className="ds-visually-hidden">{TITLES[route.view]}</h1>
-          <ViewBoundary key={route.view}>
-            <View route={route} />
-          </ViewBoundary>
-        </main>
-      </div>
+    <div className="dx app-root">
+      <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()} />
+      {source === 'simulation' ? <SimulationStatus /> : <ReplayStatus view={route.view} />}
+      <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
+        <h1 id="view-title" className="ds-visually-hidden">{TITLES[route.view]}</h1>
+        <ViewBoundary key={route.view}>
+          <View route={route} />
+        </ViewBoundary>
+      </main>
     </div>
   )
 }

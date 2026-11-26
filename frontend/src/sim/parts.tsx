@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Resource } from '../api/client'
-import { NotConnected, OriginChip } from '../design/components'
+import { NotConnected } from '../design/components'
 import { localClock } from '../app/format'
 import { operatorOk, sendCommand, setOperator, simClock, useCommandDesk } from './client'
 import type { SimState, UnitState } from './client'
@@ -68,7 +68,6 @@ export function UnitStrip({ data }: { data: SimState }) {
         <strong className="t-value-md">{data.paused ? 'PAUSED' : `${data.speed}x`}</strong>
         <span className="t-body-sm">wear {data.wear_factor}x</span>
       </div>
-      <div className="sim-strip-end"><OriginChip origin="SIMULATED" /></div>
     </section>
   )
 }

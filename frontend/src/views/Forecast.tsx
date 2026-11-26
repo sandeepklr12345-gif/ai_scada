@@ -232,7 +232,7 @@ export function Forecast() {
           })}
         </div>
         <QualityFlags quality={[...quality, ...(seriesData?.contract.quality ?? [])].filter((flag, i, all) => all.indexOf(flag) === i && !flag.startsWith('SKILL_VS'))} />
-        <p className="t-body-sm vw-note">Other tags have a latest value only, no history is stored. <a className="vw-link" href="#/overview">The tag list is in Plant Overview.</a></p>
+        <p className="t-body-sm vw-note">Other tags have a latest value only, no history is stored. <a className="vw-link" href="#/overview">The tag list is in Plant overview.</a></p>
       </Section>
     </div>
   )

@@ -1,5 +1,5 @@
 import { dataOf, POLL_SLOW_MS } from '../api/client'
-import { OriginChip, Sheet, SourceBadge } from '../design/components'
+import { Sheet } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { useSim, useSimState } from './client'
@@ -49,12 +49,12 @@ export function FaultsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Fault Injection" meta={<SourceBadge source="sim" />}>
+          <Sheet title="Fault injection">
             <UnitStrip data={data} />
             <CommandBar />
           </Sheet>
           <p className="t-body-md vw-note"><strong>Instructor tool.</strong> It disturbs the simulated plant and nothing else. Each fault is written to the log with the name above. The AI is not told which fault is on; it sees the readings only.</p>
-          <Section title="Faults" aside={<OriginChip origin="SIMULATED" />}>
+          <Section title="Faults">
             {faults === undefined ? (
               <p className="t-caption vw-loading" role="status">Loading the list of faults…</p>
             ) : (
@@ -69,7 +69,7 @@ export function FaultsView() {
             )}
             <p className="t-caption vw-note">
               Times are simulation time, so they pass faster at 10x and 60x. Size and speed of every fault are assumptions.{' '}
-              <a className="vw-link" href="#/sim-alarms">Alarms and Log</a> shows what followed; <a className="vw-link" href="#/health">Machine Health</a> shows what the AI makes of it.
+              <a className="vw-link" href="#/sim-alarms">Alarms and log</a> shows what followed; <a className="vw-link" href="#/health">Machine health</a> shows what the AI makes of it.
             </p>
           </Section>
         </div>

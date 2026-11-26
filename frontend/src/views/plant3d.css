@@ -14,4 +14,4 @@
 /* System names pinned over the scene: square, ruled, same family as the drawing's labels. They never carry a value.
    The scene moves them each frame; they stay hidden until it has placed them. */
 .p3-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.p3-label { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; padding: 2px var(--space-xs); border: 1px solid var(--color-border-strong); background: var(--color-surface-panel); color: var(--color-text-primary); white-space: nowrap; user-select: none; }
+.p3-label { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; padding: 2px var(--space-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); font-size: 13px; background: var(--color-surface-panel); color: var(--color-text-primary); white-space: nowrap; user-select: none; }

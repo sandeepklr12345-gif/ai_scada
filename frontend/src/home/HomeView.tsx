@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { applyTheme } from '../design/theme'
-import type { Theme } from '../design/theme'
 import { hrefOf } from '../app/route'
-import type { ViewId } from '../app/route'
+import { TopBar } from '../app/TopBar'
 import { POLL_LOG_MS, simClock, simValue, useSim, useSimState } from '../sim/client'
 import type { SimAdvice, SimAlarm, SimHealth, SimHealthMachine, SimSeries, SimState, SimTags } from '../sim/client'
 import './home.css'
@@ -13,14 +11,6 @@ import './home.css'
    what is this and what can I do with it, what is the unit doing now, does anything need the operator, and how are the
    machines wearing. Everything else is one link away. */
 
-const NAV: { view: ViewId | 'home'; label: string }[] = [
-  { view: 'home', label: 'Home' },
-  { view: 'sim-alarms', label: 'Alarms' },
-  { view: 'plant', label: 'Plant' },
-  { view: 'controls', label: 'Controls' },
-  { view: 'trends', label: 'Trends' },
-  { view: 'health', label: 'Machine health' },
-]
 /** The four readings under the chart: the control loop that holds each one, and what it is in plain words. */
 const READINGS = [
   { tag: 'steam_pressure', loop: 'pressure', title: 'Steam pressure', gloss: 'Steam leaving the boiler' },
@@ -35,28 +25,6 @@ const YEAR_H = 8_760
 
 type Units = Map<string, { unit: string; title: string }>
 type Tone = 'alarm' | 'warn'
-
-function TopBar() {
-  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'))
-  const flip = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    applyTheme(next)
-    setTheme(next)
-  }
-  return (
-    <header className="dx-top">
-      <a className="dx-skip" href="#/home" onClick={(e) => { e.preventDefault(); document.getElementById('dx-title')?.focus() }}>Skip to the plant status</a>
-      <a className="dx-brand" href="#/home">AI-SCADA</a>
-      <nav className="dx-nav" aria-label="Pages">
-        {NAV.map((item) => (
-          <a key={item.view} href={item.view === 'home' ? '#/home' : hrefOf(item.view)} aria-current={item.view === 'home' ? 'page' : undefined}>{item.label}</a>
-        ))}
-      </nav>
-      <p className="dx-notice">Simulated plant, not real data</p>
-      <button type="button" className="dx-btn" aria-pressed={theme === 'dark'} onClick={flip}>Dark theme</button>
-    </header>
-  )
-}
 
 /** The page title is the unit's state, in words, with the next step when the operator has one. */
 function headline(data: SimState): { title: string; lead: string; tone: Tone | null; tag: string | null; next: { href: string; text: string } | null } {
@@ -227,7 +195,7 @@ export function HomeView() {
 
   return (
     <div className="dx">
-      <TopBar />
+      <TopBar view="home" skipLabel="Skip to the plant status" onSkip={() => document.getElementById('dx-title')?.focus()} />
       <Intro />
       <main className="dx-main" aria-label="The plant now">
         {state.status !== 'ok' ? (

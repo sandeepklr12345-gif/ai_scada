@@ -18,7 +18,7 @@ export function AdviceList({ health, limit, empty }: { health: SimHealth; limit?
           {rows.map((advice) => (
             <li key={advice.id}>
               <header>
-                <span className={`ds-severity ds-severity--l${advice.status === 'OPEN' ? STATUS_LEVEL[advice.level] : 1} t-chip`}>{advice.level === 'NOW' ? 'WITHIN 7 DAYS' : 'WITHIN 30 DAYS'}</span>
+                <span className={`ds-severity ds-severity--l${advice.status === 'OPEN' ? STATUS_LEVEL[advice.level] : 1} t-chip`}>{advice.level === 'NOW' ? 'Within 7 days' : 'Within 30 days'}</span>
                 <strong className="t-heading-md">{advice.title}</strong>
                 <span className="t-chip">{advice.status}</span>
                 <span className="t-caption ds-muted">No. {advice.id}, raised at {simClock(advice.raised_s)}, {BASIS_TEXT[advice.basis]}</span>

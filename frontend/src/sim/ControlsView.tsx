@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { OriginChip, Sheet, SourceBadge } from '../design/components'
+import { Sheet } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { operatorOk, sendCommand, simValue, useCommandDesk, useSim, useSimState } from './client'
@@ -155,7 +155,7 @@ export function ControlsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Controls" meta={<div className="vw-meta"><SourceBadge source="sim" /><span className="t-caption">Controls act on the simulation only.</span></div>}>
+          <Sheet title="Controls" meta={<span className="t-caption ds-muted">Controls act on the simulation only.</span>}>
             <UnitStrip data={data} />
             <CommandBar />
             <div className="sim-controls">
@@ -176,7 +176,7 @@ export function ControlsView() {
               </div>
             </div>
           </Sheet>
-          <Section title="Control loops" aside={<OriginChip origin="SIMULATED" />}>
+          <Section title="Control loops">
             <div className="sim-faces">
               {data.loops.map((loop) => (
                 <Faceplate key={loop.id} loop={loop} data={data} target={loop.id === 'load' && data.breaker_closed ? data.tags.load_target : null} />

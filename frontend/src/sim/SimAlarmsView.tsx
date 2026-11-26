@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { dataOf } from '../api/client'
 import type { Resource } from '../api/client'
-import { NotConnected, OriginChip, Sheet, SourceBadge } from '../design/components'
+import { NotConnected, Sheet } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
@@ -51,12 +51,12 @@ export function SimAlarmsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Alarms and Log" meta={<SourceBadge source="sim" />}>
+          <Sheet title="Alarms and log">
             <UnitStrip data={data} />
             <CommandBar />
           </Sheet>
 
-          <Section title="Alarms now" aside={<OriginChip origin="SIMULATED" />}>
+          <Section title="Alarms now">
             {data.alarms.length === 0 ? (
               <p className="t-body-md vw-note">No alarm is active or waiting to be acknowledged.</p>
             ) : (
@@ -77,7 +77,7 @@ export function SimAlarmsView() {
             <p className="t-caption vw-note">An alarm leaves the list when it has cleared and been acknowledged. All limits are assumptions of the simulator.</p>
           </Section>
 
-          <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine Health</a>}>
+          <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine health</a>}>
             {healthData ? <AdviceList health={healthData} limit={5} empty="No proposal since the simulator started." /> : missing(health, 'AI advice')}
           </Section>
 

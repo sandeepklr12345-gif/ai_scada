@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { ChartFrame, OriginChip, Sheet, SourceBadge } from '../design/components'
+import { ChartFrame, Sheet } from '../design/components'
 import { linePath, niceScale } from '../views/chart'
 import '../views/views.css'
 import { digitsOf, simClock, simValue, useSim, useSimState } from './client'
@@ -130,7 +130,7 @@ export function TrendsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Trends" meta={<div className="vw-meta"><SourceBadge source="sim" /><OriginChip origin="SIMULATED" /></div>}>
+          <Sheet title="Trends">
             <UnitStrip data={data} />
             <div className="vw-controls">
               <div className="ds-toggle" role="group" aria-label="Window in simulated time">

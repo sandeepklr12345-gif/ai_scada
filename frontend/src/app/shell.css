@@ -1,41 +1,29 @@
-/* Page frame: title block, rail, main region. Tokens only. */
-.app-root { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; height: 100dvh; background: var(--color-surface-page); color: var(--color-text-primary); font: 400 14px/20px var(--font-sans); }
-.app-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0; }
-.app-rail { overflow: auto; padding: var(--space-sm) 0; border-right: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
-.app-brand { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md) var(--space-xs); }
-.app-brand .t-caption { color: var(--color-text-muted); }
-.app-source { padding: var(--space-2xs) var(--space-md) 0; }
-.app-source .ds-toggle { display: flex; }
-.app-source a { flex: 1; padding-inline: var(--space-xs); }
+/* Page frame: the shared top bar (home.css), a slim status line, and the view. Tokens only. */
+.app-root { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100vh; height: 100dvh; min-height: 0; background: var(--color-surface-page); color: var(--color-text-primary); }
 .app-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
 .app-main > :not(h1) { min-height: 0; overflow: auto; }
 .app-main:focus { outline: none; }
-.app-skip { position: absolute; left: var(--space-sm); top: var(--space-sm); z-index: 20; padding: var(--space-xs) var(--space-sm); border: 2px solid var(--color-border-focus); background: var(--color-surface-panel); color: var(--color-text-primary); cursor: pointer; transform: translateY(-300%); }
-.app-skip:focus-visible { transform: none; outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
-@media (max-width: 1500px) {
-  .app-body { grid-template-columns: 56px minmax(0, 1fr); }
-  .app-rail .ds-nav { justify-content: center; padding-inline: 0; }
-  .app-rail .ds-nav .t-heading-md, .app-rail .ds-lane, .app-brand .t-caption { display: none; }
-  .app-brand { align-items: center; padding-inline: 0; }
-  .app-brand strong, .app-brand .app-home { font-size: 11px; }
-  .app-source { padding-inline: 2px; }
-  .app-source .ds-toggle { flex-direction: column; }
-  .app-source a { padding-inline: 0; font-size: 10px; letter-spacing: 0.02em; }
-  .app-source a span { display: none; }
+/* Status line: the clock of the source shown, and one icon for its connections. */
+.app-sub { padding: var(--space-sm) var(--gutter); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-page); }
+.app-sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-2xl); }
+.app-facts { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-2xl); margin: 0 0 0 auto; }
+.app-facts > div { display: flex; align-items: baseline; gap: var(--space-sm); }
+.app-facts dt { color: var(--color-text-muted); font-size: 13px; }
+.app-facts dd { margin: 0; color: var(--color-text-primary); }
+.app-banner { max-width: 120ch; margin: var(--space-2xs) 0 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.45; }
+.app-tabs { display: flex; gap: var(--space-2xs); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.app-tabs a { padding: 4px 12px; border-radius: var(--radius-full); color: var(--color-text-secondary); font-size: 14px; line-height: 20px; text-decoration: none; white-space: nowrap; }
+.app-tabs a[aria-current='page'] { background: var(--color-surface-panel); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-border-default); }
+.app-tabs a:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .app-tabs a:not([aria-current='page']):hover { color: var(--color-text-primary); background: var(--color-surface-raised); }
 }
 
 @media (max-width: 1000px) {
   .app-root { display: block; height: auto; min-height: 100vh; }
-  .app-body { display: block; }
-  .app-rail { display: flex; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--color-border-default); }
-  .app-rail > div { display: flex; flex: none; }
-  .app-rail .ds-nav { flex: none; min-width: 44px; }
-  .app-rail > .app-brand { flex: none; justify-content: center; padding: 0 var(--space-sm); }
-  .app-source { align-items: center; }
-  .app-source .ds-toggle { flex-direction: row; }
-  .app-source a { padding-inline: var(--space-sm); }
   .app-main { display: block; overflow: visible; }
   .app-main > :not(h1) { overflow: visible; }
+  .app-tabs { flex: 1 1 100%; margin-inline: -12px; padding-inline: 12px; }
+  .app-facts { margin-left: 0; }
 }
-.app-home { display: inline-flex; align-items: center; min-height: 24px; color: var(--color-text-primary); text-decoration: none; }

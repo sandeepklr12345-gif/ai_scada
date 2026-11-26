@@ -1,3 +1,7 @@
+@import '@fontsource/geist/400.css';
+@import '@fontsource/geist/500.css';
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/geist-mono/500.css';
 /* Reset only. Colours, type and spacing come from design/tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -9,7 +13,9 @@ body {
   min-height: 100vh;
   background: var(--color-surface-page);
   color: var(--color-text-primary);
-  font: 400 14px/20px var(--font-sans);
+  font: 400 15px/22px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 

@@ -14,6 +14,8 @@ export const colorTokens = [
   "text/disabled",
   "fill/strong",
   "text/on-strong",
+  "accent/text",
+  "accent/fill",
   "severity/l2-fg",
   "severity/l2-bg",
   "severity/l2-border",
@@ -33,18 +35,18 @@ export const colorTokens = [
 ] as const
 export const typeStyles = {
   "readout": "Primary readout value",
-  "value-lg": "Annunciator legend, forecast value",
+  "value-lg": "Main value in a panel",
   "value-md": "Inspector and table values",
-  "value-sm": "Axis ticks, replay times",
+  "value-sm": "Axis ticks, times and ids in tables",
   "tag": "Raw tag names and run ids only",
-  "heading-xl": "View title, set like a drawing title",
-  "heading-lg": "Sheet title",
-  "heading-md": "Block title, table header",
+  "heading-xl": "Page and section title",
+  "heading-lg": "Panel title",
+  "heading-md": "Block title",
   "body-md": "Body text, reasons",
   "body-sm": "Secondary text, notes",
   "label-md": "Field and readout labels",
-  "chip": "Origin marks, stamps, lane labels",
+  "chip": "Small labels and tags, sentence case",
   "caption": "Footnotes, units beside values"
 } as const
 export const spacingTokens = {"3xs":2,"2xs":4,"xs":6,"sm":8,"md":12,"lg":16,"xl":20,"2xl":24,"3xl":32,"4xl":48} as const
-export const radiusTokens = {"none":0,"sm":2,"md":3,"lg":4,"full":999} as const
+export const radiusTokens = {"none":0,"sm":6,"md":8,"lg":12,"full":999} as const

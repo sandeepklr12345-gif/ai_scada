@@ -27,6 +27,7 @@ const GRAPHIC = 3
 const pairs = [
   ...['text/primary', 'text/secondary', 'text/muted'].flatMap((fg) => surfaces.map((bg) => [fg, bg, TEXT])),
   ['text/on-strong', 'fill/strong', TEXT],
+  ...['accent/text'].flatMap((fg) => surfaces.map((bg) => [fg, bg, TEXT])),
   ['severity/l2-fg', 'severity/l2-bg', TEXT],
   ['severity/l3-fg', 'severity/l3-bg', TEXT],
   ['quality/fg', 'quality/bg', TEXT],

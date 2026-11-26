@@ -18,10 +18,10 @@
 .pd-stub { fill: none; stroke: var(--color-border-strong); stroke-width: 1.2; }
 .pd-stub--dash { stroke-dasharray: 3 2.4; }
 .pd-shaft { stroke: var(--color-text-secondary); stroke-width: 4; }
-.pd-lab { fill: var(--color-text-muted); font: 600 11px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; }
-.pd-name { fill: var(--color-text-secondary); font: 600 12px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; }
+.pd-lab { fill: var(--color-text-muted); font: 400 12px var(--font-sans); }
+.pd-name { fill: var(--color-text-secondary); font: 400 13px var(--font-sans); }
 .pd-val { fill: var(--color-text-primary); font: 600 15px var(--font-sans); font-variant-numeric: tabular-nums; }
-.pd-val--none { fill: var(--color-text-muted); font: 600 11px var(--font-sans); font-stretch: 87.5%; letter-spacing: 0.08em; }
+.pd-val--none { fill: var(--color-text-muted); font: 400 12px var(--font-sans); }
 .pd-bub { fill: var(--color-surface-panel); stroke: var(--color-text-primary); stroke-width: 1.6; }
 .pd-bub--derived { stroke: var(--color-series-forecast); }
 .pd-bub--none { stroke: var(--color-border-default); stroke-dasharray: 3 2.4; }

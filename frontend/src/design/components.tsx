@@ -41,7 +41,7 @@ export function OriginChip({ origin, href }: { origin: Origin; href?: string }) 
   const body = (
     <>
       <Glyph size={12} box={12}>{ORIGIN_GLYPH[origin]}</Glyph>
-      <span className="ds-origin-word">{origin}</span>
+      <span className="ds-origin-word">{origin.charAt(0) + origin.slice(1).toLowerCase()}</span>
     </>
   )
   return href ? (
@@ -58,13 +58,13 @@ export function OriginChip({ origin, href }: { origin: Origin; href?: string }) 
 export type Source = 'layer2' | 'layer1' | 'elia' | 'sim'
 
 const SOURCE_TEXT: Record<Source, string> = {
-  layer2: 'LAYER 2 · 600 MW REPLAY · historical',
-  layer1: 'LAYER 1 · LAB NODE · not plant data',
-  elia: 'ELIA FLEET · research only · not the 600 MW unit',
-  sim: 'SIMULATED PLANT · not plant data',
+  layer2: '600 MW unit, stored replay',
+  layer1: 'Lab node, not plant data',
+  elia: 'Elia fleet, research only, not the 600 MW unit',
+  sim: 'Simulated plant, not plant data',
 }
 
-/** A stamp. Solid frame = Layer 2, dashed = Layer 1, double = Elia fleet, dotted = simulated plant. */
+/** A source tag: which data a block comes from. */
 export function SourceBadge({ source }: { source: Source }) {
   return <span className={`ds-source ds-source--${source} t-chip`}>{SOURCE_TEXT[source]}</span>
 }
@@ -72,12 +72,12 @@ export function SourceBadge({ source }: { source: Source }) {
 export type ConnectionState = 'online' | 'updating' | 'idle' | 'unknown' | 'not-connected' | 'checking'
 
 const CONNECTION_TEXT: Record<ConnectionState, string> = {
-  online: 'ONLINE',
-  updating: 'UPDATING',
-  idle: 'IDLE',
-  unknown: 'UNKNOWN',
-  'not-connected': 'NOT CONNECTED',
-  checking: 'CHECKING',
+  online: 'online',
+  updating: 'updating',
+  idle: 'idle',
+  unknown: 'unknown',
+  'not-connected': 'not connected',
+  checking: 'checking',
 }
 
 const CONNECTION_GLYPH: Record<ConnectionState, ReactNode> = {
@@ -204,9 +204,9 @@ export function ReadinessChip({ ready }: { ready: boolean }) {
 export type Level = 1 | 2 | 3
 
 const LEVEL_TEXT: Record<Level, string> = {
-  1: 'LEVEL 1 · AUTOMATIC',
-  2: 'LEVEL 2 · APPROVAL REQUIRED',
-  3: 'LEVEL 3 · HUMAN ONLY',
+  1: 'Level 1 · automatic',
+  2: 'Level 2 · approval required',
+  3: 'Level 3 · human only',
 }
 
 const LEVEL_GLYPH: Record<Level, ReactNode> = {
@@ -243,7 +243,7 @@ export function QualityBadge({ children }: { children: ReactNode }) {
 export function NotConnected({ reason, compact = false }: { reason?: string; compact?: boolean }) {
   return (
     <span className={`ds-notconnected${compact ? ' ds-notconnected--compact' : ''}`}>
-      <strong className="t-chip">NOT CONNECTED</strong>
+      <strong className="t-chip">Not connected</strong>
       {reason ? <small>{reason}</small> : null}
     </span>
   )
@@ -373,7 +373,7 @@ export function DecisionCard({ event, runHref, arrived = false, unavailable = nu
         {unavailable !== null ? (
           <>
             <header><span className="t-chip">Latest stored decision</span></header>
-            <p className="ds-ann-legend t-value-lg">NOT CONNECTED</p>
+            <p className="ds-ann-legend t-value-lg">Not connected</p>
             <p className="t-body-sm">{unavailable}</p>
           </>
         ) : event ? (
@@ -389,7 +389,7 @@ export function DecisionCard({ event, runHref, arrived = false, unavailable = nu
         ) : (
           <>
             <header><span className="t-chip">Latest stored decision</span></header>
-            <p className="ds-ann-legend t-value-lg">NO STORED EVENT</p>
+            <p className="ds-ann-legend t-value-lg">No stored event</p>
             <p className="t-body-sm">Level 1 (automatic) decisions are never stored, so a quiet window shows nothing.</p>
           </>
         )}

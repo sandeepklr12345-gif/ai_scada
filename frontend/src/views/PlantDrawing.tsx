@@ -26,7 +26,7 @@ function TapMark(props: { x: number; y: number; letter: string; tap: Tap; to: [n
       )}
       <text className={`pd-bub-t${dashed ? ' pd-bub-t--none' : ''}`} x={x} y={y}>{letter}</text>
       {tap.value === null ? (
-        <text className="pd-val--none" x={x + 22} y={y - 2}>NOT CONNECTED</text>
+        <text className="pd-val--none" x={x + 22} y={y - 2}>Not connected</text>
       ) : (
         <text className="pd-val" x={x + 22} y={y - 2}>
           {tap.value}
@@ -70,44 +70,44 @@ export function PlantDrawing({ selected, onSelect, taps }: { selected: Equipment
       {/* fuel and flue */}
       <Hit id="CoalHandlingSystem" {...hit}>
         <path className={cls('CoalHandlingSystem')} d="M30 140h76v62l-38 38-38-38z" />
-        <text className="pd-lab" x="68" y="262" textAnchor="middle">COAL BUNKER</text>
+        <text className="pd-lab" x="68" y="262" textAnchor="middle">Coal bunker</text>
       </Hit>
       <path className="pd-line pd-line--coal" d="M68 240V275H130" markerEnd="url(#pd-arrow-coal)" />
       <Hit id="CoalMill" {...hit}>
         <rect className={cls('CoalMill')} x="130" y="250" width="70" height="50" />
-        <text className="pd-lab" x="165" y="318" textAnchor="middle">MILL</text>
+        <text className="pd-lab" x="165" y="318" textAnchor="middle">Mill</text>
       </Hit>
       <path className="pd-line pd-line--coal" d="M200 275H230" markerEnd="url(#pd-arrow-coal)" />
       <path className="pd-line pd-line--flue" d="M380 270H430" />
       <Hit id="Chimney" {...hit}>
         <polygon className={cls('Chimney')} points="418,150 442,150 446,270 414,270" />
-        <text className="pd-lab" x="430" y="142" textAnchor="middle">STACK</text>
+        <text className="pd-lab" x="430" y="142" textAnchor="middle">Stack</text>
       </Hit>
-      <text className="pd-lab" x="386" y="290">FLUE GAS</text>
+      <text className="pd-lab" x="386" y="290">Flue gas</text>
 
       {/* steam path */}
       <path className={line('ProcessPipes', 'pd-line--steam')} d="M305 88V56H545V158" markerEnd="url(#pd-arrow-steam)" />
       <Hit id="ProcessPipes" {...hit}>
         <path className="pd-hit-line" d="M305 88V56H545V158" />
       </Hit>
-      <text className="pd-lab" x="392" y="76">MAIN STEAM</text>
+      <text className="pd-lab" x="392" y="76">Main steam</text>
       <path className="pd-line pd-line--steam" d="M690 216V290" markerEnd="url(#pd-arrow-steam)" />
-      <text className="pd-lab" x="698" y="256">EXHAUST</text>
+      <text className="pd-lab" x="698" y="256">Exhaust</text>
 
       <Hit id="BoilerSystem" {...hit}>
         <rect className={cls('BoilerSystem')} x="230" y="70" width="150" height="250" />
         <circle className="pd-eq pd-eq--static" cx="305" cy="112" r="24" />
-        <text className="pd-name" x="305" y="210" textAnchor="middle">BOILER</text>
+        <text className="pd-name" x="305" y="210" textAnchor="middle">Boiler</text>
       </Hit>
 
       <Hit id="TurbineSystem" {...hit}>
         <polygon className={cls('TurbineSystem')} points="520,165 710,140 710,220 520,195" />
         <line className="pd-eq pd-eq--static" x1="583" y1="157" x2="583" y2="203" />
         <line className="pd-eq pd-eq--static" x1="646" y1="148" x2="646" y2="212" />
-        <text className="pd-lab" x="551" y="184" textAnchor="middle">HP</text>
-        <text className="pd-lab" x="614" y="184" textAnchor="middle">IP</text>
-        <text className="pd-lab" x="678" y="184" textAnchor="middle">LP</text>
-        <text className="pd-name" x="585" y="242" textAnchor="middle">TURBINE</text>
+        <text className="pd-lab" x="551" y="184" textAnchor="middle">Hp</text>
+        <text className="pd-lab" x="614" y="184" textAnchor="middle">Ip</text>
+        <text className="pd-lab" x="678" y="184" textAnchor="middle">Lp</text>
+        <text className="pd-name" x="585" y="242" textAnchor="middle">Turbine</text>
       </Hit>
 
       <line className="pd-shaft" x1="710" y1="180" x2="756" y2="180" />
@@ -115,14 +115,14 @@ export function PlantDrawing({ selected, onSelect, taps }: { selected: Equipment
       <Hit id="Generator" {...hit}>
         <circle className={cls('Generator')} cx="800" cy="180" r="44" />
         <text className="pd-bub-t" x="800" y="180" style={{ fontSize: 22 }}>G</text>
-        <text className="pd-name" x="800" y="246" textAnchor="middle">GENERATOR</text>
+        <text className="pd-name" x="800" y="246" textAnchor="middle">Generator</text>
       </Hit>
       <path className="pd-line pd-line--grid" d="M844 180H940" markerEnd="url(#pd-arrow-grid)" />
-      <text className="pd-lab" x="892" y="172" textAnchor="middle">TO GRID</text>
+      <text className="pd-lab" x="892" y="172" textAnchor="middle">To grid</text>
 
       <Hit id="CondenserSystem" {...hit}>
         <rect className={cls('CondenserSystem')} x="620" y="290" width="140" height="60" />
-        <text className="pd-name" x="690" y="324" textAnchor="middle">CONDENSER</text>
+        <text className="pd-name" x="690" y="324" textAnchor="middle">Condenser</text>
       </Hit>
 
       {/* feedwater loop */}
@@ -133,18 +133,18 @@ export function PlantDrawing({ selected, onSelect, taps }: { selected: Equipment
       <Hit id="FeedwaterPump" {...hit}>
         <circle className={cls('FeedwaterPump')} cx="470" cy="396" r="14" />
         <path className="pd-eq pd-eq--static" d="M463 389 479 396 463 403z" />
-        <text className="pd-lab" x="470" y="418" textAnchor="middle">FEED PUMP</text>
+        <text className="pd-lab" x="470" y="418" textAnchor="middle">Feed pump</text>
       </Hit>
-      <text className="pd-lab" x="330" y="388">FEEDWATER</text>
+      <text className="pd-lab" x="330" y="388">Feedwater</text>
 
       {/* cooling loop */}
       <path className="pd-line pd-line--cool" d="M760 305H858" markerEnd="url(#pd-arrow-cool)" />
       <path className="pd-line pd-line--cool" d="M868 345H760" markerEnd="url(#pd-arrow-cool)" />
       <Hit id="CoolingSystem" {...hit}>
         <polygon className={cls('CoolingSystem')} points="856,290 954,290 936,372 874,372" />
-        <text className="pd-lab" x="905" y="392" textAnchor="middle">COOLING TOWER</text>
+        <text className="pd-lab" x="905" y="392" textAnchor="middle">Cooling tower</text>
       </Hit>
-      <text className="pd-lab" x="772" y="298">COOLING WATER</text>
+      <text className="pd-lab" x="772" y="298">Cooling water</text>
 
       {/* instruments */}
       <TapMark x={360} y={20} letter="P" tap={taps.steamPressure} to={[360, 56]} />
