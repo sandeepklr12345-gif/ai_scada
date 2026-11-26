@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
-import type { DecisionHistory, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series } from '../api/types'
+import type { DecisionHistory, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series, SeriesPoint } from '../api/types'
 import { HORIZONS } from '../api/types'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, Sheet, SourceBadge } from '../design/components'
-import { fmt, minutesBetween, replayTime, shortHash, signed, utcStamp } from '../app/format'
+import { fmt, minutesBetween, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
 import { lineageHref } from '../app/route'
 import { Plant3D } from './Plant3D'
 import { PlantDrawing } from './PlantDrawing'
@@ -20,6 +20,8 @@ import { eventKey, latestLit, toEvent, useArrival } from './decisions'
 import './views.css'
 
 const AHEAD_MIN = 30
+const NO_ROW: FeatureIndex = new Map()
+const PAST_ROW = 'the API serves this tag only for the latest row'
 
 function makeTaps(index: FeatureIndex, power: number | null, forecast10: number | null): Taps {
   const tag = (spec: Spec, caption: string, digits: number) => ({ value: fmt(read(index, spec).value, digits), unit: spec.unit, caption, kind: 'measured' as const })
@@ -44,14 +46,15 @@ type InspectorProps = {
   forecasts: Predictions | null
   series: Series | null
   runDetail: LineageRunDetail | null
+  review: SeriesPoint | null
 }
 
-function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series, runDetail }: InspectorProps) {
+function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series, runDetail, review }: InspectorProps) {
   const equipment = EQUIPMENT[id]
   const generator = id === 'Generator'
-  const measurement = latest?.measurement ?? null
+  const measurement = review ? { value: review.measured, quality_status: review.quality_status, timestamp: review.timestamp } : (latest?.measurement ?? null)
   const runId = forecasts?.contract.run_id ?? null
-  const lastPoint = series && series.points.length > 0 ? series.points[series.points.length - 1] : null
+  const lastPoint = review ?? (series && series.points.length > 0 ? series.points[series.points.length - 1] : null)
   const lineage = forecasts?.contract.lineage ?? {}
   const modelFiles = lineage.model_files_sha256 && typeof lineage.model_files_sha256 === 'object' ? Object.entries(lineage.model_files_sha256 as Record<string, string | null>) : []
   const firstModel = modelFiles.find(([name]) => name.endsWith('.joblib'))
@@ -78,15 +81,22 @@ function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series,
           <>
             {equipment.readings.map((spec) => {
               const { value, used } = read(index, spec)
-              return <TagRow key={spec.label} label={spec.label} value={fmt(value, 2)} unit={spec.unit} tags={used} reason={rawContract ? 'tag not in the latest replay row' : 'raw route: no answer'} />
+              return <TagRow key={spec.label} label={spec.label} value={fmt(value, 2)} unit={spec.unit} tags={used} reason={review ? PAST_ROW : rawContract ? 'tag not in the latest replay row' : 'raw route: no answer'} />
             })}
-            <InspectorRow label="Replay time" value={rawTime} reason="no replay row received" />
+            <InspectorRow label="Replay time" value={review ? replayTime(review.timestamp) : rawTime} reason="no replay row received" />
           </>
         )}
       </InspectorBlock>
 
       <InspectorBlock title="Derived" origin="DERIVED" href={generator ? lineageHref(runId) : undefined}>
-        {generator ? (
+        {generator && review ? (
+          <>
+            {HORIZONS.map((h) => (
+              <InspectorRow key={h} label={`Forecast for this moment, made ${h} min before`} value={fmt(review[`forecast_${h}min` as const])} unit="MW" reason="no forecast stored for this moment" />
+            ))}
+            <InspectorRow label="Interval" value={null} reason="none: the models have none" />
+          </>
+        ) : generator ? (
           <>
             {HORIZONS.map((h) => {
               const prediction = forecasts?.predictions.find((p) => p.prediction_horizon_minutes === h)
@@ -186,6 +196,7 @@ export function Overview() {
     return saved === '3d' && !webgl ? 'drawing' : saved ?? (webgl ? '3d' : 'drawing')
   })
   const [sceneNote, setSceneNote] = useState<string | null>(null)
+  const [cursor, setCursor] = useState<number | null>(null)
   const choose = (next: PlantMode) => {
     setMode(next)
     saveMode(next)
@@ -197,21 +208,27 @@ export function Overview() {
   const decisionData = dataOf(decisions)
   const seriesData = dataOf(series)
   const modelData = dataOf(models)
-  const index = useMemo(() => indexFeatures(rawData?.available ? rawData.features : undefined), [rawData])
-  const measurement = latestData?.measurement ?? null
+  const latestIndex = useMemo(() => indexFeatures(rawData?.available ? rawData.features : undefined), [rawData])
+  // Reviewing a stored row: power, its quality, forecasts and residuals have history; the other tags are served only for
+  // the latest row, so they show as not connected rather than as a value from another moment.
+  const points = seriesData?.points ?? []
+  const review = cursor !== null && cursor < points.length - 1 ? points[cursor] : null
+  const index = review ? NO_ROW : latestIndex
+  const measurement = review ? { value: review.measured, quality_status: review.quality_status, timestamp: review.timestamp } : (latestData?.measurement ?? null)
   const power = measurement?.value ?? null
-  const events = decisionData?.events ?? []
+  const allEvents = decisionData?.events ?? []
+  const events = review ? allEvents.filter((row) => replayMs(row.timestamp) <= replayMs(review.timestamp)) : allEvents
   const clock = replayTime(measurement?.timestamp)
-  const rawTime = replayTime(rawData?.timestamp)
+  const rawTime = review ? null : replayTime(rawData?.timestamp)
   // The stored measurement and the latest replay row can be one step apart. Say so where they meet, so two power numbers are not a puzzle.
   const gap = minutesBetween(clock, rawTime)
   const gapNote = gap === null || gap === 0 || clock === null || rawTime === null ? null : `${Math.abs(gap)} min ${gap > 0 ? 'later' : 'earlier'}`
-  const forecast10 = forecastData?.predictions.find((p) => p.prediction_horizon_minutes === 10)?.predicted_value ?? null
+  const forecast10 = review ? null : (forecastData?.predictions.find((p) => p.prediction_horizon_minutes === 10)?.predicted_value ?? null)
   const runId = forecastData?.contract.run_id ?? null
   const runDetail = useResource<LineageRunDetail>(selected === 'Generator' && runId ? `/lineage/runs/${runId}` : null, POLL_SLOW_MS)
   const lit = latestLit(events)
-  const arrived = useArrival(eventKey(lit))
-  const noRow = rawData === null ? 'raw route: no answer' : !rawData.available ? 'no replay row stored yet' : 'tag not in the latest replay row'
+  const arrived = useArrival(review ? null : eventKey(lit))
+  const noRow = review ? PAST_ROW : rawData === null ? 'raw route: no answer' : !rawData.available ? 'no replay row stored yet' : 'tag not in the latest replay row'
 
   return (
     <div className="ovw">
@@ -231,6 +248,12 @@ export function Overview() {
               </div>
             }
           >
+            {review ? (
+              <p className="t-body-sm ovw-review" role="status">
+                <strong className="t-chip">Reviewing a stored row</strong> {clock}. Generator power, its quality, the forecasts made for this moment and the decisions up to it are of this row. The other tags are served only for the latest row.{' '}
+                <button type="button" className="vw-link" onClick={() => setCursor(null)}>Back to the latest row</button>
+              </p>
+            ) : null}
             {!webgl || sceneNote !== null ? (
               <p className="t-caption vw-note" role="status">
                 {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
@@ -253,7 +276,7 @@ export function Overview() {
               <EquipmentList index={index} power={power} selected={selected} onSelect={select} />
             )}
             <div className="vw-readouts">
-              <Readout label="Generator power" value={fmt(power)} unit="MW" origin="MEASURED" time={clock} reason={measurement === null ? (latestData === null ? 'latest route: no answer' : 'no replay measurement stored yet') : undefined} scale={power === null ? undefined : { min: '0', max: '600', fraction: power / 600 }} />
+              <Readout label="Generator power" value={fmt(power)} unit="MW" origin="MEASURED" time={clock} reason={measurement === null ? (review ? PAST_ROW : latestData === null ? 'latest route: no answer' : 'no replay measurement stored yet') : undefined} scale={power === null ? undefined : { min: '0', max: '600', fraction: power / 600 }} />
               {KPI.map((spec) => (
                 <Readout key={spec.label} label={spec.label} value={fmt(read(index, spec).value, spec === SPEC.steamPressure ? 2 : 1)} unit={spec.unit} origin="MEASURED" time={rawTime} reason={noRow} />
               ))}
@@ -300,16 +323,16 @@ export function Overview() {
             </dl>
           </Section>
 
-          <TagBrowser features={index} time={rawTime} storedPower={power === null || clock === null || gap === null || gap === 0 ? null : { value: power, time: clock, gap: `${Math.abs(gap)} min ${gap > 0 ? 'earlier' : 'later'}` }} />
+          <TagBrowser features={latestIndex} time={replayTime(rawData?.timestamp)} storedPower={review || power === null || clock === null || gap === null || gap === 0 ? null : { value: power, time: clock, gap: `${Math.abs(gap)} min ${gap > 0 ? 'earlier' : 'later'}` }} />
         </div>
 
         <InspectorPanel reveal={selected}>
           <DecisionCard event={lit} runHref={lineageHref(decisionData?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
-          <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} runDetail={dataOf(runDetail)} />
+          <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} runDetail={dataOf(runDetail)} review={review} />
         </InspectorPanel>
       </div>
 
-      <ReplayPlayer points={seriesData?.points ?? []} events={events} unit={seriesData?.unit ?? 'MW'} aheadMin={AHEAD_MIN} failed={series.status === 'error' ? series.message : null} />
+      <ReplayPlayer points={seriesData?.points ?? []} events={events} unit={seriesData?.unit ?? 'MW'} aheadMin={AHEAD_MIN} failed={series.status === 'error' ? series.message : null} cursor={cursor} onCursor={setCursor} />
     </div>
   )
 }

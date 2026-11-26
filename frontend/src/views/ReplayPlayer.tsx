@@ -5,7 +5,7 @@ import { fmt, replayMs, replayTime } from '../app/format'
 
 /* The replay clock as a player. It reviews the rows already stored in the database (the last ones GET /runtime/series
    returns): play, speed, drag and step through the stored Level 2 and 3 decisions. It reads, never writes: it cannot
-   move the replay feed, which runs as its own process, and the panels above keep showing the latest stored row. */
+   move the replay feed, which runs as its own process. */
 
 const SPEEDS = [60, 300, 1000, 3000] as const
 type Speed = (typeof SPEEDS)[number]
@@ -32,10 +32,10 @@ const Icon = ({ d, fill }: { d: string; fill?: boolean }) => (
   </svg>
 )
 
-export function ReplayPlayer({ points, events, unit, aheadMin, failed }: { points: readonly SeriesPoint[]; events: readonly DecisionEventRow[]; unit: string; aheadMin: number; failed: string | null }) {
+/** `cursor` is the index of the reviewed row, null at the latest stored row. The overview owns it, so the whole view follows. */
+export function ReplayPlayer({ points, events, unit, aheadMin, failed, cursor, onCursor: setCursor }: { points: readonly SeriesPoint[]; events: readonly DecisionEventRow[]; unit: string; aheadMin: number; failed: string | null; cursor: number | null; onCursor: (cursor: number | null) => void }) {
   const n = points.length
   const last = n - 1
-  const [cursor, setCursor] = useState<number | null>(null) // null: at the latest stored row
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<Speed>(300)
   const [stopAtEvent, setStopAtEvent] = useState(true)
@@ -69,7 +69,7 @@ export function ReplayPlayer({ points, events, unit, aheadMin, failed }: { point
       }
     }, wait)
     return () => window.clearTimeout(timer)
-  }, [playing, cursor, speed, stopAtEvent, n, last, points, marks])
+  }, [playing, cursor, speed, stopAtEvent, n, last, points, marks, setCursor])
 
   const seek = (i: number) => {
     const clamped = Math.max(0, Math.min(last, i))
@@ -181,7 +181,6 @@ export function ReplayPlayer({ points, events, unit, aheadMin, failed }: { point
           {point ? `${fmt(point.measured, 1)} ${unit}${point.forecast_2min === null ? '' : ` · 2-min forecast ${fmt(point.forecast_2min, 1)}`} · ${point.quality_status}` : ''}
         </span>
         <span className="rp-hint">Drag or use arrow keys to seek · Space plays · J / K step events · bar height is power, {fmt(lo, 0)} to {fmt(hi, 0)} {unit}</span>
-        {reviewing ? <span className="rp-hint">Reviewing moves only this bar: the panels above still show the latest stored row.</span> : null}
       </div>
     </section>
   )
