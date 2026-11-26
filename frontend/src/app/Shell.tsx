@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { POLL_REPLAY_MS, POLL_SLOW_MS, useResource } from '../api/client'
 import type { Banner, Health, RuntimeLatest, SystemStatus } from '../api/types'
 import type { Resource } from '../api/client'
-import { ConnectionPill, LaneLabel, NavRailItem, ReplayBanner, SimulationBanner, ThemeToggle } from '../design/components'
+import { LaneLabel, StatusMenu, NavRailItem, ReplayBanner, SimulationBanner, ThemeToggle } from '../design/components'
 import type { ConnectionState, NavGlyph } from '../design/components'
 import { applyTheme, initialTheme } from '../design/theme'
 import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
@@ -121,10 +121,15 @@ function ReplayHeader({ children }: { children: ReactNode }) {
         { label: 'Last updated', value: latest.status === 'ok' ? localClock(latest.at) : null },
       ]}
     >
-      <ConnectionPill label="API" state={api} note={health.status === 'error' ? health.message : undefined} />
-      <ConnectionPill label="Database" {...pills.database} />
-      <ConnectionPill label="Replay feed" {...pills.feed} />
-      {children}
+      <StatusMenu
+        items={[
+          { label: 'API', state: api, note: health.status === 'error' ? health.message : undefined },
+          { label: 'Database', ...pills.database },
+          { label: 'Replay feed', ...pills.feed },
+        ]}
+      >
+        {children}
+      </StatusMenu>
     </ReplayBanner>
   )
 }
@@ -152,8 +157,7 @@ function SimulationHeader({ children }: { children: ReactNode }) {
         { label: 'Last updated', value: state.status === 'ok' ? localClock(state.at) : null },
       ]}
     >
-      <ConnectionPill label="Simulator" {...simulatorPill(state, status.status === 'ok' && status.data.lagging)} />
-      {children}
+      <StatusMenu items={[{ label: 'Simulator', ...simulatorPill(state, status.status === 'ok' && status.data.lagging) }]}>{children}</StatusMenu>
     </SimulationBanner>
   )
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Theme } from './theme'
 import './tokens.css'
 import './components.css'
@@ -98,6 +98,59 @@ export function ConnectionPill({ label, state, note, hint }: { label: string; st
       <strong>{CONNECTION_TEXT[state]}</strong>
       {note ? <small>{note}</small> : null}
     </span>
+  )
+}
+
+export type StatusItem = { label: string; state: ConnectionState; note?: string; hint?: string }
+
+/* Worst first: the icon shows the most serious state of all the connections it stands for. */
+const STATE_RANK: ConnectionState[] = ['not-connected', 'unknown', 'checking', 'idle', 'updating', 'online']
+
+/** One icon for every connection. Tapping it opens a panel with each connection in full, and `children` (the display
+    settings) at the end. A native popover: Escape and a tap outside close it, and focus goes back to the icon. */
+export function StatusMenu({ items, children }: { items: StatusItem[]; children?: ReactNode }) {
+  const id = useId()
+  const button = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const worst = items.reduce<ConnectionState>((w, i) => (STATE_RANK.indexOf(i.state) < STATE_RANK.indexOf(w) ? i.state : w), 'online')
+  const summary = items.map((i) => `${i.label} ${CONNECTION_TEXT[i.state]}${i.note ? ` (${i.note})` : ''}`).join(', ')
+  useEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const place = (event: Event) => {
+      if ((event as ToggleEvent).newState !== 'open' || !button.current) return
+      const r = button.current.getBoundingClientRect()
+      el.style.top = `${Math.round(r.bottom + 4)}px`
+      el.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - r.right))}px`
+    }
+    const close = () => el.matches(':popover-open') && el.hidePopover()
+    el.addEventListener('beforetoggle', place)
+    window.addEventListener('resize', close)
+    return () => { el.removeEventListener('beforetoggle', place); window.removeEventListener('resize', close) }
+  }, [])
+  return (
+    <>
+      <button ref={button} type="button" className={`ds-status-icon ds-status-icon--${worst}`} popoverTarget={id} aria-label={`Connection status: ${summary}. Show details.`} title={summary}>
+        <Glyph size={16}>{CONNECTION_GLYPH[worst]}</Glyph>
+      </button>
+      <div ref={panel} id={id} popover="auto" className="ds-status-panel" aria-label="Connection status">
+        <p className="ds-status-head t-chip">Connections</p>
+        <ul>
+          {items.map((item) => (
+            <li key={item.label}>
+              <ConnectionPill {...item} />
+              {item.hint && item.hint !== item.note ? <p>{item.hint}</p> : null}
+            </li>
+          ))}
+        </ul>
+        {children ? (
+          <div className="ds-status-display">
+            <span className="t-chip">Display</span>
+            {children}
+          </div>
+        ) : null}
+      </div>
+    </>
   )
 }
 
