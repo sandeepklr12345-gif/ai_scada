@@ -69,9 +69,8 @@
 /* Above 1000px the sheet has a fixed height, so the plant fills what is left of it after the header; readings scroll below. */
 @media (min-width: 1001px) {
   .ovw-sheet { container-type: size; }
-  .ovw-stage--fill { display: flex; flex-direction: column; height: max(440px, calc(100cqh - 56px)); }
-  .ovw-stage--fill .p3 { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-  .ovw-stage--fill .p3-stage { flex: 1 1 auto; height: auto; min-height: 240px; }
+  /* The 3D plant takes the whole visible sheet under the header, its legend on the last line; the replay player follows below. */
+  .ovw-stage--fill .p3-stage { height: max(360px, calc(100cqh - 104px)); }
 }
 .ovw-inspector { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; overflow: auto; padding: var(--space-lg) var(--space-2xl) var(--space-2xl); border-left: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
 .ovw-inspector-body { display: flex; flex-direction: column; gap: var(--space-lg); }
