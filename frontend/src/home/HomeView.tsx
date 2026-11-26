@@ -11,12 +11,12 @@ import './home.css'
    what is this and what can I do with it, what is the unit doing now, does anything need the operator, and how are the
    machines wearing. Everything else is one link away. */
 
-/** The four readings under the chart: the control loop that holds each one, and what it is in plain words. */
+/** The four readings under the chart and the control loop that holds each one. What each means is on the Details page. */
 const READINGS = [
-  { tag: 'steam_pressure', loop: 'pressure', title: 'Steam pressure', gloss: 'Steam leaving the boiler' },
-  { tag: 'steam_temperature', loop: 'temperature', title: 'Steam temperature', gloss: 'Steam entering the turbine' },
-  { tag: 'condenser_pressure', loop: 'vacuum', title: 'Condenser pressure', gloss: 'Lower means more power per tonne of steam' },
-  { tag: 'oxygen', loop: 'oxygen', title: 'Oxygen in the flue gas', gloss: 'Shows whether the coal burns with enough air' },
+  { tag: 'steam_pressure', loop: 'pressure', title: 'Steam pressure' },
+  { tag: 'steam_temperature', loop: 'temperature', title: 'Steam temperature' },
+  { tag: 'condenser_pressure', loop: 'vacuum', title: 'Condenser pressure' },
+  { tag: 'oxygen', loop: 'oxygen', title: 'Oxygen in the flue gas' },
 ] as const
 const WINDOW_MIN = 30
 const POLL_SERIES_MS = 5_000
@@ -172,10 +172,7 @@ function Intro() {
     <section className="dx-hero" aria-labelledby="dx-hero-title">
       <div className="dx-hero-inner">
         <h1 id="dx-hero-title" className="dx-display">A power plant you can run, with an AI that watches it wear out</h1>
-        <p className="dx-lead">
-          This is a 600 MW coal-fired unit running in software. You can start it, change its load, or break it on purpose. An AI follows
-          six of its machines as they wear and proposes maintenance before one fails. You decide what to do; the AI never touches the plant.
-        </p>
+        <p className="dx-lead">A 600 MW coal unit in software. An AI proposes maintenance before a machine fails; it never touches the plant.</p>
         <div className="dx-actions">
           <a className="dx-btn dx-btn--primary" href={hrefOf('controls')}>Run the plant</a>
           <a className="dx-btn" href={hrefOf('faults')}>Break something</a>
@@ -258,7 +255,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
                   <dt>{reading.title}</dt>
                   <dd>
                     <span className="dx-value">{value}</span><span className="dx-unit">{unit}</span>
-                    <span className="dx-hint">{setpoint === undefined ? reading.gloss : `Held at ${simValue(setpoint, unit)} ${unit}. ${reading.gloss}.`}</span>
+                    <span className="dx-hint">{setpoint === undefined ? null : `Held at ${simValue(setpoint, unit)} ${unit}`}</span>
                   </dd>
                 </div>
               )
@@ -290,7 +287,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
               <h3 id="dx-machines" className="dx-h3">Machines</h3>
               <a className="dx-link" href={hrefOf('health')}>Machine health</a>
             </div>
-            <p className="dx-small dx-ink3 dx-sub">AI estimate of the time left before each one needs service</p>
+            <p className="dx-small dx-ink3 dx-sub">Time left before service, AI estimate</p>
             {health === null ? (
               <p className="dx-quiet">Waiting for the AI's estimate.</p>
             ) : (
@@ -309,7 +306,6 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
                 })}
               </ul>
             )}
-            <p className="dx-foot">The AI was trained and tested on simulated failures only, so it says nothing about a real plant.</p>
           </section>
         </div>
       </div>

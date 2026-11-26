@@ -125,11 +125,11 @@
 
 /* ---- page ---- */
 
-.dx-main { max-width: 1600px; margin: 0 auto; padding: 48px var(--gutter) 96px; }
+.dx-main { max-width: 1600px; margin: 0 auto; padding: 32px var(--gutter) 48px; }
 .dx-hero { background: var(--surface); border-bottom: 1px solid var(--line); }
-.dx-hero-inner { max-width: 1600px; margin: 0 auto; padding: clamp(48px, 6.75vw, 96px) var(--gutter); }
+.dx-hero-inner { max-width: 1600px; margin: 0 auto; padding: clamp(32px, 4vw, 56px) var(--gutter); }
 .dx-display { margin: 0; max-width: 18ch; font-size: clamp(36px, 4.2vw, 62px); line-height: 1.1; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.dx-hero .dx-lead { margin-top: 24px; }
+.dx-hero .dx-lead { margin-top: 16px; }
 .dx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .dx-actions .dx-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 24px; text-decoration: none; }
 .dx-btn--primary { background: var(--ink); color: var(--bg); font-weight: 500; }
@@ -147,7 +147,7 @@
 .dx-ink2 { color: var(--ink-2); }
 .dx-ink3 { color: var(--ink-3); }
 
-.dx-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter); margin-top: 48px; align-items: start; }
+.dx-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter); margin-top: 32px; align-items: start; }
 .dx-primary { grid-column: span 8; }
 .dx-aside { grid-column: span 4; display: grid; gap: var(--gutter); align-items: start; }
 
@@ -175,7 +175,7 @@
 .dx-unit { margin-left: 6px; color: var(--ink-3); font-family: var(--sans); font-size: 13px; font-weight: 400; letter-spacing: 0; }
 .dx-chart-read .dx-small { color: var(--ink-3); }
 
-.dx-plot { position: relative; height: 240px; margin: 24px 0 0 40px; touch-action: pan-y; border-radius: 4px; }
+.dx-plot { position: relative; height: 220px; margin: 16px 0 0 40px; touch-action: pan-y; border-radius: 4px; }
 .dx-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .dx-grid-line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .dx-line-power { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -211,7 +211,6 @@
 .dx-tag::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; border-radius: 50%; background: currentColor; vertical-align: middle; }
 .dx-tag--warn { color: var(--warn); background: var(--warn-bg); }
 .dx-tag--alarm { color: var(--alarm); background: var(--alarm-bg); }
-.dx-foot { margin: 16px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.45; }
 
 /* ---- smaller screens ---- */
 
@@ -231,10 +230,10 @@
 }
 @media (max-width: 767px) {
   .dx { --gutter: 16px; }
-  .dx-main { padding-top: 32px; }
+  .dx-main { padding-top: 24px; }
   .dx-actions .dx-btn { flex: 1 1 auto; justify-content: center; }
   .dx-lead { font-size: 17px; }
-  .dx-grid { margin-top: 32px; }
+  .dx-grid { margin-top: 24px; }
   .dx-aside { grid-template-columns: minmax(0, 1fr); }
   .dx-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dx-plot { height: 180px; }

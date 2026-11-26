@@ -56,6 +56,17 @@ export function SimDetailsView() {
       <Sheet title="Details">
         <p className="t-body-sm vw-note">Background for questions about the simulated plant. Each part matches one page.</p>
 
+        <Group title="Home" href="#/home">
+          <Notes items={[
+            'A 600 MW coal-fired unit running in software. Visitors can start it, change its load, or break it on purpose from Faults.',
+            'An AI follows six machines as they wear and proposes maintenance before one fails. The operator decides; the AI never touches the plant.',
+            'Steam pressure: steam leaving the boiler. Steam temperature: steam entering the turbine.',
+            'Condenser pressure: lower means more power per tonne of steam. Oxygen in the flue gas: shows whether the coal burns with enough air.',
+            '"Held at" is the setpoint of the control loop that holds the reading.',
+            'Time left before service is the AI’s middle estimate. The AI was trained and tested on simulated failures only, so it says nothing about a real plant.',
+          ]} />
+        </Group>
+
         <Group title="Plant" href="#/plant">
           <Notes items={[PLANT_NOTE, 'The 3D animation follows the simulation. Nothing in it was measured.']} />
         </Group>
