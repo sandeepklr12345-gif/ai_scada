@@ -1,5 +1,7 @@
 import Shell from './app/Shell'
+import { useRoute } from './app/route'
+import { HomeView } from './home/HomeView'
 
 export default function App() {
-  return <Shell />
+  return useRoute().view === 'home' ? <HomeView /> : <Shell />
 }

@@ -1,23 +1,24 @@
 import { useSyncExternalStore } from 'react'
 
 /* Hash routes written by hand. A view belongs to one source, so the source is never a separate setting that could
-   disagree with the page: the simulated plant (#/plant, #/controls, #/trends, #/health, #/sim-alarms, #/faults) or the historical replay
+   disagree with the page: the simulated plant (#/home, #/plant, #/controls, #/trends, #/health, #/sim-alarms, #/faults) or the historical replay
    (#/overview, #/forecast, #/alarms, #/sensor-cards[/unit1|/unit2],
-   #/outage-risk, #/lineage[/<run id>]). An empty or unknown hash is the simulated plant. */
+   #/outage-risk, #/lineage[/<run id>]). An empty or unknown hash is the home page (#/home),
+   which has its own page frame. */
 
-export type SimViewId = 'plant' | 'controls' | 'trends' | 'health' | 'sim-alarms' | 'faults'
+export type SimViewId = 'home' | 'plant' | 'controls' | 'trends' | 'health' | 'sim-alarms' | 'faults'
 export type ReplayViewId = 'overview' | 'forecast' | 'alarms' | 'sensor-cards' | 'outage-risk' | 'lineage'
 export type ViewId = SimViewId | ReplayViewId
 export type SourceId = 'simulation' | 'replay'
 export type Route = { view: ViewId; param: string | null }
 
-const SIM_VIEWS: readonly ViewId[] = ['plant', 'controls', 'trends', 'health', 'sim-alarms', 'faults']
+const SIM_VIEWS: readonly ViewId[] = ['home', 'plant', 'controls', 'trends', 'health', 'sim-alarms', 'faults']
 const VIEWS: readonly ViewId[] = [...SIM_VIEWS, 'overview', 'forecast', 'alarms', 'sensor-cards', 'outage-risk', 'lineage']
 export const sourceOf = (view: ViewId): SourceId => (SIM_VIEWS.includes(view) ? 'simulation' : 'replay')
 
 export function parseRoute(hash: string): Route {
   const [name, param] = hash.replace(/^#\/?/, '').split('/')
-  const view = VIEWS.find((id) => id === name) ?? 'plant'
+  const view = VIEWS.find((id) => id === name) ?? 'home'
   return { view, param: param ? decodeURIComponent(param) : null }
 }
 

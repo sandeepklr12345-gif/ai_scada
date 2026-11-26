@@ -190,7 +190,7 @@ export default function Shell() {
       <div className="app-body">
         <nav className="app-rail" aria-label="Views">
           <div className="app-brand">
-            <strong className="t-heading-lg">AI-SCADA</strong>
+            <a className="t-heading-lg app-home" href="#/home">AI-SCADA</a>
             <span className="t-caption">{source === 'simulation' ? 'Simulated plant dashboard' : 'Read-only replay dashboard'}</span>
           </div>
           <div className="app-source">

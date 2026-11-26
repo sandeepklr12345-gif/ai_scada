@@ -38,3 +38,4 @@
   .app-main { display: block; overflow: visible; }
   .app-main > :not(h1) { overflow: visible; }
 }
+.app-home { color: var(--color-text-primary); text-decoration: none; }
