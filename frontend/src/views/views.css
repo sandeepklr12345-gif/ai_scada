@@ -62,14 +62,16 @@
 .vw-charts-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-xl); margin-top: var(--space-lg); }
 
 /* Plant overview: the sheet and the inspector scroll on their own, the replay ruler stays at the bottom */
-.ovw { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+.ovw { display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
 .ovw-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; }
 .ovw-sheet { display: flex; flex-direction: column; min-width: 0; overflow: auto; padding: var(--space-lg) var(--space-2xl) var(--space-2xl); }
 .ovw-clock { margin: 0; }
 /* Above 1000px the sheet has a fixed height, so the plant fills what is left of it after the header; readings scroll below. */
 @media (min-width: 1001px) {
   .ovw-sheet { container-type: size; }
-  .ovw-sheet .p3-stage { height: max(320px, calc(100cqh - 72px)); }
+  .ovw-stage--fill { display: flex; flex-direction: column; height: max(440px, calc(100cqh - 56px)); }
+  .ovw-stage--fill .p3 { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+  .ovw-stage--fill .p3-stage { flex: 1 1 auto; height: auto; min-height: 240px; }
 }
 .ovw-inspector { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; overflow: auto; padding: var(--space-lg) var(--space-2xl) var(--space-2xl); border-left: 1px solid var(--color-border-default); background: var(--color-surface-panel); }
 .ovw-inspector-body { display: flex; flex-direction: column; gap: var(--space-lg); }
@@ -144,6 +146,8 @@
 .ovw-review { margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-quality-bg); color: var(--color-text-primary); }
 .ovw-review strong { color: var(--color-quality-fg); }
 .ovw-review button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.ovw-stage { display: flex; flex-direction: column; }
+.ovw-stage > .rp { margin-top: var(--space-md); padding: var(--space-md) var(--space-lg); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); }
 .rp { display: grid; gap: var(--space-sm); padding: var(--space-md) var(--space-2xl); border-top: 1px solid var(--color-border-default); background: var(--color-surface-panel); color: var(--color-text-secondary); }
 .rp-empty { margin: 0; color: var(--color-text-muted); }
 .rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }

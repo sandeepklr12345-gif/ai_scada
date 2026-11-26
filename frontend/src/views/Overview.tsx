@@ -263,6 +263,8 @@ export function Overview() {
                 {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
               </p>
             ) : null}
+            {/* The plant and its replay clock read as one block: on wide screens the pair fills the visible sheet in 3D. */}
+            <div className={`ovw-stage${mode === '3d' ? ' ovw-stage--fill' : ''}`}>
             {mode === '3d' ? (
               <Plant3D
                 selection={selection}
@@ -279,6 +281,8 @@ export function Overview() {
             ) : (
               <EquipmentList index={index} power={power} selected={selected} onSelect={select} />
             )}
+              <ReplayPlayer points={seriesData?.points ?? []} events={events} unit={seriesData?.unit ?? 'MW'} aheadMin={AHEAD_MIN} failed={series.status === 'error' ? series.message : null} cursor={cursor} onCursor={setCursor} />
+            </div>
             <div className="vw-readouts">
               <Readout label="Generator power" value={fmt(power)} unit="MW" origin="MEASURED" time={clock} reason={measurement === null ? (review ? PAST_ROW : latestData === null ? 'latest route: no answer' : 'no replay measurement stored yet') : undefined} scale={power === null ? undefined : { min: '0', max: '600', fraction: power / 600 }} />
               {KPI.map((spec) => (
@@ -336,7 +340,6 @@ export function Overview() {
         </InspectorPanel>
       </div>
 
-      <ReplayPlayer points={seriesData?.points ?? []} events={events} unit={seriesData?.unit ?? 'MW'} aheadMin={AHEAD_MIN} failed={series.status === 'error' ? series.message : null} cursor={cursor} onCursor={setCursor} />
     </div>
   )
 }
