@@ -8,7 +8,7 @@ import { addMinutes, fmt, hhmm, percent, replayTime, signed } from '../app/forma
 import { flagText, skillByHorizon, skillFlags } from '../app/flags'
 import { lineageHref } from '../app/route'
 import { linePath, niceScale } from './chart'
-import { FailedRoutes, QualityFlags, Section } from './shared'
+import { FailedRoutes, Section } from './shared'
 import './views.css'
 
 const WINDOWS = [60, 120, 360, 720] as const
@@ -122,7 +122,6 @@ export function Forecast() {
       <Sheet title="Load forecast" meta={<SourceBadge source="layer2" />}>
         <dl className="vw-strip">
           <div><dt className="t-chip">Model</dt><dd className="t-body-md">{family ?? <NotConnected compact reason="model list not received" />}</dd></div>
-          <div><dt className="t-chip">Horizons</dt><dd className="t-body-md">{HORIZONS.join(', ')} minutes</dd></div>
           <div><dt className="t-chip">Last stored point</dt><dd className="t-value-md">{replayTime(seriesData?.window.last_timestamp) ?? <NotConnected compact reason="no point stored" />}</dd></div>
           <div><dt className="t-chip">Evaluation run</dt><dd>{runId ? <a className="vw-link t-value-sm" href={lineageHref(runId)}>{runId}</a> : <NotConnected compact reason="no run id received" />}</dd></div>
         </dl>
@@ -130,7 +129,7 @@ export function Forecast() {
         <div className="vw-controls">
           <div className="ds-toggle" role="group" aria-label="Window">
             {WINDOWS.map((value) => (
-              <button key={value} type="button" aria-pressed={last === value} className={last === value ? 'is-on' : ''} onClick={() => { setLast(value); setHover(null) }}>{value} points</button>
+              <button key={value} type="button" aria-pressed={last === value} className={last === value ? 'is-on' : ''} onClick={() => { setLast(value); setHover(null) }}>{value * 2 >= 60 ? `${value / 30} h` : `${value * 2} min`}</button>
             ))}
           </div>
           <div className="ds-toggle" role="group" aria-label="Forecast horizon">
@@ -138,14 +137,13 @@ export function Forecast() {
               <button key={value} type="button" aria-pressed={horizon === value} className={horizon === value ? 'is-on' : ''} onClick={() => setHorizon(value)}>{value} min</button>
             ))}
           </div>
-          <span className="t-caption">One point is a stored two-minute step. The route returns at most 720.</span>
         </div>
 
         <div className="fc-readout" role="status" aria-live="polite">
           {point ? (
             <>
               <span className="t-value-md">{replayTime(point.timestamp)}</span>
-              <span className="t-body-sm">Measured <strong className="t-value-md">{fmt(point.measured)}</strong> MW <OriginChip origin="MEASURED" /></span>
+              <span className="t-body-sm">Measured <strong className="t-value-md">{fmt(point.measured)}</strong> MW</span>
               <span className="t-body-sm">Forecast made {horizon} min earlier {point[forecastKey] === null ? <NotConnected compact reason="none stored for this moment" /> : <><strong className="t-value-md">{fmt(point[forecastKey])}</strong> MW <OriginChip origin="DERIVED" href={lineageHref(runId)} /></>}</span>
               <span className="t-body-sm">Residual {point[residualKey] === null ? <NotConnected compact /> : <><strong className="t-value-md">{signed(point[residualKey])}</strong> MW <OriginChip origin="DERIVED" href={lineageHref(runId)} /></>}</span>
             </>
@@ -156,13 +154,13 @@ export function Forecast() {
 
         <div className="fc-charts" role="group" tabIndex={0} onKeyDown={onKey} aria-label="Charts. Left and right arrow keys move along the time axis, Shift moves ten steps, Escape clears.">
           <ChartFrame
-            title="Generator power: measured and the forecast made for the same moment"
+            title="Generator power: measured vs forecast"
             unit="MW"
             connected={n > 0}
             reason={series.status === 'ok' ? 'no measured point stored yet' : series.status === 'error' ? `series: ${series.message}` : 'series is loading'}
             legend={
               <>
-                <span><Swatch kind="measured" /> Measured <OriginChip origin="MEASURED" /></span>
+                <span><Swatch kind="measured" /> Measured</span>
                 <span><Swatch kind="forecast" /> Forecast made {horizon} min earlier <OriginChip origin="DERIVED" href={lineageHref(runId)} /></span>
               </>
             }
@@ -180,11 +178,11 @@ export function Forecast() {
           </ChartFrame>
 
           <ChartFrame
-            title="Residual: measured minus the forecast made for the same moment"
+            title="Residual (measured − forecast)"
             unit="MW"
             connected={n > 0 && hasResidual}
             reason={n > 0 ? `no forecast stored for these moments at ${horizon} min` : 'no measured point stored yet'}
-            legend={<span><Swatch kind="residual" /> Residual, {horizon} min <OriginChip origin="DERIVED" href={lineageHref(runId)} /> · zero line drawn</span>}
+            legend={<span><Swatch kind="residual" /> Residual, {horizon} min <OriginChip origin="DERIVED" href={lineageHref(runId)} /></span>}
           >
             {n > 0 && hasResidual ? (
               <Plot points={points} height={200} hover={hover} onHover={setHover} unit="MW" symmetric label="Residual of the forecast at the chosen horizon" values={(p) => [p[residualKey]]}>
@@ -195,14 +193,13 @@ export function Forecast() {
         </div>
       </Sheet>
 
-      <Section title="Latest forecast against holding the last value" aside={<OriginChip origin="DERIVED" href={lineageHref(runId)} />}>
+      <Section title="Forecast vs persistence" aside={<OriginChip origin="DERIVED" href={lineageHref(runId)} />}>
         <div className="fc-cards">
           {HORIZONS.map((h) => {
             const prediction = forecastData?.predictions.find((p) => p.prediction_horizon_minutes === h)
             const issued = prediction?.timestamp
             const held = issued ? points.find((p) => p.timestamp === issued)?.measured ?? null : null
             const baseline = held ?? dataOf(latest)?.measurement?.value ?? null
-            const baselineNote = held !== null ? `at the forecast's issue time ${replayTime(issued)}` : 'latest stored value (no point at the issue time in this window)'
             const flag = skillFlag.get(h)
             const value = skill.get(h)
             return (
@@ -216,12 +213,10 @@ export function Forecast() {
                     <p className="fc-card-value"><span className="t-readout">{fmt(prediction.predicted_value)}</span> <span className="t-caption">MW</span></p>
                     <p className="t-caption">Issued {replayTime(issued)} for {replayTime(addMinutes(prediction.timestamp, h))}</p>
                     <dl className="fc-card-rows">
-                      <div className="ds-irow"><dt className="t-body-sm">Last measured value held flat</dt><dd>{baseline === null ? <NotConnected compact /> : <><OriginChip origin="MEASURED" /> <span className="t-value-md">{fmt(baseline)} <span className="t-caption">MW</span></span></>}</dd></div>
-                      <div className="ds-irow"><dt className="t-body-sm">Forecast minus held value</dt><dd>{baseline === null ? <NotConnected compact /> : <span className="t-value-md">{signed(prediction.predicted_value - baseline)} <span className="t-caption">MW</span></span>}</dd></div>
-                      <div className="ds-irow"><dt className="t-body-sm">Skill against holding the last value, mean of folds</dt><dd>{value === undefined ? <NotConnected compact reason="not stated" /> : <span className="t-value-md">{percent(value)}</span>}</dd></div>
-                      <div className="ds-irow"><dt className="t-body-sm">Interval</dt><dd><NotConnected compact reason="none served: the models have none" /></dd></div>
+                      <div className="ds-irow"><dt className="t-body-sm">Persistence (last value held)</dt><dd>{baseline === null ? <NotConnected compact /> : <><OriginChip origin="MEASURED" /> <span className="t-value-md">{fmt(baseline)} <span className="t-caption">MW</span></span></>}</dd></div>
+                      <div className="ds-irow"><dt className="t-body-sm">Forecast − persistence</dt><dd>{baseline === null ? <NotConnected compact /> : <span className="t-value-md">{signed(prediction.predicted_value - baseline)} <span className="t-caption">MW</span></span>}</dd></div>
+                      <div className="ds-irow"><dt className="t-body-sm">Skill vs persistence</dt><dd>{value === undefined ? <NotConnected compact reason="not stated" /> : <span className="t-value-md">{percent(value)}</span>}</dd></div>
                     </dl>
-                    <p className="t-caption">Held value: {baselineNote}.</p>
                   </>
                 ) : (
                   <NotConnected reason={forecasts.status === 'ok' ? 'no stored forecast for this horizon' : 'forecast not received'} />
@@ -231,8 +226,6 @@ export function Forecast() {
             )
           })}
         </div>
-        <QualityFlags quality={[...quality, ...(seriesData?.contract.quality ?? [])].filter((flag, i, all) => all.indexOf(flag) === i && !flag.startsWith('SKILL_VS'))} />
-        <p className="t-body-sm vw-note">Other tags have a latest value only, no history is stored. <a className="vw-link" href="#/overview">The tag list is in Plant overview.</a></p>
       </Section>
     </div>
   )

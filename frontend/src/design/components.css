@@ -95,7 +95,7 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 .ds-legend span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
 /* Decision log. The selected row is tinted and outlined all round. */
-.ds-row { display: grid; grid-template-columns: 150px 250px 170px minmax(220px, 1fr) 150px 130px 130px 130px; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-lg); border-bottom: 1px solid var(--color-border-subtle); background: var(--color-surface-panel); color: var(--color-text-primary); }
+.ds-row { display: grid; grid-template-columns: 150px 250px 170px minmax(220px, 1fr) 150px; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-lg); border-bottom: 1px solid var(--color-border-subtle); background: var(--color-surface-panel); color: var(--color-text-primary); }
 .ds-row--selected { background: var(--color-surface-raised); outline: 1px solid var(--color-border-focus); outline-offset: -1px; }
 .ds-row--header { background: var(--color-surface-panel); color: var(--color-text-muted); border-bottom: 1px solid var(--color-border-default); }
 .ds-row-reason { color: var(--color-text-secondary); }

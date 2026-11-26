@@ -343,9 +343,6 @@ export function DecisionRow({ event, selected = false }: { event: DecisionEvent;
       <span className="t-tag" role="cell">{event.action ?? NOT_READ}</span>
       <span className="t-body-md ds-row-reason" role="cell">{event.reason ?? (event.raw ? <>Stored text: {event.raw}</> : NOT_READ)}</span>
       <span role="cell"><OriginChip origin="STATUS" /> <span className="t-value-sm">{event.status}</span></span>
-      <span role="cell"><NotConnected compact /></span>
-      <span role="cell"><NotConnected compact /></span>
-      <span role="cell"><NotConnected compact /></span>
     </div>
   )
 }
@@ -353,7 +350,7 @@ export function DecisionRow({ event, selected = false }: { event: DecisionEvent;
 export function DecisionRowHeader() {
   return (
     <div className="ds-row ds-row--header" role="row">
-      {['Time (replay clock)', 'Level', 'Action', 'Reason', 'Status', 'Tag', 'Value vs limit', 'Acknowledged'].map((h) => (
+      {['Time (replay clock)', 'Level', 'Action', 'Reason', 'Status'].map((h) => (
         <span key={h} className="t-heading-md" role="columnheader">{h}</span>
       ))}
     </div>

@@ -1,22 +1,14 @@
 import { useState } from 'react'
 import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
 import type { DecisionHistory, ModelCatalog } from '../api/types'
-import { DecisionCard, DecisionRow, DecisionRowHeader, DisabledAction, NotConnected, OriginChip, Sheet, SeverityBadge, SourceBadge } from '../design/components'
-import type { Level } from '../design/components'
+import { DecisionCard, DecisionRow, DecisionRowHeader, NotConnected, OriginChip, Sheet, SeverityBadge, SourceBadge } from '../design/components'
+import { ASKS } from './levels'
 import { lineageHref } from '../app/route'
-import { FailedRoutes, LevelCount, QualityFlags, Section } from './shared'
+import { FailedRoutes, LevelCount, Section } from './shared'
 import { eventKey, latestLit, toEvent, useArrival } from './decisions'
 import './views.css'
 
 type Filter = 'all' | 2 | 3
-
-/* What each level asks of a person. These are the decision engine's rules (scripts/decision_support/decision_engine.py),
-   written out once here; the list of levels itself comes from GET /models. */
-const ASKS: Record<string, { level: Level; text: string }> = {
-  LEVEL_1: { level: 1, text: 'Automatic. Nobody is asked, and the event is never stored, so it never appears in the log.' },
-  LEVEL_2: { level: 2, text: 'Approval required. A person approves before anything acts. Also the level used when no detector state is available, which is the case for the 600 MW unit.' },
-  LEVEL_3: { level: 3, text: 'Human only. A persistent detection at or above the threshold: a person decides, the system only informs.' },
-}
 
 /** How many log rows are drawn at first. The route may return many; the rest are one press away. */
 const PAGE = 50
@@ -42,11 +34,7 @@ export function Alarms() {
           <div className="vw-card-row">
             <DecisionCard event={lit} runHref={lineageHref(data?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
             <div className="vw-card-side">
-              <p className="t-body-sm">
-                Stored decision events only. This API has no alarm list, no tag, no limit and no acknowledgement, so nothing here is called an active alarm.
-              </p>
               {data ? <LevelCount rows={rows} /> : null}
-              {data ? <QualityFlags quality={data.contract.quality} /> : null}
             </div>
           </div>
 
@@ -83,7 +71,6 @@ export function Alarms() {
                 ) : null}
               </>
             )}
-            <p className="t-caption vw-note">Time is the replay clock as stored. The list is the newest stored events the route returned, {rows.length} now. Tag, value against limit and acknowledgement have no source in this API.</p>
           </Section>
         </Sheet>
       </div>
@@ -103,7 +90,7 @@ export function Alarms() {
                 return (
                   <li key={name}>
                     {ask ? <SeverityBadge level={ask.level} /> : <span className="t-chip">{name}</span>}
-                    <p className="t-body-sm">{ask?.text ?? 'No description is written for this level.'}</p>
+                    <p className="t-body-sm">{ask?.short ?? 'No description is written for this level.'}</p>
                   </li>
                 )
               })}
@@ -111,24 +98,6 @@ export function Alarms() {
           )}
         </section>
 
-        <section className="vw-panel" aria-label="Actions">
-          <header>
-            <h2 className="t-heading-md">Actions</h2>
-            <OriginChip origin="STATUS" />
-          </header>
-          <div className="vw-actions">
-            {['Acknowledge', 'Approve', 'Reject', 'Override'].map((label) => (
-              <DisabledAction key={label} label={label} describedBy="alm-no-write" />
-            ))}
-          </div>
-          <p id="alm-no-write" className="t-body-sm">Not connected: no write route. This API cannot change anything in the plant or in a stored event.</p>
-          <dl>
-            <div className="ds-irow">
-              <dt className="t-body-sm">Operator audit trail</dt>
-              <dd><NotConnected compact reason="no source" /></dd>
-            </div>
-          </dl>
-        </section>
       </aside>
     </div>
   )

@@ -9,7 +9,8 @@ import './views.css'
 
 const words = (status: string): string => status.replace(/_/g, ' ')
 
-function ClaimList({ claims }: { claims: readonly Claim[] }) {
+/** The register as a table. `full` adds the evidence and next action, which only the Details page shows. */
+export function ClaimList({ claims, full = false }: { claims: readonly Claim[]; full?: boolean }) {
   return (
     <div className="vw-scroll">
       <table className="vw-table ln-claims">
@@ -19,8 +20,8 @@ function ClaimList({ claims }: { claims: readonly Claim[] }) {
             <th scope="col" className="t-heading-md">Status</th>
             <th scope="col" className="t-heading-md">What it says</th>
             <th scope="col" className="t-heading-md">Run</th>
-            <th scope="col" className="t-heading-md">Evidence</th>
-            <th scope="col" className="t-heading-md">Next action</th>
+            {full ? <th scope="col" className="t-heading-md">Evidence</th> : null}
+            {full ? <th scope="col" className="t-heading-md">Next action</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -30,8 +31,8 @@ function ClaimList({ claims }: { claims: readonly Claim[] }) {
               <td><OriginChip origin="STATUS" /> <span className="t-value-sm">{words(claim.status)}</span></td>
               <td className="t-body-sm">{claim.claim}</td>
               <td className="t-value-sm">{claim.run_id ? claim.run_id.split(/[;,\s]+/).filter(Boolean).map((id) => <div key={id}><a className="vw-link" href={lineageHref(id)}>{id}</a></div>) : '—'}</td>
-              <td className="t-body-sm">{claim.evidence}</td>
-              <td className="t-body-sm">{claim.next_action}</td>
+              {full ? <td className="t-body-sm">{claim.evidence}</td> : null}
+              {full ? <td className="t-body-sm">{claim.next_action}</td> : null}
             </tr>
           ))}
         </tbody>
@@ -95,7 +96,6 @@ export function Lineage({ runId }: { runId: string | null }) {
     <div className="ln">
       <FailedRoutes routes={[['/lineage/runs', runs], ['/lineage/claims', claims]]} />
       <Sheet title="Lineage" meta={<OriginChip origin="CONTEXT" />}>
-        <p className="t-body-sm">Which run produced a number, with which code, settings and data, and what the claims register says about it. Read only.</p>
         {runId ? <RunDetail runId={runId} /> : null}
 
         <Section title="Runs, newest first" aside={runData ? <><OriginChip origin="CONTEXT" /><span className="t-caption">{runData.n_runs} runs</span></> : null}>
@@ -150,7 +150,7 @@ export function Lineage({ runId }: { runId: string | null }) {
           >
             {claimData ? (
               <>
-                <p className="t-caption">{shown.length} of {claimData.n_claims} claims shown.</p>
+                <p className="t-caption">{shown.length} of {claimData.n_claims} claims. <a className="vw-link" href="#/details">Evidence for each is in Details.</a></p>
                 <ClaimList claims={shown} />
               </>
             ) : (

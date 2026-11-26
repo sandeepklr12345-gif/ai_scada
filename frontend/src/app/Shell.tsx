@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { POLL_REPLAY_MS, POLL_SLOW_MS, useResource } from '../api/client'
-import type { Banner, Health, RuntimeLatest, SystemStatus } from '../api/types'
+import { POLL_REPLAY_MS, useResource } from '../api/client'
+import type { Health, RuntimeLatest, SystemStatus } from '../api/types'
 import type { Resource } from '../api/client'
 import { StatusMenu } from '../design/components'
 import type { ConnectionState } from '../design/components'
@@ -15,6 +15,7 @@ import { PlantView } from '../sim/PlantView'
 import { SimAlarmsView } from '../sim/SimAlarmsView'
 import { TrendsView } from '../sim/TrendsView'
 import { Alarms } from '../views/Alarms'
+import { Details } from '../views/Details'
 import { Forecast } from '../views/Forecast'
 import { Lineage } from '../views/Lineage'
 import { OutageRisk } from '../views/OutageRisk'
@@ -44,6 +45,7 @@ const RESEARCH: Item[] = [
   { view: 'sensor-cards', label: 'Sensor cards' },
   { view: 'outage-risk', label: 'Outage risk' },
   { view: 'lineage', label: 'Lineage' },
+  { view: 'details', label: 'Details' },
 ]
 const TITLES = Object.fromEntries([...SIM_PAGES, ...RESEARCH].map((item) => [item.view, item.label])) as Record<ViewId, string>
 
@@ -54,6 +56,7 @@ function View({ route }: { route: Route }): ReactNode {
     case 'sensor-cards': return <SensorCards unit={route.param} />
     case 'outage-risk': return <OutageRisk />
     case 'lineage': return <Lineage runId={route.param} />
+    case 'details': return <Details />
     case 'overview': return <Overview />
     case 'controls': return <ControlsView />
     case 'trends': return <TrendsView />
@@ -105,13 +108,11 @@ function Facts({ facts }: { facts: Fact[] }) {
 
 /** Only the status line of the shown source exists, so only the service behind it is asked. */
 function ReplayStatus({ view }: { view: ViewId }) {
-  const banner = useResource<Banner>('/contract/banner', POLL_SLOW_MS)
   const health = useResource<Health>('/health', POLL_REPLAY_MS)
   const latest = useResource<RuntimeLatest>('/runtime/latest', POLL_REPLAY_MS)
   const pills = systemPills(useResource<SystemStatus>('/system/status', POLL_REPLAY_MS))
   const api = health.status === 'ok' && health.data.status === 'ok' ? 'online' : health.status === 'loading' ? 'checking' : 'not-connected'
   const measurement = latest.status === 'ok' ? latest.data.measurement : null
-  const text = banner.status === 'ok' ? banner.data.text : banner.status === 'loading' ? 'Loading the replay banner.' : 'The replay banner text could not be loaded from the API.'
   return (
     <div className="app-sub">
       <div className="app-sub-row">
@@ -135,7 +136,6 @@ function ReplayStatus({ view }: { view: ViewId }) {
           ]}
         />
       </div>
-      <p className="app-banner" role="note">{text}</p>
     </div>
   )
 }

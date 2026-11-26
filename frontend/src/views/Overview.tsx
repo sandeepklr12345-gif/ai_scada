@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
-import type { DecisionHistory, LineageRunDetail, ModelCatalog, Predictions, RawSnapshot, RuntimeLatest, Series, SeriesPoint } from '../api/types'
+import { dataOf, useResource } from '../api/client'
+import type { DecisionHistory, Predictions, RawSnapshot, RuntimeLatest, Series, SeriesPoint } from '../api/types'
 import { HORIZONS } from '../api/types'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
-import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, OriginChip, Readout, Sheet, SourceBadge } from '../design/components'
-import { fmt, localClock, minutesBetween, replayMs, replayTime, shortHash, signed, utcStamp } from '../app/format'
+import { DecisionCard, DecisionRow, DecisionRowHeader, InspectorBlock, InspectorRow, NotConnected, Readout, Sheet, SourceBadge } from '../design/components'
+import { fmt, localClock, minutesBetween, replayMs, replayTime, signed } from '../app/format'
 import { lineageHref } from '../app/route'
 import { Plant3D } from './Plant3D'
 import { PlantDrawing } from './PlantDrawing'
@@ -12,7 +12,6 @@ import { saveMode, savedMode, webglAvailable } from './environment'
 import type { PlantMode } from './environment'
 import type { Taps } from './PlantDrawing'
 import { ReplayPlayer } from './ReplayPlayer'
-import { TagBrowser } from './TagBrowser'
 import { EQUIPMENT, EQUIPMENT_ORDER, KPI, SPEC, indexFeatures, read } from './plantData'
 import type { FeatureIndex, Spec } from './plantData'
 import { FailedRoutes, InspectorPanel, LevelCount, QualityFlags, Section, TagRow } from './shared'
@@ -45,19 +44,15 @@ type InspectorProps = {
   latest: RuntimeLatest | null
   forecasts: Predictions | null
   series: Series | null
-  runDetail: LineageRunDetail | null
   review: SeriesPoint | null
 }
 
-function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series, runDetail, review }: InspectorProps) {
+function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series, review }: InspectorProps) {
   const equipment = EQUIPMENT[id]
   const generator = id === 'Generator'
   const measurement = review ? { value: review.measured, quality_status: review.quality_status, timestamp: review.timestamp } : (latest?.measurement ?? null)
   const runId = forecasts?.contract.run_id ?? null
   const lastPoint = review ?? (series && series.points.length > 0 ? series.points[series.points.length - 1] : null)
-  const lineage = forecasts?.contract.lineage ?? {}
-  const modelFiles = lineage.model_files_sha256 && typeof lineage.model_files_sha256 === 'object' ? Object.entries(lineage.model_files_sha256 as Record<string, string | null>) : []
-  const firstModel = modelFiles.find(([name]) => name.endsWith('.joblib'))
   // A route that gave no answer (failed or still loading) must not read as an empty one: "none stored" would look like a quiet plant.
   const noLatest = latest === null ? 'latest route: no answer' : 'no replay measurement stored yet'
   const noForecast = forecasts === null ? 'predictions route: no answer' : 'no stored forecast'
@@ -94,7 +89,6 @@ function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series,
             {HORIZONS.map((h) => (
               <InspectorRow key={h} label={`Forecast for this moment, made ${h} min before`} value={fmt(review[`forecast_${h}min` as const])} unit="MW" reason="no forecast stored for this moment" />
             ))}
-            <InspectorRow label="Interval" value={null} reason="none: the models have none" />
           </>
         ) : generator ? (
           <>
@@ -102,7 +96,6 @@ function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series,
               const prediction = forecasts?.predictions.find((p) => p.prediction_horizon_minutes === h)
               return <InspectorRow key={h} label={`Forecast, ${h} min`} value={fmt(prediction?.predicted_value)} unit="MW" reason={noForecast} />
             })}
-            <InspectorRow label="Interval" value={null} reason="none: the models have none" />
           </>
         ) : (
           <InspectorRow label="Derived values" value={null} reason="none for this equipment" />
@@ -118,7 +111,6 @@ function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series,
               const residual = lastPoint?.[`residual_${h}min` as const]
               return <InspectorRow key={h} label={`Residual, ${h} min`} value={signed(residual)} unit="MW" reason={noResidual} />
             })}
-            <p className="t-caption vw-note">Measured minus the forecast issued that many minutes earlier. {lastPoint ? `At ${replayTime(lastPoint.timestamp)}.` : ''}</p>
           </>
         ) : (
           <InspectorRow label="Residual" value={null} reason="not available for this equipment" />
@@ -132,13 +124,6 @@ function Inspector({ id, index, rawTime, rawContract, latest, forecasts, series,
               <dt className="t-body-sm">Forecast run</dt>
               <dd>{runId ? <a className="vw-link t-value-sm" href={lineageHref(runId)}>{runId}</a> : <NotConnected compact reason="no run id received" />}</dd>
             </div>
-            <InspectorRow label="Run created" value={utcStamp(typeof lineage.evaluation_created_utc === 'string' ? lineage.evaluation_created_utc : null)} reason="not stated" />
-            <InspectorRow label="Model file hash" value={shortHash(firstModel?.[1])} reason="not stated" />
-            <InspectorRow
-              label="Register claims citing the run"
-              value={runDetail?.claims_register_available ? String(runDetail.claims.length) : null}
-              reason="from the Lineage route"
-            />
           </>
         ) : (
           <>
@@ -185,7 +170,6 @@ export function Overview() {
   const forecasts = useResource<Predictions>('/predictions/latest')
   const decisions = useResource<DecisionHistory>('/decision/history')
   const series = useResource<Series>('/runtime/series?tag=power&last=120')
-  const models = useResource<ModelCatalog>('/models', POLL_SLOW_MS)
   // The inspector always shows one piece of equipment; the Generator is the first. The 3D view also tells which mill or pump.
   const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
   const selected = selection.id
@@ -207,7 +191,6 @@ export function Overview() {
   const forecastData = dataOf(forecasts)
   const decisionData = dataOf(decisions)
   const seriesData = dataOf(series)
-  const modelData = dataOf(models)
   const latestIndex = useMemo(() => indexFeatures(rawData?.available ? rawData.features : undefined), [rawData])
   // Reviewing a stored row: power, its quality, forecasts and residuals have history; the other tags are served only for
   // the latest row, so they show as not connected rather than as a value from another moment.
@@ -224,8 +207,6 @@ export function Overview() {
   const gap = minutesBetween(clock, rawTime)
   const gapNote = gap === null || gap === 0 || clock === null || rawTime === null ? null : `${Math.abs(gap)} min ${gap > 0 ? 'later' : 'earlier'}`
   const forecast10 = review ? null : (forecastData?.predictions.find((p) => p.prediction_horizon_minutes === 10)?.predicted_value ?? null)
-  const runId = forecastData?.contract.run_id ?? null
-  const runDetail = useResource<LineageRunDetail>(selected === 'Generator' && runId ? `/lineage/runs/${runId}` : null, POLL_SLOW_MS)
   const lit = latestLit(events)
   const arrived = useArrival(review ? null : eventKey(lit))
   const noRow = review ? PAST_ROW : rawData === null ? 'raw route: no answer' : !rawData.available ? 'no replay row stored yet' : 'tag not in the latest replay row'
@@ -254,7 +235,7 @@ export function Overview() {
           >
             {review ? (
               <p className="t-body-sm ovw-review" role="status">
-                <strong className="t-chip">Reviewing a stored row</strong> {clock}. Generator power, its quality, the forecasts made for this moment and the decisions up to it are of this row. The other tags are served only for the latest row.{' '}
+                <strong className="t-chip">Reviewing</strong> {clock}.{' '}
                 <button type="button" className="vw-link" onClick={() => setCursor(null)}>Back to the latest row</button>
               </p>
             ) : null}
@@ -290,9 +271,7 @@ export function Overview() {
               ))}
             </div>
             {gapNote !== null ? (
-              <p className="t-caption vw-note">
-                Generator power is the stored measurement at {clock}. The other readings, and the picture's other tags, come from the latest replay row at {rawTime}, {gapNote}. That row's own power output is a different moment of the replay, so it is a different number. Both are measured replay values.
-              </p>
+              <p className="t-caption vw-note">Other readings: {rawTime} ({gapNote}). <a className="vw-link" href="#/details">Why</a></p>
             ) : null}
           </Sheet>
 
@@ -307,36 +286,14 @@ export function Overview() {
                 ))}
               </div>
             )}
-            <p className="t-body-sm vw-note"><a className="vw-link" href="#/alarms">All stored events and what each level asks of a person</a></p>
+            <p className="t-body-sm vw-note"><a className="vw-link" href="#/alarms">All decisions</a></p>
           </Section>
 
-          <Section title="System">
-            <dl className="vw-system">
-              <div className="ds-irow">
-                <dt className="t-body-sm">Forecast model</dt>
-                <dd>{modelData?.forecasting ? <span className="t-body-md">{modelData.forecasting.model_family} <OriginChip origin="CONTEXT" /></span> : <NotConnected compact reason="model list not received" />}</dd>
-              </div>
-              <div className="ds-irow">
-                <dt className="t-body-sm">Forecast horizons</dt>
-                <dd>{modelData?.forecasting?.horizons ? <span className="t-body-md">{modelData.forecasting.horizons.join(', ')}</span> : <NotConnected compact reason="model list not received" />}</dd>
-              </div>
-              <div className="ds-irow">
-                <dt className="t-body-sm">Decision engine</dt>
-                <dd>{modelData?.decision_support?.levels ? <span className="t-body-md">Rules · {modelData.decision_support.levels.join(', ')}</span> : <NotConnected compact reason="model list not received" />}</dd>
-              </div>
-              <div className="ds-irow">
-                <dt className="t-body-sm">Detection</dt>
-                <dd className="t-body-md">Anomaly detection: not offered (no 600 MW model)</dd>
-              </div>
-            </dl>
-          </Section>
-
-          <TagBrowser features={latestIndex} time={replayTime(rawData?.timestamp)} storedPower={review || power === null || clock === null || gap === null || gap === 0 ? null : { value: power, time: clock, gap: `${Math.abs(gap)} min ${gap > 0 ? 'earlier' : 'later'}` }} />
         </div>
 
         <InspectorPanel reveal={selected}>
           <DecisionCard event={lit} runHref={lineageHref(decisionData?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
-          <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} runDetail={dataOf(runDetail)} review={review} />
+          <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} review={review} />
         </InspectorPanel>
       </div>
 
