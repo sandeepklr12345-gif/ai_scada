@@ -6,7 +6,7 @@ import { Section } from '../views/shared'
 import '../views/views.css'
 import { operatorOk, sendCommand, simValue, useCommandDesk, useSim, useSimState } from './client'
 import type { SimLimits, SimLoop, SimState } from './client'
-import { CommandBar, CommandButton, EmergencyStop, SimulatorGate, UnitStrip } from './parts'
+import { CommandButton, EmergencyStop, SimulatorGate } from './parts'
 
 const STEP: Record<string, [number, number]> = { load: [5, 20], pressure: [0.1, 0.5], temperature: [1, 5], level: [5, 20], oxygen: [0.1, 0.5], vacuum: [0.1, 0.5] }
 const SEQUENCE_LOOPS = new Set(['load', 'pressure', 'temperature'])
@@ -156,8 +156,6 @@ export function ControlsView() {
       {(data) => (
         <div className="sim-view">
           <Sheet title="Controls" meta={<span className="t-caption ds-muted">Controls act on the simulation only.</span>}>
-            <UnitStrip data={data} />
-            <CommandBar />
             <div className="sim-controls">
               <div className="sim-choice">
                 <span className="t-chip">Unit</span>

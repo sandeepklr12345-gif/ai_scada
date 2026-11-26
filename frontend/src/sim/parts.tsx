@@ -32,42 +32,39 @@ const STATE_TEXT: Record<UnitState, string> = {
   TRIPPED: 'Tripped',
 }
 
-/** Run state, first-out trip and clock: the first thing to read on Plant and Controls. */
+/** Run state, first-out trip, breaker, alarms and speed: one line under the top bar of every simulation page. */
 export function UnitStrip({ data }: { data: SimState }) {
   const tripped = data.state === 'TRIPPED'
   const unacknowledged = data.alarms.filter((alarm) => !alarm.acknowledged).length
   const active = data.alarms.filter((alarm) => alarm.state === 'ACTIVE').length
   return (
-    <section className="sim-strip" aria-label="Unit state">
-      <div className={`sim-strip-state${tripped ? ' sim-strip-state--trip' : ''}`} role="status">
-        <span className="t-chip">Unit state</span>
-        <strong className="t-value-lg">{data.state}</strong>
-        <span className="t-body-sm">{data.stage ?? STATE_TEXT[data.state]}</span>
-      </div>
+    <section className="sim-unit" aria-label="Unit state">
+      <p className={`sim-unit-item${tripped ? ' sim-unit-item--trip' : ''}`} role="status">
+        <span className="sim-unit-key">Unit</span>
+        <strong>{data.state}</strong>
+        <span>{data.stage ?? STATE_TEXT[data.state]}</span>
+      </p>
       {data.first_out ? (
-        <div className="sim-strip-state--trip">
-          <span className="t-chip">First out</span>
-          <strong className="t-value-md">{data.first_out.text}</strong>
-          <span className="t-body-sm">
-            {data.first_out.value === null ? null : `${data.first_out.value}, limit ${data.first_out.limit}, `}at {simClock(data.first_out.clock_s)}
-          </span>
-        </div>
+        <p className="sim-unit-item sim-unit-item--trip">
+          <span className="sim-unit-key">First out</span>
+          <strong>{data.first_out.text}</strong>
+          <span>{data.first_out.value === null ? null : `${data.first_out.value}, limit ${data.first_out.limit}, `}at {simClock(data.first_out.clock_s)}</span>
+        </p>
       ) : null}
-      <div>
-        <span className="t-chip">Breaker</span>
-        <strong className="t-value-md">{data.breaker_closed ? 'CLOSED' : 'OPEN'}</strong>
-        <span className="t-body-sm">{data.breaker_closed ? 'connected to the grid' : 'not connected to the grid'}</span>
-      </div>
-      <div>
-        <span className="t-chip">Alarms</span>
-        <strong className="t-value-md">{active} active</strong>
-        <span className="t-body-sm"><a className="vw-link" href="#/sim-alarms">{unacknowledged} not acknowledged</a></span>
-      </div>
-      <div>
-        <span className="t-chip">Simulation time</span>
-        <strong className="t-value-md">{data.paused ? 'PAUSED' : `${data.speed}x`}</strong>
-        <span className="t-body-sm">wear {data.wear_factor}x</span>
-      </div>
+      <p className="sim-unit-item">
+        <span className="sim-unit-key">Breaker</span>
+        <strong>{data.breaker_closed ? 'CLOSED' : 'OPEN'}</strong>
+      </p>
+      <p className="sim-unit-item">
+        <span className="sim-unit-key">Alarms</span>
+        <strong>{active} active</strong>
+        <a className="vw-link" href="#/sim-alarms">{unacknowledged} not acknowledged</a>
+      </p>
+      <p className="sim-unit-item">
+        <span className="sim-unit-key">Speed</span>
+        <strong>{data.paused ? 'PAUSED' : `${data.speed}x`}</strong>
+        <span>wear {data.wear_factor}x</span>
+      </p>
     </section>
   )
 }

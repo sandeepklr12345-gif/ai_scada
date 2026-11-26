@@ -1,12 +1,13 @@
 /* Simulated plant views. Tokens only. */
 .sim-view { padding: var(--space-3xl) var(--space-2xl) var(--space-4xl); }
-.sim-strip { display: flex; flex-wrap: wrap; overflow: hidden; border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-surface-panel); }
-.sim-strip > div { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 150px; padding: var(--space-lg) var(--space-2xl); border-right: 1px solid var(--color-border-subtle); }
-.sim-strip .t-chip { color: var(--color-text-muted); }
-.sim-strip .t-body-sm { color: var(--color-text-secondary); }
-.sim-strip > .sim-strip-state--trip:nth-child(n) { background: var(--color-severity-l3-bg); }
-.sim-strip .sim-strip-state--trip * { color: var(--color-severity-l3-fg); }
-.sim-strip > .sim-strip-end { justify-content: center; margin-left: auto; padding-right: 0; border-right: 0; }
+/* The unit line under the top bar: label, value, note, one group per fact. */
+.sim-unit { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-2xl); min-width: 0; }
+.sim-unit-item { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 20px; }
+.sim-unit-key { color: var(--color-text-muted); }
+.sim-unit-item strong { color: var(--color-text-primary); font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+.sim-unit-item--trip { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-severity-l3-bg); }
+.sim-unit-item--trip, .sim-unit-item--trip :is(.sim-unit-key, strong) { color: var(--color-severity-l3-fg); }
+.app-sub .sim-desk { padding: var(--space-xs) 0 0; margin-top: var(--space-xs); border-top: 1px solid var(--color-border-subtle); border-bottom: 0; }
 
 .sim-desk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-xl); padding: var(--space-lg) 0; border-bottom: 1px solid var(--color-border-subtle); }
 .sim-label { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-text-secondary); }
@@ -83,5 +84,4 @@
 @media (max-width: 767px) {
   .sim-view { padding-inline: var(--space-lg); }
   .sim-face { padding: var(--space-lg); }
-  .sim-strip > div { min-width: 50%; padding: var(--space-md) var(--space-lg); }
 }

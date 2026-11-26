@@ -6,7 +6,7 @@ import { linePath, niceScale } from '../views/chart'
 import '../views/views.css'
 import { digitsOf, simClock, simValue, useSim, useSimState } from './client'
 import type { SimSeries, SimTag, SimTags } from './client'
-import { SimulatorGate, UnitStrip } from './parts'
+import { SimulatorGate } from './parts'
 
 const WINDOWS = [10, 30, 60, 240, 1440] as const
 const MAX_TAGS = 4
@@ -131,7 +131,6 @@ export function TrendsView() {
       {(data) => (
         <div className="sim-view">
           <Sheet title="Trends">
-            <UnitStrip data={data} />
             <div className="vw-controls">
               <div className="ds-toggle" role="group" aria-label="Window in simulated time">
                 {WINDOWS.map((value) => (

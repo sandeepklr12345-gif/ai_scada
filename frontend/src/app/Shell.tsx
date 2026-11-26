@@ -7,6 +7,7 @@ import { StatusMenu } from '../design/components'
 import type { ConnectionState } from '../design/components'
 import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
+import { CommandBar, UnitStrip } from '../sim/parts'
 import { ControlsView } from '../sim/ControlsView'
 import { FaultsView } from '../sim/FaultsView'
 import { HealthView } from '../sim/HealthView'
@@ -146,18 +147,23 @@ function simulatorPill(state: Resource<SimState>, lagging: boolean): Pill {
   return { state: 'online', note: lagging ? 'running behind' : undefined }
 }
 
-function SimulationStatus() {
+/** Pages where the operator can send a command; the name field shows only there. */
+const COMMAND_VIEWS: ReadonlySet<ViewId> = new Set(['controls', 'faults', 'health', 'sim-alarms'])
+
+function SimulationStatus({ view }: { view: ViewId }) {
   const state = useSimState()
   const status = useSim<SimStatus>('status', POLL_LOG_MS)
   return (
     <div className="app-sub">
       <div className="app-sub-row">
+        {state.status === 'ok' ? <UnitStrip data={state.data} /> : null}
         <Facts facts={[
           { label: 'Simulation clock', value: state.status === 'ok' ? simClock(state.data.clock_s) : null },
           { label: 'Updated', value: state.status === 'ok' ? localClock(state.at) : null },
         ]} />
         <StatusMenu items={[{ label: 'Simulator', ...simulatorPill(state, status.status === 'ok' && status.data.lagging) }]} />
       </div>
+      {COMMAND_VIEWS.has(view) ? <CommandBar /> : null}
     </div>
   )
 }
@@ -178,7 +184,7 @@ export default function Shell() {
   return (
     <div className="dx app-root">
       <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()} />
-      {source === 'simulation' ? <SimulationStatus /> : <ReplayStatus view={route.view} />}
+      {source === 'simulation' ? <SimulationStatus view={route.view} /> : <ReplayStatus view={route.view} />}
       <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
         <h1 id="view-title" className="ds-visually-hidden">{TITLES[route.view]}</h1>
         <ViewBoundary key={route.view}>

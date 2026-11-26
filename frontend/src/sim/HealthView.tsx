@@ -6,7 +6,7 @@ import '../views/views.css'
 import { AdviceList } from './advice'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, daysText, hoursText, simClock, simValue, useSim, useSimState } from './client'
 import type { SimHealth, SimHealthMachine, SimState } from './client'
-import { CommandBar, CommandButton, SimulatorGate, UnitStrip } from './parts'
+import { CommandButton, SimulatorGate } from './parts'
 
 const CAP = 8760
 const TICKS = [0, 2190, 4380, 6570, CAP]
@@ -188,8 +188,6 @@ export function HealthView() {
         return (
           <div className="sim-view">
             <Sheet title="Machine health">
-              <UnitStrip data={data} />
-              <CommandBar />
             </Sheet>
             <p className="t-body-md vw-note"><strong>Simulated failures only.</strong> {health?.note ?? ''}</p>
             {!health || !machine ? (

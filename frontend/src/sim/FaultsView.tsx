@@ -4,7 +4,7 @@ import { Section } from '../views/shared'
 import '../views/views.css'
 import { useSim, useSimState } from './client'
 import type { SimLimits, SimState } from './client'
-import { CommandBar, CommandButton, SimulatorGate, UnitStrip } from './parts'
+import { CommandButton, SimulatorGate } from './parts'
 
 const ONE_SHOT = 'load_rejection'
 /** What to watch for each fault. The simulator's own settings decide what happens. */
@@ -50,8 +50,6 @@ export function FaultsView() {
       {(data) => (
         <div className="sim-view">
           <Sheet title="Fault injection">
-            <UnitStrip data={data} />
-            <CommandBar />
           </Sheet>
           <p className="t-body-md vw-note"><strong>Instructor tool.</strong> It disturbs the simulated plant and nothing else. Each fault is written to the log with the name above. The AI is not told which fault is on; it sees the readings only.</p>
           <Section title="Faults">

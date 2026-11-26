@@ -8,7 +8,7 @@ import '../views/views.css'
 import { AdviceList } from './advice'
 import { POLL_LOG_MS, simClock, useSim, useSimState } from './client'
 import type { SimAlarm, SimCommands, SimEvents, SimHealth } from './client'
-import { CommandBar, CommandButton, SimulatorGate, UnitStrip } from './parts'
+import { CommandButton, SimulatorGate } from './parts'
 
 const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'ADVICE'] as const
 const LIMIT = 200
@@ -52,8 +52,6 @@ export function SimAlarmsView() {
       {(data) => (
         <div className="sim-view">
           <Sheet title="Alarms and log">
-            <UnitStrip data={data} />
-            <CommandBar />
           </Sheet>
 
           <Section title="Alarms now">

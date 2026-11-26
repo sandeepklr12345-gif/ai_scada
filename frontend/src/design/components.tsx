@@ -296,7 +296,7 @@ export function Readout(props: { label: string; value: string | null; unit: stri
 }
 
 /** A titled region: a heavy rule above, a hairline under the title. Used in place of a boxed card. */
-export function Sheet({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, meta, children }: { title: string; meta?: ReactNode; children?: ReactNode }) {
   return (
     <section className="ds-sheet" aria-label={title}>
       <header>

@@ -13,7 +13,7 @@ import { InspectorPanel } from '../views/shared'
 import '../views/views.css'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
 import type { SimHealth, SimState, SimTag, SimTags } from './client'
-import { SimulatorGate, UnitStrip } from './parts'
+import { SimulatorGate } from './parts'
 
 const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string }> = {
   CoalHandlingSystem: { tags: ['coal_flow'] },
@@ -161,7 +161,6 @@ export function PlantView() {
                   </div>
                 }
               >
-                <UnitStrip data={data} />
                 {!webgl || sceneNote !== null ? (
                   <p className="t-caption vw-note" role="status">
                     {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
