@@ -3,8 +3,9 @@
     python -X utf8 -m scripts.simulator.service
 
 It is separate from ``scripts/api`` on purpose: that API has no control path and keeps none. This one controls only the
-simulated plant. It opens no database but its own SQLite file and has no network client. There is **no login**: the name
-in a command is what the sender typed, so this must never be opened to a network.
+simulated plant. It opens no database but its own SQLite files and has no network client. A command needs a signed-in
+operator account whose role allows it (see ``access.py``); the log names that account. It still listens on this computer
+only: the sign-in is for the people at this desk, not a reason to open it to a network.
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from scripts.simulator import access
+from scripts.simulator.access import ID_RULE, Denied, Roster
 from scripts.simulator.advice import Advisor, Oracle
 from scripts.simulator.engine import ACTIONS, TAGS, Engine, Refused
 from scripts.simulator.store import Store, default_path
@@ -39,8 +42,9 @@ ALL_ACTIONS = {**ACTIONS, "advice": ["advice", "decision"]}
 class Runner:
     """Moves the engine in real time and keeps its history. Everything that touches the engine takes ``lock``."""
 
-    def __init__(self, store: Store, seed: int = 1, oracle: Optional[Oracle] = None) -> None:
+    def __init__(self, store: Store, seed: int = 1, oracle: Optional[Oracle] = None, roster: Optional[Roster] = None) -> None:
         self.store = store
+        self.roster = roster or Roster(":memory:")
         self.lock = threading.RLock()
         self.engine = Engine(seed=seed, on_event=store.add_event)
         self.advisor = Advisor(oracle or Oracle(None))
@@ -134,9 +138,23 @@ class Runner:
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    operator: str = Field(min_length=1, max_length=40, pattern=r"^[\w .'-]+$")
     action: str = Field(min_length=1, max_length=30)
     args: Dict[str, Any] = Field(default_factory=dict, max_length=4)
+
+
+class SignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    operator_id: str = Field(min_length=1, max_length=20)
+    password: str = Field(min_length=1, max_length=access.MAX_PASSWORD)
+
+
+class Empty(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+def bearer(request: Request) -> Optional[str]:
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return token.strip() or None if scheme.lower() == "bearer" else None
 
 
 def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
@@ -149,6 +167,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
         yield
         runner.stop()
         runner.store.close()
+        runner.roster.close()
 
     app = FastAPI(title="AI-SCADA simulated plant", lifespan=lifespan)
     app.state.runner = runner
@@ -170,7 +189,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
         response.headers["Cache-Control"] = "no-store"
         return response
 
-    app.add_middleware(CORSMiddleware, allow_origins=list(ORIGINS), allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
+    app.add_middleware(CORSMiddleware, allow_origins=list(ORIGINS), allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"],
                        expose_headers=["X-Data-Mode"])
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
 
@@ -222,16 +241,59 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
             return wrap(clock_s=round(runner.engine.clock_s, 1), state=runner.engine.state, **runner.advisor.view(runner.engine))
 
     @app.get("/sim/events")
-    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE)$")) -> Dict[str, Any]:
+    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE|ACCESS)$")) -> Dict[str, Any]:
         return wrap(events=runner.store.events(limit, kind))
 
     @app.get("/sim/commands")
     def command_log(limit: int = Query(200, ge=1, le=2000)) -> Dict[str, Any]:
-        return wrap(commands=runner.store.commands(limit), operator_note="The operator name is what the sender typed. There is no login.")
+        return wrap(commands=runner.store.commands(limit), operator_note="Each command is logged under the signed-in operator account that sent it.")
+
+    def access_event(text: str) -> None:
+        with runner.lock:
+            clock_s = runner.engine.clock_s
+        runner.store.add_event({"clock_s": clock_s, "kind": "ACCESS", "text": text})
+
+    @app.post("/sim/session")
+    def sign_in(body: SignIn) -> JSONResponse:
+        typed = body.operator_id.strip().upper()
+        shown = typed if ID_RULE.match(typed) else "an ID that is not valid"
+        try:
+            who = runner.roster.sign_in(typed, body.password)
+        except Denied as denied:
+            access_event(f"Sign-in refused for {shown}: {denied}")
+            return JSONResponse(wrap(detail=str(denied)), 401)
+        access_event(f"{who['name']} ({who['id']}) signed in as {who['role']}")
+        return JSONResponse(wrap(**who))
+
+    @app.get("/sim/session")
+    def session(request: Request) -> JSONResponse:
+        try:
+            return JSONResponse(wrap(**runner.roster.who(bearer(request))))
+        except Denied as denied:
+            return JSONResponse(wrap(detail=str(denied)), 401)
+
+    @app.post("/sim/session/end")
+    def sign_out(request: Request, _: Empty) -> Dict[str, Any]:
+        token = bearer(request)
+        try:
+            who = runner.roster.who(token)
+            access_event(f"{who['name']} ({who['id']}) signed out")
+        except Denied:
+            pass
+        runner.roster.sign_out(token)
+        return wrap(signed_in=False)
 
     @app.post("/sim/commands")
-    def command(body: Command) -> JSONResponse:
-        outcome = runner.command(body.operator, body.action, body.args)
+    def command(request: Request, body: Command) -> JSONResponse:
+        try:
+            who = runner.roster.who(bearer(request))
+        except Denied as denied:
+            return JSONResponse(wrap(detail=str(denied)), 401)
+        if body.action not in who["actions"]:
+            text = f"{body.action} needs a role that {who['role']} does not have."
+            access_event(f"{who['name']} ({who['id']}) refused: {text}")
+            return JSONResponse(wrap(detail=text), 403)
+        outcome = runner.command(f"{who['name']} ({who['id']})", body.action, body.args)
         return JSONResponse(wrap(**outcome), 200 if outcome["result"] == "ACCEPTED" else 409)
 
     return app
@@ -240,7 +302,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
 def main() -> None:
     import uvicorn
 
-    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle())), host=HOST, port=PORT)
+    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle(), roster=Roster(access.default_path()))), host=HOST, port=PORT)
 
 
 if __name__ == "__main__":

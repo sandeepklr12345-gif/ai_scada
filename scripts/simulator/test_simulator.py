@@ -25,9 +25,25 @@ from scripts.simulator import service as S  # noqa: E402
 from scripts.simulator import wear as W  # noqa: E402
 from scripts.simulator.advice import CONFIRM, MEAN_OF, Oracle  # noqa: E402
 from scripts.simulator.engine import ACTIONS, OFFLINE, RUNNING, STARTING, TAGS, TRIPPED, Engine, Refused  # noqa: E402
+from scripts.simulator.access import Roster  # noqa: E402
 from scripts.simulator.store import Store  # noqa: E402
 
 ORIGIN = {"Origin": "http://127.0.0.1:5173"}
+PASSWORD = "correct horse 1"
+
+
+def roster() -> Roster:
+    """Two test accounts; few hash rounds so the tests stay fast."""
+    r = Roster(":memory:", iterations=1000)
+    r.add("IN-TEST", "Test", "instructor", PASSWORD)
+    r.add("OP-TEST", "Tester", "operator", PASSWORD)
+    return r
+
+
+def signed(client, operator_id="IN-TEST"):
+    r = client.post("/sim/session", json={"operator_id": operator_id, "password": PASSWORD}, headers=ORIGIN)
+    assert r.status_code == 200, r.text
+    return {**ORIGIN, "Authorization": f"Bearer {r.json()['token']}"}
 
 
 def cmd(e, action, **args):
@@ -364,14 +380,14 @@ def test_every_action_has_a_handler_and_nothing_else_is_reachable():
 
 @pytest.fixture()
 def client():
-    app = S.create_app(lambda: S.Runner(Store(":memory:")), run=False)
+    app = S.create_app(lambda: S.Runner(Store(":memory:"), roster=roster()), run=False)
     with TestClient(app, base_url="http://127.0.0.1:8001") as c:
         c.runner = app.state.runner
         yield c
 
 
-def post(client, action, args=None, headers=ORIGIN, **extra):
-    return client.post("/sim/commands", json={"operator": "Test", "action": action, "args": args or {}, **extra}, headers=headers)
+def post(client, action, args=None, headers=None, **extra):
+    return client.post("/sim/commands", json={"action": action, "args": args or {}, **extra}, headers=signed(client) if headers is None else headers)
 
 
 def test_every_route_says_it_is_simulated(client):
@@ -385,7 +401,7 @@ def test_a_command_is_applied_and_logged_with_who_old_and_new(client):
     r = post(client, "setpoint", {"loop": "load", "value": 500})
     assert r.status_code == 200 and r.json()["result"] == "ACCEPTED" and "440.00 to 500.00" in r.json()["text"]
     row = client.get("/sim/commands").json()["commands"][0]
-    assert row["operator"] == "Test" and row["args"] == {"loop": "load", "value": 500} and row["result"] == "ACCEPTED" and row["utc"]
+    assert row["operator"] == "Test (IN-TEST)" and row["args"] == {"loop": "load", "value": 500} and row["result"] == "ACCEPTED" and row["utc"]
     assert client.runner.engine.loops["load"].setpoint == 500
 
 
@@ -409,14 +425,13 @@ def test_only_small_json_with_known_fields_is_read(client):
     assert client.post("/sim/commands", content="{}", headers={**ORIGIN, "Content-Type": "text/plain"}).status_code == 415
     assert post(client, "start", {"x": "y" * 5000}).status_code == 413
     assert post(client, "start", extra_field=1).status_code == 422
-    for operator in ("", " ", "x" * 41, "<b>me</b>"):
-        assert client.post("/sim/commands", json={"operator": operator, "action": "stop"}, headers=ORIGIN).status_code == 422
+    assert post(client, "stop", operator="typed name").status_code == 422  # the name comes from the sign-in, never the body
     assert client.runner.engine.state == RUNNING
 
 
 def test_no_other_route_takes_a_command(client):
     writes = [(r.path, m) for r in client.app.routes for m in (getattr(r, "methods", None) or ()) if m not in ("GET", "HEAD", "OPTIONS")]
-    assert writes == [("/sim/commands", "POST")]
+    assert sorted(writes) == [("/sim/commands", "POST"), ("/sim/session", "POST"), ("/sim/session/end", "POST")]
 
 
 def test_series_are_thinned_and_refuse_unknown_tags(client):
@@ -439,7 +454,7 @@ def test_events_reach_the_log(client):
 
 
 def test_a_command_that_cannot_be_logged_is_not_carried_out():
-    runner = S.Runner(Store(":memory:"))
+    runner = S.Runner(Store(":memory:"), roster=roster())
     runner.store.close()
     with pytest.raises(Exception):
         runner.command("Test", "emergency_stop", {})
@@ -447,7 +462,7 @@ def test_a_command_that_cannot_be_logged_is_not_carried_out():
 
 
 def test_the_real_time_thread_moves_the_plant_and_pauses():
-    runner = S.Runner(Store(":memory:"))
+    runner = S.Runner(Store(":memory:"), roster=roster())
     runner.command("Test", "speed", {"value": 60})
     runner.start()
     try:
@@ -464,7 +479,7 @@ def test_the_real_time_thread_moves_the_plant_and_pauses():
 
 
 def test_a_fault_in_the_loop_is_reported_not_hidden():
-    runner = S.Runner(Store(":memory:"))
+    runner = S.Runner(Store(":memory:"), roster=roster())
     runner.advance = lambda steps: 1 / 0
     runner.start()
     time.sleep(0.7)
@@ -514,7 +529,7 @@ class Said(Oracle):
 
 @pytest.fixture
 def advised():
-    runner = S.Runner(Store(":memory:"), oracle=Said())
+    runner = S.Runner(Store(":memory:"), oracle=Said(), roster=roster())
 
     def read(times=1):
         for _ in range(times):
@@ -526,7 +541,7 @@ def advised():
 
 
 def answer(client, **args):
-    return client.post("/sim/commands", json={"operator": "Tester", "action": "advice", "args": args}, headers=ORIGIN)
+    return client.post("/sim/commands", json={"action": "advice", "args": args}, headers=signed(client, "OP-TEST"))
 
 
 def raise_one(runner, read):
@@ -581,10 +596,10 @@ def test_an_answer_is_logged_and_moves_nothing(advised, decision, status):
     assert answer(client, advice=number, decision=decision).status_code == 200
     assert runner.engine.snapshot() == before
     a = client.get("/sim/health").json()["advice"][0]
-    assert (a["status"], a["decided_by"]) == (status, "Tester")
+    assert (a["status"], a["decided_by"]) == (status, "Tester (OP-TEST)")
     assert f"{status.lower()} by Tester" in client.get("/sim/events?kind=ADVICE").json()["events"][0]["text"]
     log = client.get("/sim/commands").json()["commands"][0]
-    assert (log["action"], log["operator"], log["result"]) == ("advice", "Tester", "ACCEPTED")
+    assert (log["action"], log["operator"], log["result"]) == ("advice", "Tester (OP-TEST)", "ACCEPTED")
     assert answer(client, advice=number, decision=decision).status_code == 409  # once only
     read(CONFIRM + 1)
     assert len(runner.advisor.advice) == 1  # not asked again

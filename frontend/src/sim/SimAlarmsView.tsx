@@ -10,7 +10,7 @@ import { POLL_LOG_MS, simClock, useSim, useSimState } from './client'
 import type { SimAlarm, SimCommands, SimEvents, SimHealth } from './client'
 import { CommandButton, SimulatorGate } from './parts'
 
-const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'ADVICE'] as const
+const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'ADVICE', 'ACCESS'] as const
 const LIMIT = 200
 const KIND_LEVEL: Record<string, 2 | 3> = { TRIP: 3, ALARM: 2 }
 

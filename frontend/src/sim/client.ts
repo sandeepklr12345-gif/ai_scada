@@ -60,22 +60,27 @@ export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
 
 /* ---- commands ---- */
 
-const KEY = 'ai-scada-sim-operator'
-/** The same rule as the simulator's, so a name it would refuse is caught while typing. */
-export const operatorOk = (name: string): boolean => /^[\p{L}\p{N}_ .'-]{1,40}$/u.test(name.trim()) && name.trim().length > 0
+/* The simulator checks every command against a signed-in operator account and its role (scripts/simulator/access.py).
+   The sign-in token is kept for this browser tab only and is sent with each command; the password is never kept. */
 
+const KEY = 'ai-scada-sim-session'
+
+export type Operator = { id: string; name: string; role: string; actions: string[] }
 export type Outcome = { ok: boolean; text: string; at: Date }
-export type CommandDesk = { operator: string; busy: boolean; last: Outcome | null }
+export type CommandDesk = { operator: Operator | null; busy: boolean; last: Outcome | null; signIn: { busy: boolean; error: string | null } }
+type Saved = Operator & { token: string }
 
-function savedOperator(): string {
+function saved(): Saved | null {
   try {
-    return window.localStorage.getItem(KEY) ?? ''
+    const raw = window.sessionStorage.getItem(KEY)
+    return raw ? (JSON.parse(raw) as Saved) : null
   } catch {
-    return ''
+    return null
   }
 }
 
-let desk: CommandDesk = { operator: savedOperator(), busy: false, last: null }
+let token: string | null = saved()?.token ?? null
+let desk: CommandDesk = { operator: strip(saved()), busy: false, last: null, signIn: { busy: false, error: null } }
 const listeners = new Set<() => void>()
 function update(change: Partial<CommandDesk>): void {
   desk = { ...desk, ...change }
@@ -89,13 +94,24 @@ const subscribe = (listener: () => void) => {
 }
 export const useCommandDesk = (): CommandDesk => useSyncExternalStore(subscribe, () => desk)
 
-export function setOperator(operator: string): void {
-  update({ operator })
+function strip(s: Saved | null): Operator | null {
+  return s ? { id: s.id, name: s.name, role: s.role, actions: s.actions } : null
+}
+
+function keep(next: Saved | null): void {
+  token = next?.token ?? null
   try {
-    window.localStorage.setItem(KEY, operator)
+    if (next) window.sessionStorage.setItem(KEY, JSON.stringify(next))
+    else window.sessionStorage.removeItem(KEY)
   } catch {
-    /* the name is then typed again next time */
+    /* then the sign-in lasts until the page is reloaded */
   }
+}
+
+/** Why `action` cannot be sent now, or null when it can. The simulator checks the same again. */
+export function whyNot(operator: Operator | null, action: string): string | null {
+  if (!operator) return 'Sign in as an operator first'
+  return operator.actions.includes(action) ? null : `Not allowed for the ${operator.role.toLowerCase()} role`
 }
 
 function explain(status: number, body: unknown): string {
@@ -104,20 +120,72 @@ function explain(status: number, body: unknown): string {
   return typeof detail === 'string' ? detail : `the simulator answered HTTP ${status}`
 }
 
+const post = (path: string, body: unknown, withToken: boolean) =>
+  fetch(`${simBase}/sim/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(withToken && token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
+  })
+
+function signedOut(why: string | null): void {
+  keep(null)
+  update({ operator: null, signIn: { busy: false, error: why } })
+}
+
+/** A token kept from earlier in this tab ends when the simulator restarts or the shift is over: ask once on load. */
+if (token) {
+  void fetch(`${simBase}/sim/session`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS) })
+    .then((response) => {
+      if (response.status === 401) signedOut('Your sign-in has ended. Sign in again.')
+    })
+    .catch(() => undefined)
+}
+
+/** Checks the ID and password with the simulator. True when signed in. */
+export async function signIn(operatorId: string, password: string): Promise<boolean> {
+  if (desk.signIn.busy) return false
+  update({ signIn: { busy: true, error: null } })
+  try {
+    const response = await post('session', { operator_id: operatorId.trim(), password }, false)
+    const body: unknown = await response.json().catch(() => null)
+    if (!response.ok) {
+      update({ signIn: { busy: false, error: explain(response.status, body) } })
+      return false
+    }
+    const who = body as Saved
+    keep({ token: who.token, id: who.id, name: who.name, role: who.role, actions: who.actions })
+    update({ operator: strip(who), last: null, signIn: { busy: false, error: null } })
+    return true
+  } catch {
+    update({ signIn: { busy: false, error: 'No answer from the simulator.' } })
+    return false
+  }
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await post('session/end', {}, true)
+  } catch {
+    /* the token is forgotten here anyway, and ends with the shift or a restart of the simulator */
+  }
+  signedOut(null)
+}
+
 /** Sends one command. True only when the simulator said it accepted it. */
 export async function sendCommand(action: string, args: Record<string, string | number | boolean> = {}): Promise<boolean> {
-  if (desk.busy || !operatorOk(desk.operator)) return false
+  if (desk.busy || whyNot(desk.operator, action) !== null) return false
   update({ busy: true })
   let outcome: Outcome
   try {
-    const response = await fetch(`${simBase}/sim/commands`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ operator: desk.operator.trim(), action, args }),
-      signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
-    })
+    const response = await post('commands', { action, args }, true)
     const body: unknown = await response.json().catch(() => null)
     outcome = { ok: response.ok, text: explain(response.status, body), at: new Date() }
+    if (response.status === 401) {
+      update({ busy: false, last: outcome })
+      signedOut(outcome.text)
+      return false
+    }
   } catch {
     outcome = { ok: false, text: 'No answer from the simulator. The command may or may not have been carried out: check the command log.', at: new Date() }
   }

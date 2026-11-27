@@ -4,14 +4,13 @@ import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { Sheet } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
-import { operatorOk, sendCommand, simValue, useCommandDesk, useSim, useSimState } from './client'
+import { sendCommand, simValue, useCommandDesk, useSim, useSimState, whyNot } from './client'
 import type { SimLimits, SimLoop, SimState } from './client'
 import { CommandButton, EmergencyStop, SimulatorGate } from './parts'
 
 const STEP: Record<string, [number, number]> = { load: [5, 20], pressure: [0.1, 0.5], temperature: [1, 5], level: [5, 20], oxygen: [0.1, 0.5], vacuum: [0.1, 0.5] }
 const SEQUENCE_LOOPS = new Set(['load', 'pressure', 'temperature'])
 const CURVES = new Set(['pressure', 'oxygen'])
-const NO_NAME = 'Type an operator name first'
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 const at = (fraction: number) => ({ '--at': `${clamp(fraction, 0, 1) * 100}%` }) as CSSProperties
@@ -21,7 +20,7 @@ function Entry(props: { label: string; unit: string; current: number; low: numbe
   const { label, unit, current, low, high, steps, blocked, action, args } = props
   const { operator, busy } = useCommandDesk()
   const [draft, setDraft] = useState('')
-  const reason = blocked ?? (operatorOk(operator) ? null : NO_NAME)
+  const reason = blocked ?? whyNot(operator, action)
   const value = Number(draft.replace(',', '.'))
   const valid = draft.trim() !== '' && Number.isFinite(value) && value >= low && value <= high
   const send = (to: number) => sendCommand(action, { ...args, value: Number(to.toFixed(3)) })
@@ -48,7 +47,7 @@ function Entry(props: { label: string; unit: string; current: number; low: numbe
 function ModeButton({ loop, mode, blocked }: { loop: SimLoop; mode: 'AUTO' | 'MANUAL'; blocked: string | null }) {
   const { operator, busy } = useCommandDesk()
   const on = loop.mode === mode
-  const reason = blocked ?? (operatorOk(operator) ? null : NO_NAME)
+  const reason = blocked ?? whyNot(operator, 'mode')
   return (
     <button
       type="button"
@@ -123,7 +122,7 @@ function Faceplate({ loop, data, target }: { loop: SimLoop; data: SimState; targ
 
 function Choices({ label, action, values, current }: { label: string; action: string; values: readonly number[]; current: number }) {
   const { operator, busy } = useCommandDesk()
-  const ready = operatorOk(operator)
+  const why = whyNot(operator, action)
   return (
     <div className="sim-choice">
       <span className="t-chip">{label}</span>
@@ -134,8 +133,8 @@ function Choices({ label, action, values, current }: { label: string; action: st
             type="button"
             aria-pressed={value === current}
             className={value === current ? 'is-on' : ''}
-            disabled={value !== current && (!ready || busy)}
-            title={ready ? undefined : NO_NAME}
+            disabled={value !== current && (why !== null || busy)}
+            title={why ?? undefined}
             onClick={() => {
               if (value !== current) void sendCommand(action, { value })
             }}

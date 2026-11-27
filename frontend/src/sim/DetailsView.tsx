@@ -79,7 +79,10 @@ export function SimDetailsView() {
             ...(limits ? [`Load ramps at ${limits.load_ramp_mw_per_min} MW per minute.`] : []),
             'MANUAL turns the controller off: the valve stays where the operator puts it. In AUTO the controller moves it.',
             'Load, pressure and temperature loops are held by the sequence while the unit is not RUNNING.',
-            commands?.operator_note ?? 'The operator name is written to the command log. There is no login.',
+            'Commands need a signed-in operator account. OPERATOR runs the unit; INSTRUCTOR can also inject faults and change speed, wear and pause.',
+            'Five wrong passwords lock an account for 15 minutes. A sign-in lasts one shift (8 h) and ends at sign-out or a simulator restart.',
+            'Accounts are added from a terminal on this computer: python -X utf8 -m scripts.simulator.access add ID "Name" operator',
+            commands?.operator_note ?? 'Each command is logged under the signed-in operator account that sent it.',
           ]} />
         </Group>
 
@@ -140,7 +143,7 @@ export function SimDetailsView() {
 
         <Group title="Faults" href="#/faults">
           <Notes items={[
-            'Instructor tool. It disturbs the simulated plant and nothing else. Each fault is written to the log with the operator name.',
+            'Instructor tool. It disturbs the simulated plant and nothing else. Only an INSTRUCTOR account can inject one, and each is logged under that account.',
             'The AI is not told which fault is on; it sees the readings only.',
             'Times are simulation time, so they pass faster at 10x and 60x. Size and speed of every fault are assumptions.',
           ]} />

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import type { Resource } from '../api/client'
 import { NotConnected } from '../design/components'
 import { localClock } from '../app/format'
-import { operatorOk, sendCommand, setOperator, simClock, useCommandDesk } from './client'
+import { sendCommand, signIn, signOut, simClock, useCommandDesk, whyNot } from './client'
 import type { SimState, UnitState } from './client'
 import './sim.css'
 
@@ -69,31 +69,55 @@ export function UnitStrip({ data }: { data: SimState }) {
   )
 }
 
-/** Who is sending commands, and what became of the last one. */
+/** Who is signed in to send commands, and what became of the last one. */
 export function CommandBar() {
-  const { operator, busy, last } = useCommandDesk()
-  const ok = operatorOk(operator)
+  const { operator, busy, last, signIn: state } = useCommandDesk()
+  const [id, setId] = useState('')
+  const [password, setPassword] = useState('')
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (id.trim() === '' || password === '') return
+    void signIn(id, password).then((ok) => { if (ok) setId('') })
+    setPassword('')
+  }
   return (
     <div className="sim-desk">
-      <label className="sim-label">
-        <span className="t-chip">Operator</span>
-        <input className="ds-field" value={operator} maxLength={40} placeholder="Your name" autoComplete="off" aria-invalid={operator !== '' && !ok} aria-describedby="sim-operator-note" onChange={(event) => setOperator(event.target.value)} />
-      </label>
+      {operator ? (
+        <p className="sim-who t-body-sm">
+          <span className="t-chip">Signed in</span>
+          <strong>{operator.name}</strong>
+          <span className="t-tag">{operator.id}</span>
+          <span className="sim-role t-chip">{operator.role}</span>
+          <button type="button" className="ds-button" onClick={() => void signOut()}>Sign out</button>
+        </p>
+      ) : (
+        <form className="sim-signin" onSubmit={submit} aria-label="Operator sign-in">
+          <label className="sim-label">
+            <span className="t-chip">Operator ID</span>
+            <input className="ds-field sim-id" value={id} maxLength={20} autoComplete="username" spellCheck={false} autoCapitalize="characters" aria-invalid={state.error !== null} aria-describedby="sim-operator-note" onChange={(event) => setId(event.target.value)} />
+          </label>
+          <label className="sim-label">
+            <span className="t-chip">Password</span>
+            <input className="ds-field sim-id" type="password" value={password} maxLength={128} autoComplete="current-password" aria-invalid={state.error !== null} onChange={(event) => setPassword(event.target.value)} />
+          </label>
+          <button type="submit" className="ds-button ds-button--main" disabled={state.busy || id.trim() === '' || password === ''}>{state.busy ? 'Checking…' : 'Sign in'}</button>
+        </form>
+      )}
       <p className="sim-desk-last t-body-sm" role="status" aria-live="polite">
-        {busy ? 'Sending…' : last ? (
+        {!operator ? (state.error ?? 'Controls are locked until an operator signs in.') : busy ? 'Sending…' : last ? (
           <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} t-chip`}>{last.ok ? 'ACCEPTED' : 'NOT CARRIED OUT'}</strong> {last.text} <span className="t-caption ds-muted">{localClock(last.at)}</span></>
-        ) : ok ? 'No command sent yet.' : operator === '' ? 'Type a name to enable the controls.' : "A name may have letters, numbers, spaces and . ' - only."}
+        ) : 'No command sent yet.'}
       </p>
-      <small id="sim-operator-note" className="t-caption ds-muted">Written to the command log.</small>
+      <small id="sim-operator-note" className="t-caption ds-muted">Commands are logged under your ID.</small>
     </div>
   )
 }
 
-/** A button that sends one command. Disabled without an operator name, while a command is on its way, or when `blocked` says why. */
+/** A button that sends one command. Disabled until a signed-in role allows the action, while a command is on its way, or when `blocked` says why. */
 export function CommandButton(props: { label: string; action: string; args?: Record<string, string | number | boolean>; kind?: 'main' | 'danger'; blocked?: string | null; name?: string; onSent?: (accepted: boolean) => void }) {
   const { label, action, args, kind, blocked = null, name, onSent } = props
   const { operator, busy } = useCommandDesk()
-  const reason = blocked ?? (operatorOk(operator) ? null : 'Type an operator name first')
+  const reason = blocked ?? whyNot(operator, action)
   return (
     <button
       type="button"
@@ -119,7 +143,7 @@ export function EmergencyStop({ blocked }: { blocked: string | null }) {
   }, [asking])
   const cancel = () => { returnFocus.current = true; setAsking(false) }
   if (!asking || blocked !== null) {
-    const reason = blocked ?? (operatorOk(operator) ? null : 'Type an operator name first')
+    const reason = blocked ?? whyNot(operator, 'emergency_stop')
     return <button ref={stopRef} type="button" className="ds-button ds-button--danger" disabled={reason !== null} title={reason ?? undefined} onClick={() => setAsking(true)}>Emergency stop…</button>
   }
   return (
