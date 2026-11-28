@@ -65,6 +65,7 @@ export type SimForecastTag = {
 export type SimForecastWarning = { id: string; tag: string; minutes: number; limit: number; point: number; low: number; high: number; severity: string; text: string }
 export type SimForecast = {
   clock_s: number; state: UnitState; layer: 1; status: string; note: string; horizons_minutes: number[]; origin_clock_s: number | null
+  step_minutes: number; model: string
   tags: SimForecastTag[]; warnings: SimForecastWarning[]; limits: Record<'reading' | 'interval' | 'source' | 'live', string>
 }
 export type SimLayer = { layer: number; name: string; reads: string | null; status: string; detail: string; page?: string }
@@ -227,7 +228,7 @@ export function simClock(seconds: number | null | undefined): string | null {
 const DIGITS: Record<string, number> = { MPa: 2, '%': 2, kPa: 2, 'mm/s': 2, rpm: 0, 't/h': 0 }
 export const digitsOf = (unit: string): number => DIGITS[unit] ?? 1
 export const simValue = (value: number | null | undefined, unit: string): string | null =>
-  value === null || value === undefined || !Number.isFinite(value) ? null : value.toFixed(digitsOf(unit))
+  value === null || value === undefined || !Number.isFinite(value) ? null : value.toFixed(digitsOf(unit)).replace(/^-(0\.?0*)$/, '$1')
 export const hoursText = (hours: number): string => `${Math.round(hours).toLocaleString('en-GB')} h`
 export const daysText = (hours: number): string => (hours < 48 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`)
 export const chanceText = (chance: number): string => (chance < 0.01 ? '< 1 %' : chance > 0.99 ? '> 99 %' : `${Math.round(chance * 100)} %`)

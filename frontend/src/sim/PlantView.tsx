@@ -36,7 +36,7 @@ type Ahead = { tags: Map<string, SimForecastTag>; ready: boolean; status: string
 
 /* AI layer 1 on the plant: the forecast next to each reading it covers. Where a pair failed its test the forecast is
    persistence, and the chip says so. */
-const READOUT_MINUTES = 15
+const READOUT_MINUTES = 10
 const sourceChip = (source: string) => <span className={`sfc-source t-chip${source === 'AI' ? '' : ' sfc-source--base'}`}>{source === 'AI' ? 'AI' : 'PERSIST'}</span>
 
 function readoutAhead(ahead: Ahead, id: string): ReactNode {

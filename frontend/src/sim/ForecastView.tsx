@@ -8,7 +8,8 @@ import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from '
 import type { SimForecast, SimForecastTag, SimSeries } from './client'
 import { SimulatorGate } from './parts'
 
-/* AI layer 1: eight process values forecast 5, 15 and 30 minutes of simulation time ahead (scripts/simulator/forecast.py).
+/* AI layer 1: eight process values forecast 2, 10 and 30 minutes of simulation time ahead by the research page's recipe,
+   linear regression on 2-minute rows (scripts/simulator/forecast.py).
    The AI is shown only where it passed its declared test; elsewhere persistence is shown, and the row says so. Each
    forecast is scored when its time comes, so the live error sits next to the test result. */
 
@@ -75,6 +76,7 @@ function Fan({ tag, rows, now, origin }: { tag: SimForecastTag; rows: SimSeries[
 const errorText = (value: number | null, unit: string) => (value === null ? '–' : `${simValue(value, unit)}`)
 
 function TagTable({ forecast }: { forecast: SimForecast }) {
+  const middle = forecast.horizons_minutes[Math.floor(forecast.horizons_minutes.length / 2)]
   return (
     <div className="vw-scroll" tabIndex={0} role="region" aria-label="Forecasts by tag">
       <table className="vw-table sim-table">
@@ -83,12 +85,12 @@ function TagTable({ forecast }: { forecast: SimForecast }) {
             <th scope="col" className="t-heading-md">Value</th>
             <th scope="col" className="t-heading-md vw-num">Now</th>
             {forecast.horizons_minutes.map((m) => <th key={m} scope="col" className="t-heading-md vw-num">+{m} min</th>)}
-            <th scope="col" className="t-heading-md vw-num">Live error at +15 min, AI / persistence</th>
+            <th scope="col" className="t-heading-md vw-num">Live error at +{middle} min, AI / persistence</th>
           </tr>
         </thead>
         <tbody>
           {forecast.tags.map((tag) => {
-            const live = tag.live.find((l) => l.minutes === 15)
+            const live = tag.live.find((l) => l.minutes === middle)
             return (
               <tr key={tag.id}>
                 <th scope="row" className="t-body-md">{tag.title} <span className="t-caption">{tag.unit}</span></th>
@@ -131,7 +133,7 @@ export function SimForecastView() {
             <>
               <p className="t-body-sm sim-read" role="status">
                 <strong className="t-chip">{forecast.status === 'ready' ? 'FORECASTING' : 'NOT FORECASTING'}</strong>{' '}
-                {forecast.status === 'ready' ? `Last forecast at ${simClock(forecast.origin_clock_s)} of the simulation clock, one every simulated minute.` : `${forecast.status.charAt(0).toUpperCase()}${forecast.status.slice(1)}.`}
+                {forecast.status === 'ready' ? `Last forecast at ${simClock(forecast.origin_clock_s)} of the simulation clock, one every ${forecast.step_minutes} simulated minutes. ${forecast.model}.` : `${forecast.status.charAt(0).toUpperCase()}${forecast.status.slice(1)}.`}
               </p>
               <Section title="Warnings for decision support">
                 {forecast.warnings.length === 0 ? (

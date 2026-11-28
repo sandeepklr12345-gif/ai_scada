@@ -1,10 +1,13 @@
-"""AI layer 1 of the simulated plant: eight process values forecast 5, 15 and 30 minutes ahead.
+"""AI layer 1 of the simulated plant: eight process values forecast 2, 10 and 30 minutes ahead, by the research recipe.
 
     python -X utf8 -m scripts.simulator.forecast data     # episodes into data/simulated_forecast (not in git)
     python -X utf8 -m scripts.simulator.forecast train    # train and validation only; fixes the model file
     python -X utf8 -m scripts.simulator.forecast test     # the test episodes once, after the model file is fixed
 
-Data, inputs, baseline and pass rules: ``config/simulated_forecast_protocol.json``, declared before any data was made.
+Data, inputs, baseline and pass rules: ``config/simulated_forecast_protocol.json`` (version 2), declared before any data
+was made. The model is the research page's 600 MW recipe (``scripts/modeling/freeze_600mw_models.py``): 2-minute rows,
+every current reading, hour and minute, lags of 1, 2, 5 and 10 rows of the key readings, and one plain
+LinearRegression per target predicting the absolute value.
 The episodes are made by the live engine itself, so the forecaster reads the same samples in training and in the
 running service. Where a tag and horizon did not pass its test, the live screen shows persistence and says so.
 Layer 2 (outage analysis) is ``outage_ai.py``; layer 3 (decision support) is ``advice.py``. Nothing here sends a command.
@@ -27,7 +30,7 @@ from typing import Any, Deque, Dict, List, Mapping, Optional, Tuple
 import joblib
 import numpy as np
 import sklearn
-from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import LinearRegression
 
 from scripts.simulator.engine import RUNNING, TAGS, Engine, Refused
 
@@ -38,14 +41,16 @@ MODEL = ROOT / "models" / "simulated_forecast" / "forecast_ai.joblib"
 REPORT = ROOT / "reports" / "simulated_forecast" / "forecast_ai_report.json"
 NOTE = "Trained and tested on the simulator only. It shows that the AI can read this simulator; it says nothing about a real plant."
 
-SAMPLE_S, MINUTE, WINDOW = 10, 6, 96  # a sample every 10 s; 6 samples are one minute; 96 are the 16 minutes an input reads
+SAMPLE_S, STEP = 10, 12  # a sample every 10 s; 12 samples are one 2-minute row, the research data's step
+LAGS = (1, 2, 5, 10)  # rows back, as the research: 2, 4, 10 and 20 minutes
+WINDOW = STEP * (max(LAGS) + 1)  # 132 samples: the 22 minutes an input reads
 SETPOINTS = [f"{loop}_setpoint" for loop in Engine.MEASURED]
-COLS = list(TAGS) + SETPOINTS
+COLS = list(TAGS) + SETPOINTS  # what the service records; the inputs read the TAGS only
 TARGETS = ("power", "steam_pressure", "steam_temperature", "drum_level", "oxygen", "condenser_pressure",
            "turbine_bearing_temperature", "generator_winding_temperature")
-HORIZONS = (5, 15, 30)
-SETTINGS = {"max_iter": 300, "learning_rate": 0.08, "max_leaf_nodes": 31, "min_samples_leaf": 100, "l2_regularization": 1.0,
-            "early_stopping": False, "random_state": 0}
+LAG_TAGS = ("power", "feedwater_flow", "steam_pressure", "steam_temperature", "steam_flow", "oxygen",
+            "drum_level", "condenser_pressure", "turbine_bearing_temperature", "generator_winding_temperature")
+HORIZONS = (2, 10, 30)
 INTERVAL = (0.1, 0.9)
 MAE_SHARE, COVERAGE = 0.9, (0.75, 0.85)
 LIVE_KEEP = 120  # scored forecasts kept per tag and horizon for the live error
@@ -53,6 +58,8 @@ LIVE_KEEP = 120  # scored forecasts kept per tag and horizon for the live error
 _AT = {c: i for i, c in enumerate(COLS)}
 _TAGS = np.array([_AT[t] for t in TAGS])
 _TARGETS = np.array([_AT[t] for t in TARGETS])
+_LAGGED = np.array([_AT[t] for t in LAG_TAGS])
+FEATURES = list(TAGS) + ["hour", "minute"] + [f"{t}_lag_{k}" for t in LAG_TAGS for k in LAGS]
 
 
 def load_protocol() -> Dict[str, Any]:
@@ -74,36 +81,40 @@ def key(tag: str, minutes: int) -> str:
 
 # ---- inputs: one function for the live window, one vectorised copy for the data (a test holds them equal)
 
-def _inputs(now: np.ndarray, five: np.ndarray, fifteen: np.ndarray, clock_s: np.ndarray) -> np.ndarray:
-    day = 2.0 * np.pi * (clock_s % 86400.0) / 86400.0
-    gap = now[..., _AT["load_setpoint"]] - now[..., _AT["load_target"]]
-    return np.concatenate([now, (now - five)[..., _TAGS], (now - fifteen)[..., _TAGS],
-                           np.stack([gap, np.sin(day), np.cos(day)], axis=-1)], axis=-1)
+def _inputs(now: np.ndarray, lagged: np.ndarray, clock_s: np.ndarray) -> np.ndarray:
+    """``now``: the origin's row (columns COLS); ``lagged``: the rows LAGS back, shape (..., len(LAGS), len(COLS))."""
+    day = np.asarray(clock_s, float) % 86400.0
+    time = np.stack([day // 3600.0, (day % 3600.0) // 60.0], axis=-1)
+    lags = np.swapaxes(lagged[..., _LAGGED], -1, -2)  # tag-major, as the research columns
+    return np.concatenate([now[..., _TAGS], time, lags.reshape(*lags.shape[:-2], -1)], axis=-1)
 
 
 def features(window: np.ndarray, clock_s: float) -> np.ndarray:
     """The inputs at the newest of ``window`` (the last WINDOW samples, oldest first, columns COLS)."""
-    return _inputs(window[-6:].mean(0), window[-36:-30].mean(0), window[-96:-90].mean(0), np.asarray(clock_s, float))
+    n = len(window)
+    row = lambda back: window[n - STEP * (back + 1):n - STEP * back].mean(0)  # noqa: E731
+    return _inputs(row(0), np.stack([row(k) for k in LAGS]), np.asarray(clock_s, float))
 
 
-def minute_means(samples: np.ndarray) -> np.ndarray:
-    """Row j is the mean of samples j-5 to j; rows 0 to 4 are not used."""
+def row_means(samples: np.ndarray) -> np.ndarray:
+    """Row j is the mean of samples j-11 to j (the 2 minutes ending at j); rows 0 to 10 are not used."""
     total = np.cumsum(np.vstack([np.zeros((1, samples.shape[1])), samples.astype(float)]), axis=0)
     out = np.full(samples.shape, np.nan)
-    out[MINUTE - 1:] = (total[MINUTE:] - total[:-MINUTE]) / MINUTE
+    out[STEP - 1:] = (total[STEP:] - total[:-STEP]) / STEP
     return out
 
 
 def episode_rows(samples: np.ndarray, first_clock_s: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Inputs, the origin's minute means of the targets, and the targets (NaN past the episode's end)."""
-    mean, n = minute_means(samples), len(samples)
-    origins = np.arange(WINDOW - 1, n, MINUTE)
+    """Inputs, the origin's rows of the targets, and the targets (NaN past the episode's end)."""
+    mean, n = row_means(samples), len(samples)
+    origins = np.arange(WINDOW - 1, n, STEP)
     if len(origins) == 0:
-        return np.empty((0, len(COLS) + 2 * len(TAGS) + 3)), np.empty((0, len(TARGETS))), np.empty((0, len(TARGETS), len(HORIZONS)))
-    x = _inputs(mean[origins], mean[origins - 30], mean[origins - 90], first_clock_s + origins * SAMPLE_S)
+        return np.empty((0, len(FEATURES))), np.empty((0, len(TARGETS))), np.empty((0, len(TARGETS), len(HORIZONS)))
+    lagged = np.stack([mean[origins - STEP * k] for k in LAGS], axis=1)
+    x = _inputs(mean[origins], lagged, first_clock_s + origins * SAMPLE_S)
     y = np.full((len(origins), len(TARGETS), len(HORIZONS)), np.nan)
     for k, minutes in enumerate(HORIZONS):
-        ahead = origins + minutes * MINUTE
+        ahead = origins + minutes * 60 // SAMPLE_S
         ok = ahead < n
         y[ok, :, k] = mean[ahead[ok]][:, _TARGETS]
     return x, mean[origins][:, _TARGETS], y
@@ -196,12 +207,15 @@ def load_set(name: str, folder: Path = OUT) -> Tuple[np.ndarray, np.ndarray, np.
 # ---- model
 
 def score(point: np.ndarray, low: np.ndarray, high: np.ndarray, truth: np.ndarray) -> Dict[str, float]:
-    return {"mae": round(float(np.mean(np.abs(point - truth))), 5), "inside": round(float(np.mean((truth >= low) & (truth <= high))), 4), "n": int(len(truth))}
+    error = point - truth
+    spread = float(np.sum((truth - truth.mean()) ** 2))
+    return {"mae": round(float(np.mean(np.abs(error))), 5), "inside": round(float(np.mean((truth >= low) & (truth <= high))), 4), "n": int(len(truth)),
+            "rmse": round(float(np.sqrt(np.mean(error ** 2))), 5), "r2": round(1.0 - float(np.sum(error ** 2)) / spread, 5) if spread > 0 else None}
 
 
 def predict(bundle: Mapping[str, Any], x: np.ndarray, now: np.ndarray, tag: str, minutes: int) -> Dict[str, np.ndarray]:
     k, j = key(tag, minutes), TARGETS.index(tag)
-    ai = now[:, j] + bundle["models"][k].predict(x)
+    ai = bundle["models"][k].predict(x)
     a, p = bundle["interval"][k]["ai"], bundle["interval"][k]["persistence"]
     return {"ai": ai, "ai_low": ai + a[0], "ai_high": ai + a[1], "persistence": now[:, j], "p_low": now[:, j] + p[0], "p_high": now[:, j] + p[1]}
 
@@ -214,13 +228,13 @@ def judge(ai: Mapping[str, float], persistence: Mapping[str, float]) -> str:
 def train(folder: Path = OUT, model_path: Path = MODEL) -> Dict[str, Any]:
     x, now, y = load_set("train", folder)
     xv, nowv, yv = load_set("validation", folder)
-    bundle: Dict[str, Any] = {"columns": COLS, "targets": TARGETS, "horizons": HORIZONS, "models": {}, "interval": {}}
+    bundle: Dict[str, Any] = {"columns": COLS, "features": FEATURES, "targets": TARGETS, "horizons": HORIZONS, "models": {}, "interval": {}}
     validation: Dict[str, Any] = {}
     for j, tag in enumerate(TARGETS):
         for h, minutes in enumerate(HORIZONS):
             k, ok, okv = key(tag, minutes), ~np.isnan(y[:, j, h]), ~np.isnan(yv[:, j, h])
-            bundle["models"][k] = HistGradientBoostingRegressor(**SETTINGS).fit(x[ok], y[ok, j, h] - now[ok, j])
-            errors = yv[okv, j, h] - (nowv[okv, j] + bundle["models"][k].predict(xv[okv]))
+            bundle["models"][k] = LinearRegression().fit(x[ok], y[ok, j, h])
+            errors = yv[okv, j, h] - bundle["models"][k].predict(xv[okv])
             stay = yv[okv, j, h] - nowv[okv, j]
             bundle["interval"][k] = {"ai": [float(np.quantile(errors, q)) for q in INTERVAL], "persistence": [float(np.quantile(stay, q)) for q in INTERVAL]}
             validation[k] = {"mae_ai": round(float(np.mean(np.abs(errors))), 5), "mae_persistence": round(float(np.mean(np.abs(stay))), 5), "n": int(okv.sum())}
@@ -229,9 +243,9 @@ def train(folder: Path = OUT, model_path: Path = MODEL) -> Dict[str, Any]:
     joblib.dump(bundle, model_path, compress=("xz", 6))
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     card = {"data_mode": "SIMULATED_PLANT", "layer": 1, "note": NOTE, "model_sha256": sha256(model_path), "protocol_sha256": sha256(PROTOCOL),
-            "data_sha256": {n: manifest["sets"][n]["sha256"] for n in ("train", "validation")}, "columns": COLS, "targets": TARGETS, "horizons_minutes": HORIZONS,
-            "settings": {**SETTINGS, "interval": INTERVAL, "library": f"scikit-learn {sklearn.__version__}", "numpy": np.__version__, "python": platform.python_version()},
-            "choices": "One fixed setting for every tag and horizon, chosen before training; nothing was tuned. Validation set only the 80 % intervals.",
+            "data_sha256": {n: manifest["sets"][n]["sha256"] for n in ("train", "validation")}, "features": FEATURES, "targets": TARGETS, "horizons_minutes": HORIZONS,
+            "settings": {"model": "LinearRegression() with scikit-learn defaults", "step_minutes": 2, "lags_rows": LAGS, "interval": INTERVAL, "library": f"scikit-learn {sklearn.__version__}", "numpy": np.__version__, "python": platform.python_version()},
+            "choices": "The research recipe (feature set D mapped to the simulator, plain LinearRegression), fixed before training; nothing was tuned. Validation set only the 80 % intervals.",
             "validation": validation}
     write_json(model_path.with_suffix(".json"), card)
     return card
@@ -289,7 +303,7 @@ class Forecaster:
         try:
             results = json.loads(report.read_text(encoding="utf-8"))
             self.bundle = load_model(model, results["model_sha256"])
-            if list(self.bundle["columns"]) != COLS:
+            if list(self.bundle["columns"]) != COLS or list(self.bundle.get("features", [])) != FEATURES:
                 raise ValueError("the model reads other columns")
             self.verdicts = {k: r["verdict"] for k, r in results["results"].items()}
             self.tests = {k: {"ai": r["ai"], "persistence": r["persistence"]} for k, r in results["results"].items()}
@@ -305,8 +319,8 @@ class Forecaster:
             return
         values = [row[c] for c in COLS]
         self.samples.append((clock_s, values))
-        if self.pending and len(self.samples) >= MINUTE:
-            mean = np.mean([v for _, v in list(self.samples)[-MINUTE:]], axis=0)
+        if self.pending and len(self.samples) >= STEP:
+            mean = np.mean([v for _, v in list(self.samples)[-STEP:]], axis=0)
             while self.pending and self.pending[0]["due"] <= clock_s + 0.5:
                 f = self.pending.popleft()
                 truth = float(mean[_AT[f["tag"]]])
@@ -316,20 +330,20 @@ class Forecaster:
         if self.bundle is None or self.fault or len(self.samples) < WINDOW:
             return None
         clock = self.samples[-1][0]
-        if clock < self._origin + 60.0 - 0.5:
+        if clock < self._origin + STEP * SAMPLE_S - 0.5:
             return None
         self._origin = clock
         return {"clock_s": clock, "window": np.array([v for _, v in self.samples], float)}
 
     def compute(self, job: Mapping[str, Any]) -> Dict[str, Any]:
         assert self.bundle is not None
-        x, now = features(job["window"], job["clock_s"])[None, :], job["window"][-MINUTE:].mean(0)[_TARGETS][None, :]
+        x, now = features(job["window"], job["clock_s"])[None, :], job["window"][-STEP:].mean(0)[_TARGETS][None, :]
         return {key(t, m): {k: float(v[0]) for k, v in predict(self.bundle, x, now, t, m).items()} for t in TARGETS for m in HORIZONS}
 
     def put(self, job: Mapping[str, Any], found: Mapping[str, Mapping[str, float]]) -> None:
         if not self.samples or self.samples[-1][0] < job["clock_s"]:  # the window broke while the model ran
             return
-        now = job["window"][-MINUTE:].mean(0)
+        now = job["window"][-STEP:].mean(0)
         self.latest = {"origin_clock_s": job["clock_s"], "now": {t: float(now[_AT[t]]) for t in TARGETS}, "found": dict(found)}
         for k, f in found.items():
             tag, minutes = k.split("@")
@@ -370,7 +384,8 @@ class Forecaster:
                          "verdicts": {str(m): self.verdicts.get(key(tag, m)) for m in HORIZONS}, "live": live})
         return {"layer": 1, "name": "Forecasting", "status": self.status(), "note": NOTE, "horizons_minutes": list(HORIZONS),
                 "origin_clock_s": None if self.latest is None else self.latest["origin_clock_s"], "tags": tags,
-                "limits": {"reading": f"One-minute means of the last {WINDOW * SAMPLE_S // 60} minutes of samples; a forecast every minute of simulation time while the unit runs.",
+                "step_minutes": STEP * SAMPLE_S // 60, "model": "Linear regression, the research page's recipe",
+                "limits": {"reading": f"2-minute means: every current reading, hour and minute, and key readings 2, 4, 10 and 20 minutes back (the research recipe); a forecast every 2 minutes of simulation time while the unit runs.",
                            "interval": "80 % interval, set on validation episodes.",
                            "source": f"The AI is shown where it passed its declared test (error at most {MAE_SHARE:g} of persistence's, interval holding {COVERAGE[0]:.0%} to {COVERAGE[1]:.0%}); elsewhere persistence, and the screen says so.",
                            "live": f"Each forecast is scored when its time comes; the last {LIVE_KEEP} per tag and horizon are kept."}}
