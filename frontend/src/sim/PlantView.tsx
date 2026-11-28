@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { setPlantDrive } from '../components/plant/drive'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
@@ -12,7 +13,7 @@ import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
 import { InspectorPanel } from '../views/shared'
 import '../views/views.css'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
-import type { SimHealth, SimState, SimTag, SimTags } from './client'
+import type { SimForecast, SimForecastTag, SimHealth, SimState, SimTag, SimTags } from './client'
 import { SimulatorGate } from './parts'
 
 const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string }> = {
@@ -31,6 +32,25 @@ const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string 
 const KEY_TAGS = ['power', 'steam_pressure', 'steam_temperature', 'drum_level', 'oxygen', 'condenser_pressure', 'turbine_speed', 'feedwater_flow', 'coal_flow']
 
 type Units = Map<string, SimTag>
+type Ahead = { tags: Map<string, SimForecastTag>; ready: boolean; status: string }
+
+/* AI layer 1 on the plant: the forecast next to each reading it covers. Where a pair failed its test the forecast is
+   persistence, and the chip says so. */
+const READOUT_MINUTES = 15
+const sourceChip = (source: string) => <span className={`sfc-source t-chip${source === 'AI' ? '' : ' sfc-source--base'}`}>{source === 'AI' ? 'AI' : 'PERSIST'}</span>
+
+function readoutAhead(ahead: Ahead, id: string): ReactNode {
+  const tag = ahead.tags.get(id)
+  const f = tag?.forecasts.find((x) => x.minutes === READOUT_MINUTES)
+  if (!tag || !f) return undefined
+  return (
+    <>
+      In {READOUT_MINUTES} min <span className="t-value-sm">{simValue(f.point, tag.unit)}</span>
+      <span>({simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)})</span>
+      {sourceChip(f.source)}
+    </>
+  )
+}
 
 const tap = (data: SimState, units: Units, id: string, caption: string): Tap => {
   const unit = units.get(id)?.unit ?? ''
@@ -62,8 +82,9 @@ function useSceneDrive(data: SimState | null) {
   useEffect(() => () => setPlantDrive(null), [])
 }
 
-function Inspector({ id, data, units, health }: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null }) {
+function Inspector({ id, data, units, health, ahead }: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null; ahead: Ahead }) {
   const { tags, machine: machineId } = READINGS[id]
+  const forecast = tags.filter((tag) => ahead.tags.has(tag))
   const machine = data.machines.find((m) => m.id === machineId)
   const estimate = health?.machines.find((m) => m.id === machineId)?.estimate
   const why = health?.missing ?? health?.blocked ?? 'no estimate yet'
@@ -78,6 +99,26 @@ function Inspector({ id, data, units, health }: { id: EquipmentId; data: SimStat
         })}
         <InspectorRow label="Simulation clock" value={simClock(data.clock_s)} />
       </InspectorBlock>
+      {forecast.length > 0 ? (
+        <InspectorBlock title="Forecast, AI layer 1" origin="DERIVED" href="#/sim-forecast">
+          {forecast.flatMap((tagId) => {
+            const tag = ahead.tags.get(tagId)!
+            if (!ahead.ready || tag.forecasts.length === 0) return [<InspectorRow key={tagId} label={tag.title} value={null} reason={ahead.status} />]
+            return [
+              <div key={tagId} className="ds-irow sfc-irow-head"><dt className="t-label-md">{tag.title}, {tag.unit}</dt><dd /></div>,
+              ...tag.forecasts.map((f) => (
+              <div key={`${tagId}-${f.minutes}`} className="ds-irow">
+                <dt className="t-body-sm">+{f.minutes} min</dt>
+                <dd>
+                  <span className="t-value-md">{simValue(f.point, tag.unit)}</span>
+                  <span className="t-caption"> {simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)}</span> {sourceChip(f.source)}
+                </dd>
+              </div>
+              )),
+            ]
+          })}
+        </InspectorBlock>
+      ) : null}
       {machine ? (
         <InspectorBlock title="Machine" origin="SIMULATED">
           <InspectorRow label="Wearing part" value={machine.part} />
@@ -124,6 +165,11 @@ export function PlantView() {
   const health = dataOf(useSim<SimHealth>('health', POLL_LOG_MS)) ?? null
   const tags = useSim<SimTags>('tags', POLL_SLOW_MS)
   const units: Units = useMemo(() => new Map((dataOf(tags)?.tags ?? []).map((tag) => [tag.id, tag])), [tags])
+  const forecast = dataOf(useSim<SimForecast>('forecast', POLL_LOG_MS))
+  const ahead: Ahead = useMemo(
+    () => ({ tags: new Map((forecast?.tags ?? []).map((tag) => [tag.id, tag])), ready: forecast?.status === 'ready', status: forecast?.status ?? 'forecasts not loaded yet' }),
+    [forecast],
+  )
   const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
   const webgl = webglAvailable()
   const [mode, setMode] = useState<PlantMode>(() => {
@@ -194,6 +240,7 @@ export function PlantView() {
                         origin="SIMULATED"
                         time={simClock(data.clock_s)}
                         scale={id === 'power' ? { min: '0', max: '600', fraction: value / 600 } : undefined}
+                        ahead={ahead.ready ? readoutAhead(ahead, id) : undefined}
                       />
                     )
                   })}
@@ -201,7 +248,7 @@ export function PlantView() {
               </Sheet>
             </div>
             <InspectorPanel reveal={selection.id}>
-              <Inspector id={selection.id} data={data} units={units} health={health} />
+              <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} />
             </InspectorPanel>
           </div>
         </div>

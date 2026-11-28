@@ -267,8 +267,8 @@ export function DisabledAction({ label, describedBy }: { label: string; describe
 export type ReadoutScale = { min: string; max: string; fraction: number }
 
 /** One instrument reading as a ruled row: label and replay time left, value right, an optional analog scale below. */
-export function Readout(props: { label: string; value: string | null; unit: string; origin: Origin; time: string | null; reason?: string; scale?: ReadoutScale }) {
-  const { label, value, unit, origin, time, reason, scale } = props
+export function Readout(props: { label: string; value: string | null; unit: string; origin: Origin; time: string | null; reason?: string; scale?: ReadoutScale; ahead?: ReactNode }) {
+  const { label, value, unit, origin, time, reason, scale, ahead } = props
   return (
     <article className="ds-readout">
       <h3 className="ds-readout-label t-label-md">{label}</h3>
@@ -291,6 +291,7 @@ export function Readout(props: { label: string; value: string | null; unit: stri
           <span className="t-caption">{scale.max}</span>
         </div>
       ) : null}
+      {ahead && value !== null ? <p className="ds-readout-ahead t-caption">{ahead}</p> : null}
     </article>
   )
 }
