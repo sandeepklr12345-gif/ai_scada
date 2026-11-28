@@ -129,3 +129,27 @@ def test_account_rules():
     assert roster.sign_in("OP-2", "another pass 2")["id"] == "OP-2"
     roster.remove("OP-2")
     assert roster.accounts() == []
+
+
+def test_a_role_change_applies_to_the_open_sign_in_at_once(setup):
+    client, roster = setup[0], setup[1]
+    token = sign_in(client, "OP-1").json()["token"]
+    assert command(client, token, "fault", {"fault": "tube_leak", "on": True}).status_code == 403
+    roster.set_role("op-1", "instructor")
+    assert command(client, token, "fault", {"fault": "tube_leak", "on": True}).status_code == 200
+    assert client.get("/sim/session", headers=auth(token)).json()["role"] == "INSTRUCTOR"
+    with pytest.raises(ValueError, match="the role is one of"):
+        roster.set_role("OP-1", "ADMIN")
+    with pytest.raises(ValueError):
+        roster.set_role("NOBODY", "OPERATOR")
+
+
+def test_the_role_command_line(tmp_path, monkeypatch, capsys):
+    file = tmp_path / "accounts.sqlite3"
+    monkeypatch.setattr(A, "default_path", lambda: file)
+    seed = A.Roster(file, iterations=1000)
+    seed.add("OP-7", "Mira", "OPERATOR", PASSWORD)
+    seed.close()
+    assert A.main(["role", "op-7", "instructor"]) == 0 and "Done: role OP-7" in capsys.readouterr().out
+    assert A.Roster(file, iterations=1000).accounts()[0]["role"] == "INSTRUCTOR"
+    assert A.main(["role", "OP-9", "OPERATOR"]) == 1 and "there is no OP-9" in capsys.readouterr().err
