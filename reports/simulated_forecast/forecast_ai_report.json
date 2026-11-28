@@ -1,0 +1,904 @@
+{
+  "data_mode": "SIMULATED_PLANT",
+  "layer": 1,
+  "note": "Trained and tested on the simulator only. It shows that the AI can read this simulator; it says nothing about a real plant.",
+  "model_sha256": "aa61bdef17aceb8c04c6acb65d010c952c1355fb37af0145adc12b4a322a1d36",
+  "protocol_sha256": "5c5a1da8dcda893d4975722a459894065fba70385543a3df18759c39738b2ce4",
+  "data_sha256": {
+    "test": "7cdea762b255f5336412cc6a4c2fa262b69999cc472aef9459a9c21156d04d5d"
+  },
+  "pass_rule": "PASSED when, on the test episodes, the AI's mean absolute error is at most 0.9 times persistence's and its 80 % interval holds between 0.75 and 0.85 of the targets. Otherwise FAILED, and the live screen shows persistence for that tag and horizon and says so.",
+  "results": {
+    "power@2": {
+      "ai": {
+        "mae": 1.616,
+        "inside": 0.7917,
+        "n": 26924,
+        "rmse": 2.84396,
+        "r2": 0.99886
+      },
+      "persistence": {
+        "mae": 3.82035,
+        "inside": 0.7948,
+        "n": 26924,
+        "rmse": 7.42945,
+        "r2": 0.99219
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 1.7473,
+          "inside": 0.757,
+          "n": 1313,
+          "rmse": 2.93453,
+          "r2": 0.99876
+        },
+        "persistence": {
+          "mae": 3.90126,
+          "inside": 0.7913,
+          "n": 1313,
+          "rmse": 7.49061,
+          "r2": 0.9919
+        }
+      }
+    },
+    "power@10": {
+      "ai": {
+        "mae": 15.4466,
+        "inside": 0.7848,
+        "n": 26604,
+        "rmse": 22.56489,
+        "r2": 0.92809
+      },
+      "persistence": {
+        "mae": 17.53457,
+        "inside": 0.7991,
+        "n": 26604,
+        "rmse": 32.54534,
+        "r2": 0.85042
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 16.30363,
+          "inside": 0.7626,
+          "n": 1285,
+          "rmse": 23.38727,
+          "r2": 0.92068
+        },
+        "persistence": {
+          "mae": 17.9408,
+          "inside": 0.793,
+          "n": 1285,
+          "rmse": 32.80527,
+          "r2": 0.84394
+        }
+      }
+    },
+    "power@30": {
+      "ai": {
+        "mae": 46.26966,
+        "inside": 0.8016,
+        "n": 25804,
+        "rmse": 59.71448,
+        "r2": 0.49806
+      },
+      "persistence": {
+        "mae": 44.98771,
+        "inside": 0.7993,
+        "n": 25804,
+        "rmse": 71.288,
+        "r2": 0.28463
+      },
+      "verdict": "FAILED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 47.00865,
+          "inside": 0.7959,
+          "n": 1215,
+          "rmse": 61.63851,
+          "r2": 0.42897
+        },
+        "persistence": {
+          "mae": 45.53434,
+          "inside": 0.8181,
+          "n": 1215,
+          "rmse": 70.80055,
+          "r2": 0.2466
+        }
+      }
+    },
+    "steam_pressure@2": {
+      "ai": {
+        "mae": 0.01503,
+        "inside": 0.789,
+        "n": 26924,
+        "rmse": 0.02323,
+        "r2": 0.99991
+      },
+      "persistence": {
+        "mae": 0.14885,
+        "inside": 0.7927,
+        "n": 26924,
+        "rmse": 0.27396,
+        "r2": 0.98696
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.0184,
+          "inside": 0.7304,
+          "n": 1313,
+          "rmse": 0.02817,
+          "r2": 0.99986
+        },
+        "persistence": {
+          "mae": 0.15155,
+          "inside": 0.7966,
+          "n": 1313,
+          "rmse": 0.27487,
+          "r2": 0.98661
+        }
+      }
+    },
+    "steam_pressure@10": {
+      "ai": {
+        "mae": 0.43995,
+        "inside": 0.7853,
+        "n": 26604,
+        "rmse": 0.67433,
+        "r2": 0.92118
+      },
+      "persistence": {
+        "mae": 0.56485,
+        "inside": 0.7991,
+        "n": 26604,
+        "rmse": 1.05022,
+        "r2": 0.80881
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.45625,
+          "inside": 0.772,
+          "n": 1285,
+          "rmse": 0.67895,
+          "r2": 0.91815
+        },
+        "persistence": {
+          "mae": 0.57209,
+          "inside": 0.7977,
+          "n": 1285,
+          "rmse": 1.05181,
+          "r2": 0.80355
+        }
+      }
+    },
+    "steam_pressure@30": {
+      "ai": {
+        "mae": 1.33711,
+        "inside": 0.8037,
+        "n": 25804,
+        "rmse": 1.72977,
+        "r2": 0.48288
+      },
+      "persistence": {
+        "mae": 1.32512,
+        "inside": 0.8029,
+        "n": 25804,
+        "rmse": 2.10235,
+        "r2": 0.23612
+      },
+      "verdict": "FAILED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 1.35558,
+          "inside": 0.8033,
+          "n": 1215,
+          "rmse": 1.78879,
+          "r2": 0.41869
+        },
+        "persistence": {
+          "mae": 1.33048,
+          "inside": 0.8222,
+          "n": 1215,
+          "rmse": 2.10788,
+          "r2": 0.1928
+        }
+      }
+    },
+    "steam_temperature@2": {
+      "ai": {
+        "mae": 0.18889,
+        "inside": 0.7891,
+        "n": 26924,
+        "rmse": 0.45526,
+        "r2": 0.98351
+      },
+      "persistence": {
+        "mae": 0.3893,
+        "inside": 0.7875,
+        "n": 26924,
+        "rmse": 0.72394,
+        "r2": 0.9583
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.18232,
+          "inside": 0.7784,
+          "n": 1313,
+          "rmse": 0.37484,
+          "r2": 0.99216
+        },
+        "persistence": {
+          "mae": 0.40252,
+          "inside": 0.7708,
+          "n": 1313,
+          "rmse": 0.69444,
+          "r2": 0.97308
+        }
+      }
+    },
+    "steam_temperature@10": {
+      "ai": {
+        "mae": 0.5838,
+        "inside": 0.7857,
+        "n": 26604,
+        "rmse": 1.21714,
+        "r2": 0.88299
+      },
+      "persistence": {
+        "mae": 0.75064,
+        "inside": 0.7898,
+        "n": 26604,
+        "rmse": 1.44133,
+        "r2": 0.83592
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.61053,
+          "inside": 0.7696,
+          "n": 1285,
+          "rmse": 1.13396,
+          "r2": 0.92899
+        },
+        "persistence": {
+          "mae": 0.75765,
+          "inside": 0.7829,
+          "n": 1285,
+          "rmse": 1.35986,
+          "r2": 0.89787
+        }
+      }
+    },
+    "steam_temperature@30": {
+      "ai": {
+        "mae": 1.03192,
+        "inside": 0.7924,
+        "n": 25804,
+        "rmse": 1.87093,
+        "r2": 0.7286
+      },
+      "persistence": {
+        "mae": 1.03883,
+        "inside": 0.7919,
+        "n": 25804,
+        "rmse": 2.01775,
+        "r2": 0.68433
+      },
+      "verdict": "FAILED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 1.15962,
+          "inside": 0.7588,
+          "n": 1215,
+          "rmse": 1.81234,
+          "r2": 0.82386
+        },
+        "persistence": {
+          "mae": 1.0872,
+          "inside": 0.7597,
+          "n": 1215,
+          "rmse": 1.95082,
+          "r2": 0.79592
+        }
+      }
+    },
+    "drum_level@2": {
+      "ai": {
+        "mae": 0.59732,
+        "inside": 0.7906,
+        "n": 26924,
+        "rmse": 0.96043,
+        "r2": 0.85153
+      },
+      "persistence": {
+        "mae": 1.72611,
+        "inside": 0.7881,
+        "n": 26924,
+        "rmse": 2.99075,
+        "r2": -0.43967
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.80903,
+          "inside": 0.7601,
+          "n": 1313,
+          "rmse": 1.5501,
+          "r2": 0.73884
+        },
+        "persistence": {
+          "mae": 1.79944,
+          "inside": 0.7647,
+          "n": 1313,
+          "rmse": 2.99898,
+          "r2": 0.02245
+        }
+      }
+    },
+    "drum_level@10": {
+      "ai": {
+        "mae": 1.2555,
+        "inside": 0.7888,
+        "n": 26604,
+        "rmse": 2.34329,
+        "r2": 0.11545
+      },
+      "persistence": {
+        "mae": 1.89315,
+        "inside": 0.7936,
+        "n": 26604,
+        "rmse": 3.03029,
+        "r2": -0.47924
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 1.46575,
+          "inside": 0.758,
+          "n": 1285,
+          "rmse": 2.66785,
+          "r2": 0.11013
+        },
+        "persistence": {
+          "mae": 2.29687,
+          "inside": 0.7346,
+          "n": 1285,
+          "rmse": 3.57357,
+          "r2": -0.59665
+        }
+      }
+    },
+    "drum_level@30": {
+      "ai": {
+        "mae": 1.40956,
+        "inside": 0.7917,
+        "n": 25804,
+        "rmse": 2.48911,
+        "r2": -6e-05
+      },
+      "persistence": {
+        "mae": 2.29501,
+        "inside": 0.792,
+        "n": 25804,
+        "rmse": 3.51661,
+        "r2": -0.9961
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 1.44711,
+          "inside": 0.7819,
+          "n": 1215,
+          "rmse": 2.49086,
+          "r2": 3e-05
+        },
+        "persistence": {
+          "mae": 2.67144,
+          "inside": 0.7432,
+          "n": 1215,
+          "rmse": 4.02307,
+          "r2": -1.60857
+        }
+      }
+    },
+    "oxygen@2": {
+      "ai": {
+        "mae": 0.03698,
+        "inside": 0.794,
+        "n": 26924,
+        "rmse": 0.06145,
+        "r2": 0.99804
+      },
+      "persistence": {
+        "mae": 0.0711,
+        "inside": 0.7909,
+        "n": 26924,
+        "rmse": 0.12338,
+        "r2": 0.99208
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.03806,
+          "inside": 0.7738,
+          "n": 1313,
+          "rmse": 0.06098,
+          "r2": 0.99801
+        },
+        "persistence": {
+          "mae": 0.07115,
+          "inside": 0.789,
+          "n": 1313,
+          "rmse": 0.12294,
+          "r2": 0.99192
+        }
+      }
+    },
+    "oxygen@10": {
+      "ai": {
+        "mae": 0.25348,
+        "inside": 0.7844,
+        "n": 26604,
+        "rmse": 0.36901,
+        "r2": 0.92932
+      },
+      "persistence": {
+        "mae": 0.29535,
+        "inside": 0.7936,
+        "n": 26604,
+        "rmse": 0.53706,
+        "r2": 0.85028
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.26357,
+          "inside": 0.772,
+          "n": 1285,
+          "rmse": 0.37771,
+          "r2": 0.92332
+        },
+        "persistence": {
+          "mae": 0.29496,
+          "inside": 0.7977,
+          "n": 1285,
+          "rmse": 0.53333,
+          "r2": 0.84711
+        }
+      }
+    },
+    "oxygen@30": {
+      "ai": {
+        "mae": 0.77207,
+        "inside": 0.7962,
+        "n": 25804,
+        "rmse": 0.99259,
+        "r2": 0.49025
+      },
+      "persistence": {
+        "mae": 0.75163,
+        "inside": 0.7915,
+        "n": 25804,
+        "rmse": 1.18599,
+        "r2": 0.27226
+      },
+      "verdict": "FAILED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.77016,
+          "inside": 0.8058,
+          "n": 1215,
+          "rmse": 1.00569,
+          "r2": 0.4364
+        },
+        "persistence": {
+          "mae": 0.74137,
+          "inside": 0.8214,
+          "n": 1215,
+          "rmse": 1.15234,
+          "r2": 0.26005
+        }
+      }
+    },
+    "condenser_pressure@2": {
+      "ai": {
+        "mae": 0.01605,
+        "inside": 0.7909,
+        "n": 26924,
+        "rmse": 0.02213,
+        "r2": 0.9991
+      },
+      "persistence": {
+        "mae": 0.04324,
+        "inside": 0.8,
+        "n": 26924,
+        "rmse": 0.07609,
+        "r2": 0.98935
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.0161,
+          "inside": 0.7944,
+          "n": 1313,
+          "rmse": 0.02087,
+          "r2": 0.99775
+        },
+        "persistence": {
+          "mae": 0.0423,
+          "inside": 0.8142,
+          "n": 1313,
+          "rmse": 0.06357,
+          "r2": 0.97911
+        }
+      }
+    },
+    "condenser_pressure@10": {
+      "ai": {
+        "mae": 0.10527,
+        "inside": 0.7963,
+        "n": 26604,
+        "rmse": 0.17254,
+        "r2": 0.94569
+      },
+      "persistence": {
+        "mae": 0.18358,
+        "inside": 0.7991,
+        "n": 26604,
+        "rmse": 0.32791,
+        "r2": 0.80383
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.1035,
+          "inside": 0.7907,
+          "n": 1285,
+          "rmse": 0.14815,
+          "r2": 0.88799
+        },
+        "persistence": {
+          "mae": 0.18307,
+          "inside": 0.807,
+          "n": 1285,
+          "rmse": 0.2857,
+          "r2": 0.58345
+        }
+      }
+    },
+    "condenser_pressure@30": {
+      "ai": {
+        "mae": 0.27624,
+        "inside": 0.7964,
+        "n": 25804,
+        "rmse": 0.48217,
+        "r2": 0.58531
+      },
+      "persistence": {
+        "mae": 0.34688,
+        "inside": 0.8013,
+        "n": 25804,
+        "rmse": 0.5981,
+        "r2": 0.36192
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.25264,
+          "inside": 0.8148,
+          "n": 1215,
+          "rmse": 0.35744,
+          "r2": 0.36552
+        },
+        "persistence": {
+          "mae": 0.36349,
+          "inside": 0.7712,
+          "n": 1215,
+          "rmse": 0.54381,
+          "r2": -0.46862
+        }
+      }
+    },
+    "turbine_bearing_temperature@2": {
+      "ai": {
+        "mae": 0.06224,
+        "inside": 0.8012,
+        "n": 26924,
+        "rmse": 0.08067,
+        "r2": 0.99726
+      },
+      "persistence": {
+        "mae": 0.09452,
+        "inside": 0.7982,
+        "n": 26924,
+        "rmse": 0.14407,
+        "r2": 0.99128
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.05958,
+          "inside": 0.8096,
+          "n": 1313,
+          "rmse": 0.07513,
+          "r2": 0.9981
+        },
+        "persistence": {
+          "mae": 0.09264,
+          "inside": 0.8012,
+          "n": 1313,
+          "rmse": 0.12001,
+          "r2": 0.99515
+        }
+      }
+    },
+    "turbine_bearing_temperature@10": {
+      "ai": {
+        "mae": 0.15378,
+        "inside": 0.7859,
+        "n": 26604,
+        "rmse": 0.30398,
+        "r2": 0.96109
+      },
+      "persistence": {
+        "mae": 0.26667,
+        "inside": 0.8001,
+        "n": 26604,
+        "rmse": 0.47204,
+        "r2": 0.90616
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.15674,
+          "inside": 0.7712,
+          "n": 1285,
+          "rmse": 0.2204,
+          "r2": 0.98356
+        },
+        "persistence": {
+          "mae": 0.2665,
+          "inside": 0.7961,
+          "n": 1285,
+          "rmse": 0.42172,
+          "r2": 0.93982
+        }
+      }
+    },
+    "turbine_bearing_temperature@30": {
+      "ai": {
+        "mae": 0.56903,
+        "inside": 0.8008,
+        "n": 25804,
+        "rmse": 0.76938,
+        "r2": 0.74834
+      },
+      "persistence": {
+        "mae": 0.61852,
+        "inside": 0.8008,
+        "n": 25804,
+        "rmse": 0.96125,
+        "r2": 0.60716
+      },
+      "verdict": "FAILED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.57837,
+          "inside": 0.7926,
+          "n": 1215,
+          "rmse": 0.76479,
+          "r2": 0.79423
+        },
+        "persistence": {
+          "mae": 0.61912,
+          "inside": 0.8173,
+          "n": 1215,
+          "rmse": 0.92809,
+          "r2": 0.69698
+        }
+      }
+    },
+    "generator_winding_temperature@2": {
+      "ai": {
+        "mae": 0.11827,
+        "inside": 0.7877,
+        "n": 26924,
+        "rmse": 0.15292,
+        "r2": 0.99987
+      },
+      "persistence": {
+        "mae": 0.59038,
+        "inside": 0.7978,
+        "n": 26924,
+        "rmse": 0.96735,
+        "r2": 0.99498
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.11982,
+          "inside": 0.789,
+          "n": 1313,
+          "rmse": 0.1513,
+          "r2": 0.99988
+        },
+        "persistence": {
+          "mae": 0.60165,
+          "inside": 0.7936,
+          "n": 1313,
+          "rmse": 0.9724,
+          "r2": 0.99507
+        }
+      }
+    },
+    "generator_winding_temperature@10": {
+      "ai": {
+        "mae": 1.11949,
+        "inside": 0.7832,
+        "n": 26604,
+        "rmse": 1.7035,
+        "r2": 0.98445
+      },
+      "persistence": {
+        "mae": 2.68925,
+        "inside": 0.7974,
+        "n": 26604,
+        "rmse": 4.57293,
+        "r2": 0.88797
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 1.1702,
+          "inside": 0.779,
+          "n": 1285,
+          "rmse": 1.74475,
+          "r2": 0.98406
+        },
+        "persistence": {
+          "mae": 2.73122,
+          "inside": 0.7914,
+          "n": 1285,
+          "rmse": 4.5967,
+          "r2": 0.88933
+        }
+      }
+    },
+    "generator_winding_temperature@30": {
+      "ai": {
+        "mae": 6.10267,
+        "inside": 0.7981,
+        "n": 25804,
+        "rmse": 8.04422,
+        "r2": 0.65454
+      },
+      "persistence": {
+        "mae": 7.11011,
+        "inside": 0.7986,
+        "n": 25804,
+        "rmse": 10.98277,
+        "r2": 0.35605
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 6.36307,
+          "inside": 0.777,
+          "n": 1215,
+          "rmse": 8.36506,
+          "r2": 0.62038
+        },
+        "persistence": {
+          "mae": 7.1539,
+          "inside": 0.8058,
+          "n": 1215,
+          "rmse": 10.89826,
+          "r2": 0.35565
+        }
+      }
+    },
+    "feedwater_mismatch@2": {
+      "ai": {
+        "mae": 0.43523,
+        "inside": 0.7806,
+        "n": 26924,
+        "rmse": 0.71358,
+        "r2": 0.99916
+      },
+      "persistence": {
+        "mae": 2.39626,
+        "inside": 0.7886,
+        "n": 26924,
+        "rmse": 4.46687,
+        "r2": 0.96727
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 0.65713,
+          "inside": 0.7273,
+          "n": 1313,
+          "rmse": 1.31206,
+          "r2": 0.99258
+        },
+        "persistence": {
+          "mae": 2.96802,
+          "inside": 0.7639,
+          "n": 1313,
+          "rmse": 5.29706,
+          "r2": 0.8791
+        }
+      }
+    },
+    "feedwater_mismatch@10": {
+      "ai": {
+        "mae": 2.40016,
+        "inside": 0.7862,
+        "n": 26604,
+        "rmse": 4.47662,
+        "r2": 0.96747
+      },
+      "persistence": {
+        "mae": 3.50793,
+        "inside": 0.7909,
+        "n": 26604,
+        "rmse": 6.49309,
+        "r2": 0.93157
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 3.99849,
+          "inside": 0.7331,
+          "n": 1285,
+          "rmse": 9.61527,
+          "r2": -0.99486
+        },
+        "persistence": {
+          "mae": 6.07945,
+          "inside": 0.737,
+          "n": 1285,
+          "rmse": 14.47582,
+          "r2": -3.52141
+        }
+      }
+    },
+    "feedwater_mismatch@30": {
+      "ai": {
+        "mae": 2.96473,
+        "inside": 0.7847,
+        "n": 25804,
+        "rmse": 7.61858,
+        "r2": 0.90833
+      },
+      "persistence": {
+        "mae": 4.19421,
+        "inside": 0.7916,
+        "n": 25804,
+        "rmse": 9.00981,
+        "r2": 0.87179
+      },
+      "verdict": "PASSED",
+      "during_tube_leak": {
+        "ai": {
+          "mae": 5.24008,
+          "inside": 0.7193,
+          "n": 1215,
+          "rmse": 14.6983,
+          "r2": -9.99239
+        },
+        "persistence": {
+          "mae": 7.39743,
+          "inside": 0.7374,
+          "n": 1215,
+          "rmse": 18.76795,
+          "r2": -16.92221
+        }
+      }
+    }
+  }
+}
