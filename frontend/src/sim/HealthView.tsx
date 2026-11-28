@@ -4,6 +4,7 @@ import { NotConnected, Sheet } from '../design/components'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
+import { AiLayers } from './AiLayers'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, daysText, hoursText, simClock, simValue, useSim, useSimState } from './client'
 import type { SimHealth, SimHealthMachine, SimState } from './client'
 import { VERDICT } from './notes'
@@ -158,7 +159,8 @@ export function HealthView() {
         const machine = health?.machines.find((m) => m.id === selected)
         return (
           <div className="sim-view">
-            <Sheet title="Machine health" meta="Simulated failures only." />
+            <Sheet title="Machine health" meta="AI layers 2 and 3. Simulated failures only." />
+            <Section title="AI layers"><AiLayers here="health" /></Section>
             {!health || !machine ? (
               resource.status === 'error' ? <NotConnected reason={`Machine health: ${resource.message}`} /> : <p className="t-caption vw-loading" role="status">Loading machine health…</p>
             ) : (

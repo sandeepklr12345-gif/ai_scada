@@ -15,6 +15,7 @@ import { HealthView } from '../sim/HealthView'
 import { PlantView } from '../sim/PlantView'
 import { SimAlarmsView } from '../sim/SimAlarmsView'
 import { TrendsView } from '../sim/TrendsView'
+import { SimForecastView } from '../sim/ForecastView'
 import { Alarms } from '../views/Alarms'
 import { Details } from '../views/Details'
 import { Forecast } from '../views/Forecast'
@@ -34,6 +35,7 @@ const SIM_PAGES: Item[] = [
   { view: 'plant', label: 'Plant' },
   { view: 'controls', label: 'Controls' },
   { view: 'trends', label: 'Trends' },
+  { view: 'sim-forecast', label: 'Forecasts' },
   { view: 'health', label: 'Machine health' },
   { view: 'sim-alarms', label: 'Alarms and log' },
   { view: 'faults', label: 'Fault injection' },
@@ -62,6 +64,7 @@ function View({ route }: { route: Route }): ReactNode {
     case 'overview': return <Overview />
     case 'controls': return <ControlsView />
     case 'trends': return <TrendsView />
+    case 'sim-forecast': return <SimForecastView />
     case 'health': return <HealthView />
     case 'sim-alarms': return <SimAlarmsView />
     case 'faults': return <FaultsView />

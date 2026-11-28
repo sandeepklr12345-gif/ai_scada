@@ -12,6 +12,7 @@ const PAGES: { view: ViewId; label: string }[] = [
   { view: 'plant', label: 'Plant' },
   { view: 'controls', label: 'Controls' },
   { view: 'trends', label: 'Trends' },
+  { view: 'sim-forecast', label: 'Forecasts' },
   { view: 'health', label: 'Machine health' },
   { view: 'sim-alarms', label: 'Alarms' },
   { view: 'faults', label: 'Faults' },

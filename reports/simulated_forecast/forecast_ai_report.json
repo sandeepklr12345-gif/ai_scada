@@ -1,0 +1,325 @@
+{
+  "data_mode": "SIMULATED_PLANT",
+  "layer": 1,
+  "note": "Trained and tested on the simulator only. It shows that the AI can read this simulator; it says nothing about a real plant.",
+  "model_sha256": "683ad6d53c69451f62d5e655bc86cb25be54c60cf821a4a4feb87fbbe1c1b363",
+  "protocol_sha256": "f1a64614e4e24b17b36262e84c368cee147c021aae185310fd127f5b37bfd94e",
+  "data_sha256": {
+    "test": "277852280ac5710729967b77449e0371be63df1ca0df36d4bbf6731d527effe4"
+  },
+  "pass_rule": "PASSED when, on the test episodes, the AI's mean absolute error is at most 0.9 times persistence's and its 80 % interval holds between 0.75 and 0.85 of the targets. Otherwise FAILED, and the live screen shows persistence for that tag and horizon and says so.",
+  "results": {
+    "power@5": {
+      "ai": {
+        "mae": 2.78153,
+        "inside": 0.7849,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 8.75391,
+        "inside": 0.8013,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "power@15": {
+      "ai": {
+        "mae": 19.21077,
+        "inside": 0.7891,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 24.29825,
+        "inside": 0.8013,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "power@30": {
+      "ai": {
+        "mae": 44.88209,
+        "inside": 0.7958,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 43.36573,
+        "inside": 0.7914,
+        "n": 51905
+      },
+      "verdict": "FAILED"
+    },
+    "steam_pressure@5": {
+      "ai": {
+        "mae": 0.02647,
+        "inside": 0.8014,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 0.3121,
+        "inside": 0.8015,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "steam_pressure@15": {
+      "ai": {
+        "mae": 0.49532,
+        "inside": 0.7827,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 0.78929,
+        "inside": 0.8033,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "steam_pressure@30": {
+      "ai": {
+        "mae": 1.32748,
+        "inside": 0.793,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 1.32401,
+        "inside": 0.7965,
+        "n": 51905
+      },
+      "verdict": "FAILED"
+    },
+    "steam_temperature@5": {
+      "ai": {
+        "mae": 0.34204,
+        "inside": 0.7887,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 0.78415,
+        "inside": 0.8103,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "steam_temperature@15": {
+      "ai": {
+        "mae": 0.82091,
+        "inside": 0.8016,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 1.03148,
+        "inside": 0.8105,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "steam_temperature@30": {
+      "ai": {
+        "mae": 1.25493,
+        "inside": 0.7956,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 1.2234,
+        "inside": 0.8088,
+        "n": 51905
+      },
+      "verdict": "FAILED"
+    },
+    "drum_level@5": {
+      "ai": {
+        "mae": 0.61496,
+        "inside": 0.7962,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 1.51595,
+        "inside": 0.807,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "drum_level@15": {
+      "ai": {
+        "mae": 0.82684,
+        "inside": 0.8003,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 1.38603,
+        "inside": 0.801,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "drum_level@30": {
+      "ai": {
+        "mae": 0.91623,
+        "inside": 0.8063,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 1.45115,
+        "inside": 0.8046,
+        "n": 51905
+      },
+      "verdict": "PASSED"
+    },
+    "oxygen@5": {
+      "ai": {
+        "mae": 0.05268,
+        "inside": 0.7965,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 0.15349,
+        "inside": 0.8025,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "oxygen@15": {
+      "ai": {
+        "mae": 0.3228,
+        "inside": 0.792,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 0.41218,
+        "inside": 0.8009,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "oxygen@30": {
+      "ai": {
+        "mae": 0.75541,
+        "inside": 0.7982,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 0.73312,
+        "inside": 0.7895,
+        "n": 51905
+      },
+      "verdict": "FAILED"
+    },
+    "condenser_pressure@5": {
+      "ai": {
+        "mae": 0.03996,
+        "inside": 0.7813,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 0.09368,
+        "inside": 0.8016,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "condenser_pressure@15": {
+      "ai": {
+        "mae": 0.15772,
+        "inside": 0.7887,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 0.21513,
+        "inside": 0.7965,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "condenser_pressure@30": {
+      "ai": {
+        "mae": 0.23871,
+        "inside": 0.7813,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 0.2995,
+        "inside": 0.7931,
+        "n": 51905
+      },
+      "verdict": "PASSED"
+    },
+    "turbine_bearing_temperature@5": {
+      "ai": {
+        "mae": 0.0852,
+        "inside": 0.8005,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 0.17829,
+        "inside": 0.8035,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "turbine_bearing_temperature@15": {
+      "ai": {
+        "mae": 0.21814,
+        "inside": 0.7939,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 0.37315,
+        "inside": 0.8001,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "turbine_bearing_temperature@30": {
+      "ai": {
+        "mae": 0.5504,
+        "inside": 0.7894,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 0.61387,
+        "inside": 0.7947,
+        "n": 51905
+      },
+      "verdict": "PASSED"
+    },
+    "generator_winding_temperature@5": {
+      "ai": {
+        "mae": 0.19325,
+        "inside": 0.8001,
+        "n": 53905
+      },
+      "persistence": {
+        "mae": 1.35323,
+        "inside": 0.8017,
+        "n": 53905
+      },
+      "verdict": "PASSED"
+    },
+    "generator_winding_temperature@15": {
+      "ai": {
+        "mae": 1.63518,
+        "inside": 0.7829,
+        "n": 53105
+      },
+      "persistence": {
+        "mae": 3.77894,
+        "inside": 0.8009,
+        "n": 53105
+      },
+      "verdict": "PASSED"
+    },
+    "generator_winding_temperature@30": {
+      "ai": {
+        "mae": 5.60782,
+        "inside": 0.7995,
+        "n": 51905
+      },
+      "persistence": {
+        "mae": 6.87033,
+        "inside": 0.7931,
+        "n": 51905
+      },
+      "verdict": "PASSED"
+    }
+  }
+}

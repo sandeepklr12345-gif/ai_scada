@@ -1,4 +1,7 @@
-"""What the AI says about the running simulated plant, and what the operator answers.
+"""AI layer 3, decision support: what the AI proposes about the running simulated plant, and what the operator answers.
+
+It reads layer 2 (outage analysis, ``outage_ai.py``) for maintenance proposals and layer 1 (forecasting, ``forecast.py``)
+for warnings that a forecast crosses an alarm limit.
 
 It reads the one-minute mean of the readings, as the training data did, and only while the unit runs at a settled load:
 starts, stops and ramps were not in that data. Where the AI did not pass its declared test, the hours baseline is shown
@@ -15,6 +18,7 @@ from typing import Any, Deque, Dict, List, Mapping, Optional
 import numpy as np
 
 from scripts.simulator.engine import RUNNING, TAGS, Engine, Refused
+from scripts.simulator.forecast import HORIZONS, TARGETS, Forecaster
 from scripts.simulator.lives import INPUTS, MEAN_OF
 from scripts.simulator.outage_ai import MODEL, NOTE, REPORT, load_model
 from scripts.simulator.wear import MACHINES
@@ -34,6 +38,7 @@ DECISIONS = {"accept": "ACCEPTED", "reject": "REJECTED"}
 LIMITS = {
     "reading": f"One-minute mean, at a load that has not moved more than {LOAD_MOVED_MW:g} MW for {SETTLE_S // 60} minutes of simulation time.",
     "proposal": f"SOON when an outage in 30 running days is at least {LIKELY:.0%} likely or the middle estimate is under 720 h; NOW at 7 days or 168 h. It must hold for {CONFIRM} readings. These limits are assumptions.",
+    "forecast_warning": "A warning when a forecast of layer 1 passes an alarm limit that the value has not reached yet, at the nearest horizon, only where the AI passed its test for that tag and horizon. It proposes nothing and sends nothing.",
     "reasons": "Each of the machine's own readings is put back to its usual value at this load, one at a time; the effect is the change in the estimate, and effects do not add up. Cooling water is not named as a reason because it follows the weather. Usual is the median in the training data while the machine was far from its end.",
 }
 
@@ -105,6 +110,7 @@ class Advisor:
         self.advice: List[Dict[str, Any]] = []
         self.held: Dict[str, List[str]] = {m: [] for m in MACHINES}
         self.next_id = 1
+        self.warnings: List[Dict[str, Any]] = []
 
     # ---- reading the plant
 
@@ -211,6 +217,36 @@ class Advisor:
         text = f"AI proposal {a['id']} {DECISIONS[decision].lower()} by {operator}: {a['text']}"
         e.note("ADVICE", text)
         return text + ". Nothing in the plant was changed"
+
+    # ---- forecasts (layer 1)
+
+    def forecast(self, e: Engine, forecaster: Forecaster) -> None:
+        """After each forecast: which alarm limits a passed forecast crosses before the value does. Onsets and ends are logged."""
+        found: List[Dict[str, Any]] = []
+        now = forecaster.latest["now"] if forecaster.latest else {}
+        for alarm in e.cfg["alarms"]:
+            tag = alarm["tag"]
+            if tag not in TARGETS or tag not in now:
+                continue
+            past = (lambda v, a=alarm: v > a["limit"]) if alarm["op"] == ">" else (lambda v, a=alarm: v < a["limit"])
+            if past(now[tag]):
+                continue  # the alarm itself says it
+            for minutes in HORIZONS:
+                shown = forecaster.shown(tag, minutes)
+                if shown and shown["source"] == "AI" and past(shown["point"]):
+                    unit = TAGS[tag][0]
+                    found.append({"id": alarm["id"], "tag": tag, "minutes": minutes, "limit": alarm["limit"], "point": round(shown["point"], 3),
+                                  "low": round(shown["low"], 3), "high": round(shown["high"], 3), "severity": alarm["severity"],
+                                  "text": f"{alarm['text']} forecast within {minutes} min: {shown['point']:.2f} {unit} against the limit {alarm['limit']:g} {unit}"})
+                    break
+        before, after = {w["id"] for w in self.warnings}, {w["id"] for w in found}
+        for w in found:
+            if w["id"] not in before:
+                e.note("ADVICE", f"AI forecast warning: {w['text']}")
+        for w in self.warnings:
+            if w["id"] not in after:
+                e.note("ADVICE", f"AI forecast warning ended: {w['text'].split(' forecast within')[0]}")
+        self.warnings = found
 
     # ---- view
 

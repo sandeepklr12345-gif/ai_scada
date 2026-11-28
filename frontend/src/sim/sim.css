@@ -93,3 +93,23 @@
 .sim-who .t-chip:first-child { color: var(--color-text-secondary); }
 .sim-role { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
 .sim-id { width: 11rem; }
+
+/* AI layers: the plant at the base, layers 1 to 3 stacked on it */
+.sim-layers { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.sim-layer { display: grid; grid-template-columns: 76px minmax(140px, 200px) 96px 1fr; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-lg); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); }
+.sim-layer--base { border-style: dashed; background: transparent; }
+.sim-layer--here { border-color: var(--color-accent-fill); }
+.sim-layer-no { color: var(--color-text-muted); }
+.sim-layer-state { justify-self: start; padding: 2px var(--space-sm); border-radius: var(--radius-full); background: var(--color-quality-bg); color: var(--color-quality-fg); }
+.sim-layer-state--wait { background: var(--color-surface-raised); color: var(--color-text-secondary); }
+.sim-layer-detail { color: var(--color-text-secondary); }
+@media (max-width: 760px) { .sim-layer { grid-template-columns: auto 1fr; } .sim-layer-detail { grid-column: 1 / -1; } }
+
+/* Forecasts */
+.sfc-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
+.sfc-band { fill: var(--color-series-forecast); opacity: 0.16; }
+.sfc-dot { fill: var(--color-series-forecast); }
+.sfc-source { margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-sm); background: var(--color-quality-bg); color: var(--color-quality-fg); }
+.sfc-source--base { background: var(--color-surface-raised); color: var(--color-text-secondary); }
+.sfc-warnings { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.sfc-notes { margin: var(--space-xl) 0 0; padding-left: var(--space-lg); color: var(--color-text-muted); }

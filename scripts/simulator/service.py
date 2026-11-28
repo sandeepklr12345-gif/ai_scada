@@ -24,7 +24,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from scripts.simulator import access
 from scripts.simulator.access import ID_RULE, Denied, Roster
 from scripts.simulator.advice import Advisor, Oracle
-from scripts.simulator.engine import ACTIONS, TAGS, Engine, Refused
+from scripts.simulator.engine import ACTIONS, RUNNING, TAGS, Engine, Refused
+from scripts.simulator.forecast import Forecaster
 from scripts.simulator.store import Store, default_path
 
 HOST, PORT = "127.0.0.1", 8001
@@ -42,12 +43,14 @@ ALL_ACTIONS = {**ACTIONS, "advice": ["advice", "decision"]}
 class Runner:
     """Moves the engine in real time and keeps its history. Everything that touches the engine takes ``lock``."""
 
-    def __init__(self, store: Store, seed: int = 1, oracle: Optional[Oracle] = None, roster: Optional[Roster] = None) -> None:
+    def __init__(self, store: Store, seed: int = 1, oracle: Optional[Oracle] = None, roster: Optional[Roster] = None,
+                 forecaster: Optional[Forecaster] = None) -> None:
         self.store = store
         self.roster = roster or Roster(":memory:")
         self.lock = threading.RLock()
         self.engine = Engine(seed=seed, on_event=store.add_event)
         self.advisor = Advisor(oracle or Oracle(None))
+        self.forecaster = forecaster or Forecaster(None)
         self.fault: Optional[str] = None
         self.lagging = False
         self._stop = threading.Event()
@@ -91,7 +94,24 @@ class Runner:
 
     def _advise(self) -> None:
         while not self._stop.wait(ADVICE_S):
+            self.read_forecast()
             self.read_machines()
+
+    def read_forecast(self) -> bool:
+        """Layer 1, then the warnings of layer 3 that read it. As with the outage AI, the model works outside the lock."""
+        try:
+            with self.lock:
+                job = self.forecaster.take()
+            if job is None:
+                return False
+            found = self.forecaster.compute(job)
+            with self.lock:
+                self.forecaster.put(job, found)
+                self.advisor.forecast(self.engine, self.forecaster)
+            return True
+        except Exception as error:
+            self.forecaster.fault = type(error).__name__
+            return False
 
     def read_machines(self) -> bool:
         """One reading by the AI. The model works outside the lock, so the plant never waits for it; a fault in the AI
@@ -116,7 +136,9 @@ class Runner:
             self.advisor.watch(self.engine)
             if int(self.engine.clock_s) % SAMPLE_S == 0:
                 setpoints = {SETPOINT_TAGS[n]: lp.setpoint for n, lp in self.engine.loops.items()}
-                rows.append((self.engine.clock_s, {**self.engine.tags, **setpoints}))
+                row = {**self.engine.tags, **setpoints}
+                rows.append((self.engine.clock_s, row))
+                self.forecaster.add(self.engine.clock_s, row, self.engine.state == RUNNING)
         return rows
 
     def command(self, operator: str, action: str, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -240,6 +262,31 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
         with runner.lock:
             return wrap(clock_s=round(runner.engine.clock_s, 1), state=runner.engine.state, **runner.advisor.view(runner.engine))
 
+    @app.get("/sim/forecast")
+    def forecast() -> Dict[str, Any]:
+        """AI layer 1: the latest forecasts, the live error so far, and the warnings decision support takes from them."""
+        with runner.lock:
+            return wrap(clock_s=round(runner.engine.clock_s, 1), state=runner.engine.state, warnings=runner.advisor.warnings, **runner.forecaster.view())
+
+    @app.get("/sim/ai")
+    def ai_layers() -> Dict[str, Any]:
+        """The simulated plant at the base and the three AI layers on top of it, each with its state."""
+        with runner.lock:
+            e, f, a = runner.engine, runner.forecaster, runner.advisor
+            outage = a.oracle.missing or (f"the AI stopped ({a.fault})" if a.fault else "ready")
+            open_ = sum(1 for x in a.advice if x["status"] == "OPEN")
+            layers = [
+                {"layer": 0, "name": "Simulated plant", "reads": None, "status": "stopped" if runner.fault else e.state,
+                 "detail": "Process, six control loops, trips, alarms, faults and machine wear, stepped once a second."},
+                {"layer": 1, "name": "Forecasting", "reads": "the plant's samples", "status": f.status(), "page": "forecast",
+                 "detail": f"{sum(v == 'PASSED' for v in f.verdicts.values())} of {len(f.verdicts) or 24} tag and horizon pairs passed their test; persistence is shown for the rest."},
+                {"layer": 2, "name": "Outage analysis", "reads": "the plant's settled readings", "status": outage, "page": "health",
+                 "detail": f"{sum(v != 'FAILED' for v in a.oracle.verdicts.values())} of {len(a.oracle.verdicts) or 6} machines passed their test; the hours baseline is shown for the rest."},
+                {"layer": 3, "name": "Decision support", "reads": "layers 1 and 2", "status": "ready" if not (a.oracle.missing and f.missing) else "no layer below it is ready",
+                 "page": "health", "detail": f"{open_} open maintenance proposal{'s' if open_ != 1 else ''} and {len(a.warnings)} forecast warning{'s' if len(a.warnings) != 1 else ''}. The operator answers; nothing is sent to the plant."},
+            ]
+            return wrap(clock_s=round(e.clock_s, 1), layers=layers)
+
     @app.get("/sim/events")
     def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE|ACCESS)$")) -> Dict[str, Any]:
         return wrap(events=runner.store.events(limit, kind))
@@ -302,7 +349,7 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
 def main() -> None:
     import uvicorn
 
-    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle(), roster=Roster(access.default_path()))), host=HOST, port=PORT)
+    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle(), roster=Roster(access.default_path()), forecaster=Forecaster())), host=HOST, port=PORT)
 
 
 if __name__ == "__main__":

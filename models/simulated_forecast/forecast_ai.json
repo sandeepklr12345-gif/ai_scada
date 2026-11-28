@@ -1,0 +1,195 @@
+{
+  "data_mode": "SIMULATED_PLANT",
+  "layer": 1,
+  "note": "Trained and tested on the simulator only. It shows that the AI can read this simulator; it says nothing about a real plant.",
+  "model_sha256": "683ad6d53c69451f62d5e655bc86cb25be54c60cf821a4a4feb87fbbe1c1b363",
+  "protocol_sha256": "f1a64614e4e24b17b36262e84c368cee147c021aae185310fd127f5b37bfd94e",
+  "data_sha256": {
+    "train": "88dc50c0b869476afeaa204ba18595a2fc16bc6153a5192a84b5b10060dba3b6",
+    "validation": "e16ca76bd813a31eda118e0e830420e42b26d6ea1a94665125020f23b325fcfa"
+  },
+  "columns": [
+    "power",
+    "load_target",
+    "steam_pressure",
+    "steam_temperature",
+    "steam_flow",
+    "feedwater_flow",
+    "feedwater_mismatch",
+    "drum_level",
+    "coal_flow",
+    "oxygen",
+    "spray_flow",
+    "condenser_pressure",
+    "cw_in",
+    "cw_out",
+    "turbine_speed",
+    "turbine_vibration",
+    "turbine_bearing_temperature",
+    "generator_winding_temperature",
+    "pump_vibration",
+    "pump_current",
+    "mill_vibration",
+    "mill_current",
+    "load_setpoint",
+    "pressure_setpoint",
+    "temperature_setpoint",
+    "level_setpoint",
+    "oxygen_setpoint",
+    "vacuum_setpoint"
+  ],
+  "targets": [
+    "power",
+    "steam_pressure",
+    "steam_temperature",
+    "drum_level",
+    "oxygen",
+    "condenser_pressure",
+    "turbine_bearing_temperature",
+    "generator_winding_temperature"
+  ],
+  "horizons_minutes": [
+    5,
+    15,
+    30
+  ],
+  "settings": {
+    "max_iter": 300,
+    "learning_rate": 0.08,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 100,
+    "l2_regularization": 1.0,
+    "early_stopping": false,
+    "random_state": 0,
+    "interval": [
+      0.1,
+      0.9
+    ],
+    "library": "scikit-learn 1.8.0",
+    "numpy": "2.0.2",
+    "python": "3.11.9"
+  },
+  "choices": "One fixed setting for every tag and horizon, chosen before training; nothing was tuned. Validation set only the 80 % intervals.",
+  "validation": {
+    "power@5": {
+      "mae_ai": 2.72162,
+      "mae_persistence": 8.82592,
+      "n": 41080
+    },
+    "power@15": {
+      "mae_ai": 18.80324,
+      "mae_persistence": 24.47453,
+      "n": 40480
+    },
+    "power@30": {
+      "mae_ai": 43.63999,
+      "mae_persistence": 43.27286,
+      "n": 39580
+    },
+    "steam_pressure@5": {
+      "mae_ai": 0.02586,
+      "mae_persistence": 0.31685,
+      "n": 41080
+    },
+    "steam_pressure@15": {
+      "mae_ai": 0.48149,
+      "mae_persistence": 0.7982,
+      "n": 40480
+    },
+    "steam_pressure@30": {
+      "mae_ai": 1.27738,
+      "mae_persistence": 1.32891,
+      "n": 39580
+    },
+    "steam_temperature@5": {
+      "mae_ai": 0.33928,
+      "mae_persistence": 0.80645,
+      "n": 41080
+    },
+    "steam_temperature@15": {
+      "mae_ai": 0.83421,
+      "mae_persistence": 1.06326,
+      "n": 40480
+    },
+    "steam_temperature@30": {
+      "mae_ai": 1.23352,
+      "mae_persistence": 1.25086,
+      "n": 39580
+    },
+    "drum_level@5": {
+      "mae_ai": 0.61163,
+      "mae_persistence": 1.55565,
+      "n": 41080
+    },
+    "drum_level@15": {
+      "mae_ai": 0.83644,
+      "mae_persistence": 1.40248,
+      "n": 40480
+    },
+    "drum_level@30": {
+      "mae_ai": 0.93244,
+      "mae_persistence": 1.47122,
+      "n": 39580
+    },
+    "oxygen@5": {
+      "mae_ai": 0.05216,
+      "mae_persistence": 0.15519,
+      "n": 41080
+    },
+    "oxygen@15": {
+      "mae_ai": 0.31334,
+      "mae_persistence": 0.41597,
+      "n": 40480
+    },
+    "oxygen@30": {
+      "mae_ai": 0.73271,
+      "mae_persistence": 0.73075,
+      "n": 39580
+    },
+    "condenser_pressure@5": {
+      "mae_ai": 0.03791,
+      "mae_persistence": 0.09337,
+      "n": 41080
+    },
+    "condenser_pressure@15": {
+      "mae_ai": 0.14453,
+      "mae_persistence": 0.21182,
+      "n": 40480
+    },
+    "condenser_pressure@30": {
+      "mae_ai": 0.21379,
+      "mae_persistence": 0.28881,
+      "n": 39580
+    },
+    "turbine_bearing_temperature@5": {
+      "mae_ai": 0.08274,
+      "mae_persistence": 0.17479,
+      "n": 41080
+    },
+    "turbine_bearing_temperature@15": {
+      "mae_ai": 0.21022,
+      "mae_persistence": 0.36921,
+      "n": 40480
+    },
+    "turbine_bearing_temperature@30": {
+      "mae_ai": 0.52783,
+      "mae_persistence": 0.606,
+      "n": 39580
+    },
+    "generator_winding_temperature@5": {
+      "mae_ai": 0.19393,
+      "mae_persistence": 1.36333,
+      "n": 41080
+    },
+    "generator_winding_temperature@15": {
+      "mae_ai": 1.58075,
+      "mae_persistence": 3.79492,
+      "n": 40480
+    },
+    "generator_winding_temperature@30": {
+      "mae_ai": 5.42377,
+      "mae_persistence": 6.83183,
+      "n": 39580
+    }
+  }
+}

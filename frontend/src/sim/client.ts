@@ -55,6 +55,21 @@ export type SimHealth = {
   wear_factor: number; speed: number; machines: SimHealthMachine[]; advice: SimAdvice[]
 }
 
+export type SimForecastPoint = { minutes: number; verdict: string | null; source: 'AI' | 'PERSISTENCE'; point: number; low: number; high: number }
+export type SimForecastLive = { minutes: number; n: number; mae_ai: number | null; mae_persistence: number | null; inside_ai: number | null }
+type ForecastScore = { mae: number; inside: number; n: number }
+export type SimForecastTag = {
+  id: string; title: string; unit: string; now: number | null; forecasts: SimForecastPoint[]; live: SimForecastLive[]
+  verdicts: Record<string, string | null>; test: Record<string, { ai: ForecastScore; persistence: ForecastScore } | null>
+}
+export type SimForecastWarning = { id: string; tag: string; minutes: number; limit: number; point: number; low: number; high: number; severity: string; text: string }
+export type SimForecast = {
+  clock_s: number; state: UnitState; layer: 1; status: string; note: string; horizons_minutes: number[]; origin_clock_s: number | null
+  tags: SimForecastTag[]; warnings: SimForecastWarning[]; limits: Record<'reading' | 'interval' | 'source' | 'live', string>
+}
+export type SimLayer = { layer: number; name: string; reads: string | null; status: string; detail: string; page?: string }
+export type SimLayers = { clock_s: number; layers: SimLayer[] }
+
 export const useSim = <T,>(path: string | null, intervalMs: number = POLL_STATE_MS): Resource<T> => useResource<T>(path && `${simBase}/sim/${path}`, intervalMs)
 export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
 
