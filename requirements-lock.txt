@@ -48,3 +48,6 @@ typing_extensions==4.15.0
 tzdata==2025.2
 urllib3==2.5.0
 uvicorn==0.41.0
+
+# IF97 added and import-verified on 2026-11-29; earlier pins above are unchanged.
+iapws==1.5.5

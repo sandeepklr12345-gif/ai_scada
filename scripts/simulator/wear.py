@@ -2,7 +2,10 @@
 
 Pure functions of plain numbers, so the one-second engine and the long-life data generator use the same rules. ``damage``
 runs from 0 (as new) to 1 (failed). It is hidden: no route returns it and no model may take it as an input.
-All constants are assumptions (``config/simulated_plant.json``).
+Life parameters in ``config/simulated_plant.json`` and all stress, symptom and
+degradation formulas below are illustrative assumptions, not universal wear
+laws or equipment-validated remaining-life relationships. The IF97 physics
+upgrade does not validate these rules or any existing simulation-trained AI.
 """
 
 from __future__ import annotations
