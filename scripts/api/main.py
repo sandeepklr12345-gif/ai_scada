@@ -1130,6 +1130,13 @@ def decision_history(model_domain: Optional[str] = None):
     }
 
 
+# Operator answers to stored decisions: a review log in a local SQLite file, signed-in operators only, no control path
+from scripts.api import reviews as decision_reviews
+decision_reviews.configure(lambda event_id: next(
+    (e for e in recent_decision_events(postgres_storage, None, limit=200) if e["event_id"] == event_id), None))
+app.include_router(decision_reviews.router)
+
+
 # Elia forced-outage risk (read-only research endpoints)
 from scripts.api.outage_risk import router as outage_risk_router
 app.include_router(outage_risk_router)

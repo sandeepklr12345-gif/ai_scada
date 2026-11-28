@@ -5,6 +5,7 @@ import { DecisionCard, DecisionRow, DecisionRowHeader, NotConnected, OriginChip,
 import { ASKS } from './levels'
 import { lineageHref } from '../app/route'
 import { FailedRoutes, LevelCount, Section } from './shared'
+import { DecisionReview } from './DecisionReview'
 import { eventKey, latestLit, toEvent, useArrival } from './decisions'
 import './views.css'
 
@@ -32,7 +33,7 @@ export function Alarms() {
         <FailedRoutes routes={[['/decision/history', decisions], ['/models', models]]} />
         <Sheet title="Alarms and decision support" meta={<SourceBadge source="layer2" />}>
           <div className="vw-card-row">
-            <DecisionCard event={lit} runHref={lineageHref(data?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
+            <DecisionCard event={lit} runHref={lineageHref(data?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} actions={lit ? <DecisionReview eventId={lit.id} level={lit.level} /> : undefined} />
             <div className="vw-card-side">
               {data ? <LevelCount rows={rows} /> : null}
             </div>

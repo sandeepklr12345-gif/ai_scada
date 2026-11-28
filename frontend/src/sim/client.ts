@@ -128,7 +128,11 @@ const post = (path: string, body: unknown, withToken: boolean) =>
     signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
   })
 
-function signedOut(why: string | null): void {
+/** The sign-in header for another service on this computer that checks the same operator accounts (the replay API). */
+export const authHeader = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
+
+/** Forgets the sign-in after a service said it has ended. */
+export function signedOut(why: string | null): void {
   keep(null)
   update({ operator: null, signIn: { busy: false, error: why } })
 }

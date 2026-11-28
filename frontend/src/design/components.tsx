@@ -330,6 +330,7 @@ export type DecisionEvent = {
   reason: string | null
   status: string
   raw?: string
+  id?: number
 }
 
 const NOT_READ = <span className="t-caption ds-muted">not read</span>
@@ -360,8 +361,8 @@ export function DecisionRowHeader() {
 /** An annunciator window for the latest stored decision. Lit at its level, or dark and dashed when nothing is stored.
     `unavailable` is the reason the decision route gave no answer (failed or still loading): the window then says so
     instead of "no stored event", which would read as a quiet plant.
-    The four actions underneath are shown disabled: there is no write route. */
-export function DecisionCard({ event, runHref, arrived = false, unavailable = null }: { event: (DecisionEvent & { level: 2 | 3 }) | null; runHref: string; arrived?: boolean; unavailable?: string | null }) {
+    `actions` is the operator's answer under the window; without it the four actions are shown disabled. */
+export function DecisionCard({ event, runHref, arrived = false, unavailable = null, actions }: { event: (DecisionEvent & { level: 2 | 3 }) | null; runHref: string; arrived?: boolean; unavailable?: string | null; actions?: ReactNode }) {
   const lit = event !== null && unavailable === null
   const state = lit ? `ds-ann--l${event.level}${arrived ? ' ds-ann--arrived' : ''}` : 'ds-ann--dark'
   return (
@@ -391,12 +392,14 @@ export function DecisionCard({ event, runHref, arrived = false, unavailable = nu
           </>
         )}
       </section>
-      <div className="ds-ann-actions">
-        {['Acknowledge', 'Approve', 'Reject', 'Override'].map((label) => (
-          <DisabledAction key={label} label={label} describedBy="ds-no-write" />
-        ))}
-        <small id="ds-no-write" className="t-caption">Not connected: no write route. Nothing here can change the plant.</small>
-      </div>
+      {actions ?? (
+        <div className="ds-ann-actions">
+          {['Acknowledge', 'Approve', 'Reject', 'Override'].map((label) => (
+            <DisabledAction key={label} label={label} describedBy="ds-no-write" />
+          ))}
+          <small id="ds-no-write" className="t-caption">Not connected: no write route. Nothing here can change the plant.</small>
+        </div>
+      )}
     </div>
   )
 }

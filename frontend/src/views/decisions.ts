@@ -15,6 +15,7 @@ export function toEvent(row: DecisionEventRow): DecisionEvent {
     reason,
     status: row.status,
     raw: row.description,
+    id: row.event_id,
   }
 }
 

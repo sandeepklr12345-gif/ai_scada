@@ -501,8 +501,12 @@ def test_the_service_listens_on_this_computer_only():
 
 
 def test_the_read_only_api_does_not_know_the_simulator():
+    """The API shares only the operator accounts (for the review log); it never imports the plant, its state or commands."""
     for path in (PROJECT_ROOT / "scripts" / "api").glob("*.py"):
-        assert "scripts.simulator" not in path.read_text(encoding="utf-8"), path.name
+        if path.name.startswith("test_"):
+            continue
+        used = set(re.findall(r"scripts\.simulator(?:\.\w+)?", path.read_text(encoding="utf-8")))
+        assert used <= {"scripts.simulator.access"}, (path.name, used)
 
 
 def test_every_alarm_and_trip_reads_a_known_tag():

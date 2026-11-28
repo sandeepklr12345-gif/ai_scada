@@ -30,6 +30,7 @@ from scripts.api import contract as C  # noqa: E402
 from scripts.api import lane_keys  # noqa: E402
 from scripts.api import lineage  # noqa: E402
 from scripts.api.outage_risk import ENV_VAR as OUTAGE_ENV, router as outage_router  # noqa: E402
+from scripts.api.reviews import router as reviews_router  # noqa: E402
 from scripts.api.test_unit1_card_route import add_unit1_card  # noqa: E402
 from scripts.outage_risk.test_outage_risk_api import _robustness_fixture  # noqa: E402
 
@@ -134,6 +135,7 @@ def world(tmp_path, monkeypatch):
 def _app() -> FastAPI:
     app = FastAPI()
     app.include_router(outage_router)
+    app.include_router(reviews_router)
     C.install_contract(app)
     return app
 
@@ -409,8 +411,8 @@ def test_a_registered_post_route_passes_the_guard_and_a_new_one_does_not():
 
 
 def test_app_exposes_only_get_and_head_apart_from_the_registered_posts(client):
-    methods = {m for r in client.app.routes if hasattr(r, "methods") for m in r.methods}
-    assert methods <= {"GET", "HEAD"}
+    writes = {(m, r.path) for r in client.app.routes if hasattr(r, "methods") for m in r.methods if m not in ("GET", "HEAD")}
+    assert writes == {("POST", "/decision/reviews")}  # the operator review log; /forecast and /decision live in main.py
 
 
 def test_contract_endpoints(client):

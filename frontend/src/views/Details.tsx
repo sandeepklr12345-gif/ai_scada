@@ -89,7 +89,7 @@ export function Details() {
           <Notes items={[
             'Stored decision events only. This API has no alarm list, tag, limit or acknowledgement, so nothing is called an active alarm.',
             'Time is the replay clock as stored. Level 1 events are never stored.',
-            'Acknowledge, Approve, Reject and Override are not connected: there is no write route, and no operator audit trail.',
+            'Acknowledge, Approve, Reject and Override record a signed-in operator\'s answer in a local review log (POST /decision/reviews), once per decision. They reach no plant, controller or model.',
           ]} />
           {decisions.status === 'ok' ? <QualityFlags quality={decisions.data.contract.quality} /> : null}
         </Group>

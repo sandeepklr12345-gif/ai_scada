@@ -7,8 +7,9 @@ Built after the usual control-room practice (IEC 62443-3-3 SR 1.1 and SR 2.1; NE
   scenario (faults, speed, wear, pause);
 * passwords are kept only as salted PBKDF2-SHA256 hashes; a wrong ID and a wrong password get the same answer;
 * five wrong passwords in a row lock the account for 15 minutes;
-* a sign-in lasts one shift (8 hours) at most and ends at sign-out; sessions live in memory only, so a restart of the
-  service signs everybody out.
+* a sign-in lasts one shift (8 hours) at most and ends at sign-out. Sessions are kept in the same file as sha256 hashes
+  of their tokens, so the simulator and the replay API (which records answers to stored decisions) accept the same
+  sign-in, and a stolen copy of the file holds no usable token.
 
 Accounts are kept in their own SQLite file, outside the repository, and are managed from a terminal on this computer:
 
@@ -31,13 +32,14 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 ROLES: Dict[str, frozenset] = {
     "OPERATOR": frozenset({"setpoint", "follow", "mode", "output", "start", "stop", "emergency_stop", "reset_trip", "acknowledge",
                            "maintenance", "advice"}),
 }
 ROLES["INSTRUCTOR"] = ROLES["OPERATOR"] | {"fault", "speed", "wear_factor", "pause"}
+REVIEWERS = frozenset(ROLES)  # every role may answer a stored replay decision
 ID_RULE = re.compile(r"^[A-Z0-9][A-Z0-9-]{2,19}$")
 NAME_RULE = re.compile(r"^[\w .'-]{1,40}$")
 MIN_PASSWORD, MAX_PASSWORD = 8, 128
@@ -49,6 +51,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS operators (id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, salt BLOB NOT NULL, hash BLOB NOT NULL,
     iterations INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, failures INTEGER NOT NULL DEFAULT 0, locked_until REAL NOT NULL DEFAULT 0,
     created_utc TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, operator_id TEXT NOT NULL, expires REAL NOT NULL);
 """
 
 
@@ -58,6 +61,10 @@ def default_path() -> Path:
 
 class Denied(Exception):
     """A sign-in or command that is not allowed; the message can be shown as it is."""
+
+
+def _digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _hash(password: str, salt: bytes, iterations: int) -> bytes:
@@ -72,10 +79,9 @@ class Roster:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.iterations, self.clock = iterations, clock
         self._lock = threading.Lock()
-        self._db = sqlite3.connect(str(path), check_same_thread=False)
+        self._db = sqlite3.connect(str(path), check_same_thread=False, timeout=5)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(SCHEMA)
-        self._sessions: Dict[str, Tuple[str, float]] = {}  # sha256(token) -> (operator id, expires at)
         self._dummy = _hash("not a password", b"0" * 16, iterations)
 
     def close(self) -> None:
@@ -161,35 +167,40 @@ class Roster:
             self._db.execute("UPDATE operators SET failures = 0, locked_until = 0 WHERE id = ?", (key,))
             self._db.commit()
             token = secrets.token_urlsafe(32)
-            self._sessions = {k: v for k, v in self._sessions.items() if v[1] > now}
-            self._sessions[hashlib.sha256(token.encode()).hexdigest()] = (key, now + SHIFT_S)
+            self._db.execute("DELETE FROM sessions WHERE expires <= ?", (now,))
+            self._db.execute("INSERT INTO sessions (digest, operator_id, expires) VALUES (?, ?, ?)", (_digest(token), key, now + SHIFT_S))
+            self._db.commit()
         return {"token": token, "expires_in_s": SHIFT_S, **self._who(row)}
 
     def who(self, token: Optional[str]) -> Dict[str, Any]:
         """The signed-in operator behind a token, read fresh from the roster, or Denied."""
         if not token:
             raise Denied("Sign in first.")
-        digest, now = hashlib.sha256(token.encode()).hexdigest(), self.clock()
+        digest, now = _digest(token), self.clock()
         with self._lock:
-            found = self._sessions.get(digest)
-            if found is None or found[1] <= now:
-                self._sessions.pop(digest, None)
+            found = self._db.execute("SELECT operator_id, expires FROM sessions WHERE digest = ?", (digest,)).fetchone()
+            if found is None or found["expires"] <= now:
+                self._end(digest)
                 raise Denied("Your sign-in has ended. Sign in again.")
-            row = self._db.execute("SELECT * FROM operators WHERE id = ?", (found[0],)).fetchone()
+            row = self._db.execute("SELECT * FROM operators WHERE id = ?", (found["operator_id"],)).fetchone()
             if row is None or not row["active"]:
-                self._sessions.pop(digest, None)
+                self._end(digest)
                 raise Denied("This account is no longer active.")
-        return {**self._who(row), "expires_in_s": int(found[1] - now)}
+        return {**self._who(row), "expires_in_s": int(found["expires"] - now)}
 
     def sign_out(self, token: Optional[str]) -> None:
         if token:
             with self._lock:
-                self._sessions.pop(hashlib.sha256(token.encode()).hexdigest(), None)
+                self._end(_digest(token))
+
+    def _end(self, digest: str) -> None:
+        self._db.execute("DELETE FROM sessions WHERE digest = ?", (digest,))
+        self._db.commit()
 
     def _end_sessions_of(self, operator_id: str) -> None:
-        key = operator_id.strip().upper()
         with self._lock:
-            self._sessions = {k: v for k, v in self._sessions.items() if v[0] != key}
+            self._db.execute("DELETE FROM sessions WHERE operator_id = ?", (operator_id.strip().upper(),))
+            self._db.commit()
 
     @staticmethod
     def _who(row: sqlite3.Row) -> Dict[str, Any]:

@@ -69,9 +69,9 @@ export function UnitStrip({ data }: { data: SimState }) {
   )
 }
 
-/** Who is signed in to send commands, and what became of the last one. */
-export function CommandBar() {
-  const { operator, busy, last, signIn: state } = useCommandDesk()
+/** Operator ID and password, checked by the simulator. Used by the command bar and by the replay's decision answers. */
+export function SignInForm() {
+  const { signIn: state } = useCommandDesk()
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
   const submit = (event: FormEvent) => {
@@ -81,28 +81,41 @@ export function CommandBar() {
     setPassword('')
   }
   return (
+    <form className="sim-signin" onSubmit={submit} aria-label="Operator sign-in">
+      <label className="sim-label">
+        <span className="t-chip">Operator ID</span>
+        <input className="ds-field sim-id" value={id} maxLength={20} autoComplete="username" spellCheck={false} autoCapitalize="characters" aria-invalid={state.error !== null} aria-describedby="sim-operator-note" onChange={(event) => setId(event.target.value)} />
+      </label>
+      <label className="sim-label">
+        <span className="t-chip">Password</span>
+        <input className="ds-field sim-id" type="password" value={password} maxLength={128} autoComplete="current-password" aria-invalid={state.error !== null} onChange={(event) => setPassword(event.target.value)} />
+      </label>
+      <button type="submit" className="ds-button ds-button--main" disabled={state.busy || id.trim() === '' || password === ''}>{state.busy ? 'Checking…' : 'Sign in'}</button>
+    </form>
+  )
+}
+
+/** Name, ID and role of the signed-in operator, with Sign out. */
+export function SignedIn() {
+  const { operator } = useCommandDesk()
+  if (!operator) return null
+  return (
+    <p className="sim-who t-body-sm">
+      <span className="t-chip">Signed in</span>
+      <strong>{operator.name}</strong>
+      <span className="t-tag">{operator.id}</span>
+      <span className="sim-role t-chip">{operator.role}</span>
+      <button type="button" className="ds-button" onClick={() => void signOut()}>Sign out</button>
+    </p>
+  )
+}
+
+/** Who is signed in to send commands, and what became of the last one. */
+export function CommandBar() {
+  const { operator, busy, last, signIn: state } = useCommandDesk()
+  return (
     <div className="sim-desk">
-      {operator ? (
-        <p className="sim-who t-body-sm">
-          <span className="t-chip">Signed in</span>
-          <strong>{operator.name}</strong>
-          <span className="t-tag">{operator.id}</span>
-          <span className="sim-role t-chip">{operator.role}</span>
-          <button type="button" className="ds-button" onClick={() => void signOut()}>Sign out</button>
-        </p>
-      ) : (
-        <form className="sim-signin" onSubmit={submit} aria-label="Operator sign-in">
-          <label className="sim-label">
-            <span className="t-chip">Operator ID</span>
-            <input className="ds-field sim-id" value={id} maxLength={20} autoComplete="username" spellCheck={false} autoCapitalize="characters" aria-invalid={state.error !== null} aria-describedby="sim-operator-note" onChange={(event) => setId(event.target.value)} />
-          </label>
-          <label className="sim-label">
-            <span className="t-chip">Password</span>
-            <input className="ds-field sim-id" type="password" value={password} maxLength={128} autoComplete="current-password" aria-invalid={state.error !== null} onChange={(event) => setPassword(event.target.value)} />
-          </label>
-          <button type="submit" className="ds-button ds-button--main" disabled={state.busy || id.trim() === '' || password === ''}>{state.busy ? 'Checking…' : 'Sign in'}</button>
-        </form>
-      )}
+      {operator ? <SignedIn /> : <SignInForm />}
       <p className="sim-desk-last t-body-sm" role="status" aria-live="polite">
         {!operator ? (state.error ?? 'Controls are locked until an operator signs in.') : busy ? 'Sending…' : last ? (
           <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} t-chip`}>{last.ok ? 'ACCEPTED' : 'NOT CARRIED OUT'}</strong> {last.text} <span className="t-caption ds-muted">{localClock(last.at)}</span></>

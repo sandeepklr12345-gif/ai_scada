@@ -12,6 +12,7 @@ import { saveMode, savedMode, webglAvailable } from './environment'
 import type { PlantMode } from './environment'
 import type { Taps } from './PlantDrawing'
 import { ReplayPlayer } from './ReplayPlayer'
+import { DecisionReview } from './DecisionReview'
 import { EQUIPMENT, EQUIPMENT_ORDER, KPI, SPEC, indexFeatures, read } from './plantData'
 import type { FeatureIndex, Spec } from './plantData'
 import { FailedRoutes, InspectorPanel, LevelCount, QualityFlags, Section, TagRow } from './shared'
@@ -292,7 +293,7 @@ export function Overview() {
         </div>
 
         <InspectorPanel reveal={selected}>
-          <DecisionCard event={lit} runHref={lineageHref(decisionData?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} />
+          <DecisionCard event={lit} runHref={lineageHref(decisionData?.contract.run_id)} arrived={arrived} unavailable={decisions.status === 'ok' ? null : decisions.status === 'error' ? `decision history: ${decisions.message}` : 'decision history is loading'} actions={lit ? <DecisionReview eventId={lit.id} level={lit.level} /> : undefined} />
           <Inspector id={selected} index={index} rawTime={rawTime} rawContract={rawData?.contract} latest={latestData} forecasts={forecastData} series={seriesData} review={review} />
         </InspectorPanel>
       </div>

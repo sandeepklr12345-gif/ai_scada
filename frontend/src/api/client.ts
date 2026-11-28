@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
-/* The only way the screens talk to the API. GET only: there is no function here that sends anything else, and the
-   backend refuses every other method (docs/API_CONTRACT.md).
+/* How the screens read the API. GET only: the one write, an operator's answer to a stored decision, is sent from
+   views/DecisionReview.tsx, and the backend refuses every other method (docs/API_CONTRACT.md).
 
    One poller per path, shared by every component that asks for it, started by the first subscriber and stopped by the
    last. It does not poll while the tab is hidden and fetches at once when the tab comes back. A failed request turns
@@ -11,7 +11,7 @@ export const POLL_REPLAY_MS = 10_000 // stored replay data does not change faste
 export const POLL_SLOW_MS = 60_000 // lineage, outage risk, sensor cards, model list, banner
 const REQUEST_TIMEOUT_MS = 8_000
 
-const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://127.0.0.1:8000'
+export const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://127.0.0.1:8000'
 
 export type Resource<T> =
   | { status: 'idle' }
