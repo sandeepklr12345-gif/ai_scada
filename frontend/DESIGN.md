@@ -91,18 +91,18 @@ There is **one** neutral background, **one** surface, **one** accent, and a mute
 
 ### Dark theme
 
-The roles stay the same; only the values change.
+The roles stay the same; only the values change. Since 2026-11-29 the dark theme follows a dark desktop reference the user supplied: neutral near-black with no blue tint, the page darkest, panels one step lighter, each panel lit along its top edge with a deep soft shadow (`--float-shadow`), a faint glow at the top of the page, and a blurred top bar. Depth comes from light and shadow, not from hue. The light theme is unchanged.
 
 | Role | Value | Source |
 |---|---|---|
-| `--bg` | `#070A27` | measured: the reference's dark bands |
-| `--surface` | `#131632` | measured |
-| `--line` | `#2A2D4A` | ours |
+| `--bg` | `#0B0B0C` | the dark desktop reference |
+| `--surface` | `#18181A` | the reference's windows |
+| `--line` | `#2E2E32` | ours |
 | `--accent` | `#0E63FE` for fills and lines; `#4D8BFF` for accent text | ours. The second value is 6.0:1 on `--bg`; `#0E63FE` would only reach 3.9:1. |
-| `--ink` | `#F7F7F7` | measured |
-| `--ink-2` | `#BBBCC3` | measured |
-| `--ink-3` | `#9798A4` | measured |
-| `--ink-4` | `#6A6C7D` | ours |
+| `--ink` | `#F5F5F6` | ours |
+| `--ink-2` | `#C4C4C8` | ours |
+| `--ink-3` | `#9C9CA2` | ours |
+| `--ink-4` | `#6E6E74` | ours |
 
 ### What the accent is for
 
