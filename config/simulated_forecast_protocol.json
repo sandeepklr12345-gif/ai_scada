@@ -1,12 +1,12 @@
 {
   "name": "Simulated plant process-value forecasting, research recipe: data, baseline, measures and pass rules",
-  "version": 2,
-  "declared": "2026-11-28, before any data for this version was made or any model was trained",
-  "replaces": "Version 1 (gradient-boosted trees at 5, 15 and 30 min, commit 5c2900c; 20 of 24 pairs passed). At the user's request the forecaster now follows the research page's 600 MW recipe (scripts/modeling/freeze_600mw_models.py, scripts/dataset_creation/600mw/). Version 1's data and test set are not reused.",
+  "version": 3,
+  "declared": "2026-11-29, before any data for this version was made or any model was trained",
+  "replaces": "Version 2 (the research recipe, commit 7b666ff; 20 of 24 pairs passed on the old fitted simulator). The simulator physics changed to the IF97 lumped cycle (commit a95635a, docs/simulator_physics.md), so version 2's result no longer describes this simulator. Version 3 keeps version 2's design word for word except the seed; no version 2 data, model or result is reused.",
   "status": "Simulated plant only. A result here shows that the AI can read this simulator; it says nothing about a real plant.",
   "layer": "AI layer 1 of 3 on top of the simulated plant: 1 forecasting (this protocol), 2 outage analysis (config/simulated_lives_protocol.json), 3 decision support (scripts/simulator/advice.py).",
   "data": {
-    "seed": 2026112802,
+    "seed": 2026112903,
     "episodes": {
       "train": 300,
       "validation": 60,
