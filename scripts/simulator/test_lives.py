@@ -64,8 +64,9 @@ def test_readings_past_a_trip_name_the_machine():
 
 def test_a_run_is_repeatable_and_its_labels_agree_with_its_ended_lives():
     p, s = small_protocol(), load_settings()
-    rows, ended = L.make_run(1, True, p, s)
-    again, ended2 = L.make_run(1, True, p, s)
+    # seed 2: its machines end lives inside the 400 days (seed 1's first ends at hour 9,762 under the IF97 physics, just past them)
+    rows, ended = L.make_run(2, True, p, s)
+    again, ended2 = L.make_run(2, True, p, s)
     assert np.array_equal(rows, again) and ended == ended2 and ended
     col = {c: i for i, c in enumerate(L.columns())}
     assert np.isfinite(rows).all()
