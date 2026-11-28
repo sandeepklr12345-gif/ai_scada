@@ -126,7 +126,7 @@ function keep(next: Saved | null): void {
 
 /** Why `action` cannot be sent now, or null when it can. The simulator checks the same again. */
 export function whyNot(operator: Operator | null, action: string): string | null {
-  if (!operator) return 'Sign in as an operator first'
+  if (!operator) return 'Sign in first, with your ID and password at the top of the page'
   return operator.actions.includes(action) ? null : `Not allowed for the ${operator.role.toLowerCase()} role`
 }
 
