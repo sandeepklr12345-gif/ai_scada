@@ -1,0 +1,492 @@
+{
+  "data_mode": "SIMULATED_PLANT",
+  "note": "Trained and tested on simulated failures only. It shows that the AI can read this simulator; it says nothing about a real plant.",
+  "model_sha256": "a6d8747b5df97a889fae9241954dcccce6a3bfa38bdac8b2588fefb79e4f4169",
+  "protocol_sha256": "c68399dab9b21d03aefbf63899b313ac33c3fdb788ebc6020133c663d26cd30b",
+  "data_sha256": {
+    "test": "d4fa37b9db079e52418ff7c5418fb000a094edb8d3a44d158d594c2b731add62",
+    "test_out_of_range": "13ef759e619ae4b792dd3b4161f791efb4daeb2b7e5a3edcf2e7f4c0a8ea92c3"
+  },
+  "pass_per_machine": {
+    "test": "Lower error than both baselines on remaining hours, lower Brier score than both at 168 and at 720 hours, and coverage from 0.70 to 0.90",
+    "test_out_of_range": "The same three comparisons. A machine that passes 'test' and not 'test_out_of_range' is shown as passed inside the training range only.",
+    "fail": "The page shows the hours baseline and says the AI did not beat it."
+  },
+  "reading_of_the_rule": "The declared rule for test_out_of_range says 'the same three comparisons', which can be read with or without the range coverage. The code first left it out. After the one reading of the test sets the stricter reading was taken, as the approved plan has it; the verdicts were worked out again from the stored scores, without reading the data again. Under the looser reading all six machines would be PASSED; under the stricter one all six are PASSED_INSIDE_RANGE.",
+  "machines": {
+    "boiler": {
+      "test": {
+        "scores": {
+          "ai": {
+            "mae_hours": 249.984317,
+            "range_coverage": 0.854949,
+            "range_mean_width_hours": 4073.405234,
+            "brier_168": 0.001185,
+            "brier_720": 0.003321
+          },
+          "hours": {
+            "mae_hours": 828.605757,
+            "range_coverage": 0.84123,
+            "range_mean_width_hours": 7232.529286,
+            "brier_168": 0.003228,
+            "brier_720": 0.013736
+          },
+          "average_life": {
+            "mae_hours": 1559.316831,
+            "brier_168": 0.003231,
+            "brier_720": 0.013824
+          },
+          "rows": {
+            "remaining": 92456,
+            "below_cap": 18952,
+            "outage_168": 109167,
+            "outage_720": 108023,
+            "outages_168": 356,
+            "outages_720": 1553
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": true,
+          "beats_baselines": true
+        }
+      },
+      "test_out_of_range": {
+        "scores": {
+          "ai": {
+            "mae_hours": 471.323701,
+            "range_coverage": 0.484248,
+            "range_mean_width_hours": 3125.066044,
+            "brier_168": 0.00136,
+            "brier_720": 0.005945
+          },
+          "hours": {
+            "mae_hours": 1938.41038,
+            "range_coverage": 0.10889,
+            "range_mean_width_hours": 1128.31945,
+            "brier_168": 0.003271,
+            "brier_720": 0.017121
+          },
+          "average_life": {
+            "mae_hours": 3737.357773,
+            "brier_168": 0.003082,
+            "brier_720": 0.014186
+          },
+          "rows": {
+            "remaining": 92520,
+            "below_cap": 16760,
+            "outage_168": 109159,
+            "outage_720": 108023,
+            "outages_168": 330,
+            "outages_720": 1422
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": false,
+          "beats_baselines": true
+        }
+      },
+      "verdict": "PASSED_INSIDE_RANGE"
+    },
+    "turbine": {
+      "test": {
+        "scores": {
+          "ai": {
+            "mae_hours": 403.142837,
+            "range_coverage": 0.789297,
+            "range_mean_width_hours": 3348.16459,
+            "brier_168": 0.003028,
+            "brier_720": 0.006764
+          },
+          "hours": {
+            "mae_hours": 1168.563463,
+            "range_coverage": 0.789605,
+            "range_mean_width_hours": 6755.069404,
+            "brier_168": 0.00524,
+            "brier_720": 0.021164
+          },
+          "average_life": {
+            "mae_hours": 1647.594019,
+            "brier_168": 0.00524,
+            "brier_720": 0.021192
+          },
+          "rows": {
+            "remaining": 94810,
+            "below_cap": 29226,
+            "outage_168": 109167,
+            "outage_720": 108037,
+            "outages_168": 580,
+            "outages_720": 2429
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": true,
+          "beats_baselines": true
+        }
+      },
+      "test_out_of_range": {
+        "scores": {
+          "ai": {
+            "mae_hours": 635.704441,
+            "range_coverage": 0.347202,
+            "range_mean_width_hours": 2475.684597,
+            "brier_168": 0.002001,
+            "brier_720": 0.00742
+          },
+          "hours": {
+            "mae_hours": 2922.318938,
+            "range_coverage": 0.22201,
+            "range_mean_width_hours": 2280.416171,
+            "brier_168": 0.004049,
+            "brier_720": 0.025086
+          },
+          "average_life": {
+            "mae_hours": 4518.037576,
+            "brier_168": 0.003553,
+            "brier_720": 0.017596
+          },
+          "rows": {
+            "remaining": 92928,
+            "below_cap": 18819,
+            "outage_168": 109162,
+            "outage_720": 108033,
+            "outages_168": 371,
+            "outages_720": 1613
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": false,
+          "beats_baselines": true
+        }
+      },
+      "verdict": "PASSED_INSIDE_RANGE"
+    },
+    "generator": {
+      "test": {
+        "scores": {
+          "ai": {
+            "mae_hours": 413.648875,
+            "range_coverage": 0.76264,
+            "range_mean_width_hours": 5306.014615,
+            "brier_168": 0.002712,
+            "brier_720": 0.009209
+          },
+          "hours": {
+            "mae_hours": 865.039135,
+            "range_coverage": 0.807945,
+            "range_mean_width_hours": 7011.421709,
+            "brier_168": 0.003225,
+            "brier_720": 0.013809
+          },
+          "average_life": {
+            "mae_hours": 2007.832554,
+            "brier_168": 0.003222,
+            "brier_720": 0.01378
+          },
+          "rows": {
+            "remaining": 92799,
+            "below_cap": 18453,
+            "outage_168": 109169,
+            "outage_720": 108027,
+            "outages_168": 354,
+            "outages_720": 1532
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": true,
+          "beats_baselines": true
+        }
+      },
+      "test_out_of_range": {
+        "scores": {
+          "ai": {
+            "mae_hours": 581.862181,
+            "range_coverage": 0.527355,
+            "range_mean_width_hours": 4190.23269,
+            "brier_168": 0.002752,
+            "brier_720": 0.009201
+          },
+          "hours": {
+            "mae_hours": 1396.196498,
+            "range_coverage": 0.229296,
+            "range_mean_width_hours": 2353.463802,
+            "brier_168": 0.003338,
+            "brier_720": 0.015617
+          },
+          "average_life": {
+            "mae_hours": 4235.973036,
+            "brier_168": 0.003318,
+            "brier_720": 0.015102
+          },
+          "rows": {
+            "remaining": 92753,
+            "below_cap": 18644,
+            "outage_168": 109159,
+            "outage_720": 108019,
+            "outages_168": 359,
+            "outages_720": 1575
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": false,
+          "beats_baselines": true
+        }
+      },
+      "verdict": "PASSED_INSIDE_RANGE"
+    },
+    "pump": {
+      "test": {
+        "scores": {
+          "ai": {
+            "mae_hours": 792.820058,
+            "range_coverage": 0.78056,
+            "range_mean_width_hours": 3156.351482,
+            "brier_168": 0.004817,
+            "brier_720": 0.015014
+          },
+          "hours": {
+            "mae_hours": 1646.128414,
+            "range_coverage": 0.773967,
+            "range_mean_width_hours": 5796.467581,
+            "brier_168": 0.010802,
+            "brier_720": 0.041994
+          },
+          "average_life": {
+            "mae_hours": 1852.109224,
+            "brier_168": 0.010825,
+            "brier_720": 0.042281
+          },
+          "rows": {
+            "remaining": 96282,
+            "below_cap": 60071,
+            "outage_168": 109172,
+            "outage_720": 108081,
+            "outages_168": 1218,
+            "outages_720": 5182
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": true,
+          "beats_baselines": true
+        }
+      },
+      "test_out_of_range": {
+        "scores": {
+          "ai": {
+            "mae_hours": 1455.683057,
+            "range_coverage": 0.319415,
+            "range_mean_width_hours": 2630.805993,
+            "brier_168": 0.004835,
+            "brier_720": 0.01876
+          },
+          "hours": {
+            "mae_hours": 4103.198589,
+            "range_coverage": 0.18699,
+            "range_mean_width_hours": 2912.565166,
+            "brier_168": 0.010089,
+            "brier_720": 0.065746
+          },
+          "average_life": {
+            "mae_hours": 4847.472894,
+            "brier_168": 0.008777,
+            "brier_720": 0.044502
+          },
+          "rows": {
+            "remaining": 93977,
+            "below_cap": 38248,
+            "outage_168": 109161,
+            "outage_720": 108023,
+            "outages_168": 899,
+            "outages_720": 3818
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": false,
+          "beats_baselines": true
+        }
+      },
+      "verdict": "PASSED_INSIDE_RANGE"
+    },
+    "condenser": {
+      "test": {
+        "scores": {
+          "ai": {
+            "mae_hours": 899.169583,
+            "range_coverage": 0.781249,
+            "range_mean_width_hours": 2619.227423,
+            "brier_168": 0.013024,
+            "brier_720": 0.030562
+          },
+          "hours": {
+            "mae_hours": 1334.977264,
+            "range_coverage": 0.785138,
+            "range_mean_width_hours": 4128.828084,
+            "brier_168": 0.0228,
+            "brier_720": 0.079076
+          },
+          "average_life": {
+            "mae_hours": 1428.73796,
+            "brier_168": 0.02291,
+            "brier_720": 0.080379
+          },
+          "rows": {
+            "remaining": 102205,
+            "below_cap": 99771,
+            "outage_168": 109170,
+            "outage_720": 108086,
+            "outages_168": 2671,
+            "outages_720": 11439
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": true,
+          "beats_baselines": true
+        }
+      },
+      "test_out_of_range": {
+        "scores": {
+          "ai": {
+            "mae_hours": 2507.268881,
+            "range_coverage": 0.202373,
+            "range_mean_width_hours": 2026.232021,
+            "brier_168": 0.010526,
+            "brier_720": 0.042185
+          },
+          "hours": {
+            "mae_hours": 4147.764114,
+            "range_coverage": 0.16124,
+            "range_mean_width_hours": 2738.982108,
+            "brier_168": 0.027314,
+            "brier_720": 0.174707
+          },
+          "average_life": {
+            "mae_hours": 4527.972794,
+            "brier_168": 0.019857,
+            "brier_720": 0.107655
+          },
+          "rows": {
+            "remaining": 97796,
+            "below_cap": 64401,
+            "outage_168": 109161,
+            "outage_720": 108043,
+            "outages_168": 1943,
+            "outages_720": 8323
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": false,
+          "beats_baselines": true
+        }
+      },
+      "verdict": "PASSED_INSIDE_RANGE"
+    },
+    "mill": {
+      "test": {
+        "scores": {
+          "ai": {
+            "mae_hours": 946.805692,
+            "range_coverage": 0.803472,
+            "range_mean_width_hours": 2825.877483,
+            "brier_168": 0.004539,
+            "brier_720": 0.019425
+          },
+          "hours": {
+            "mae_hours": 1617.598813,
+            "range_coverage": 0.790527,
+            "range_mean_width_hours": 4850.224019,
+            "brier_168": 0.018773,
+            "brier_720": 0.068189
+          },
+          "average_life": {
+            "mae_hours": 1743.760957,
+            "brier_168": 0.018843,
+            "brier_720": 0.068929
+          },
+          "rows": {
+            "remaining": 99750,
+            "below_cap": 91076,
+            "outage_168": 109169,
+            "outage_720": 108059,
+            "outages_168": 2163,
+            "outages_720": 9204
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": true,
+          "beats_baselines": true
+        }
+      },
+      "test_out_of_range": {
+        "scores": {
+          "ai": {
+            "mae_hours": 2368.500391,
+            "range_coverage": 0.169992,
+            "range_mean_width_hours": 2235.188684,
+            "brier_168": 0.009245,
+            "brier_720": 0.040008
+          },
+          "hours": {
+            "mae_hours": 4292.474795,
+            "range_coverage": 0.209244,
+            "range_mean_width_hours": 3389.005083,
+            "brier_168": 0.017611,
+            "brier_720": 0.109469
+          },
+          "average_life": {
+            "mae_hours": 4824.697481,
+            "brier_168": 0.015467,
+            "brier_720": 0.080805
+          },
+          "rows": {
+            "remaining": 96128,
+            "below_cap": 53373,
+            "outage_168": 109163,
+            "outage_720": 108060,
+            "outages_168": 1543,
+            "outages_720": 6543
+          }
+        },
+        "checks": {
+          "mae_hours": true,
+          "brier_168": true,
+          "brier_720": true,
+          "range_coverage": false,
+          "beats_baselines": true
+        }
+      },
+      "verdict": "PASSED_INSIDE_RANGE"
+    }
+  }
+}

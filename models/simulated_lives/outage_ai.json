@@ -1,0 +1,266 @@
+{
+  "data_mode": "SIMULATED_PLANT",
+  "note": "Trained and tested on simulated failures only. It shows that the AI can read this simulator; it says nothing about a real plant.",
+  "model_sha256": "a6d8747b5df97a889fae9241954dcccce6a3bfa38bdac8b2588fefb79e4f4169",
+  "protocol_sha256": "c68399dab9b21d03aefbf63899b313ac33c3fdb788ebc6020133c663d26cd30b",
+  "data_sha256": {
+    "train": "c9da1ec922a42991eb7932d390b602ad563e631a82071fdce17eb463ade9190a",
+    "validation": "1c821ff43b09492285b23c101ee800984e36b7b191c84d5ea416aa35d849dfe5"
+  },
+  "inputs": [
+    "power",
+    "steam_pressure",
+    "steam_temperature",
+    "steam_flow",
+    "feedwater_flow",
+    "feedwater_mismatch",
+    "drum_level",
+    "coal_flow",
+    "oxygen",
+    "spray_flow",
+    "condenser_pressure",
+    "cw_in",
+    "cw_out",
+    "turbine_speed",
+    "turbine_vibration",
+    "turbine_bearing_temperature",
+    "generator_winding_temperature",
+    "pump_vibration",
+    "pump_current",
+    "mill_vibration",
+    "mill_current"
+  ],
+  "settings": {
+    "remaining": {
+      "max_iter": 150,
+      "learning_rate": 0.08,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 200,
+      "early_stopping": false,
+      "random_state": 0
+    },
+    "outage": {
+      "max_iter": 600,
+      "learning_rate": 0.03,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 200,
+      "early_stopping": true,
+      "random_state": 0
+    },
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "library": "scikit-learn 1.8.0",
+    "numpy": "2.0.2",
+    "python": "3.11.9"
+  },
+  "choices": "One setting for every machine and for the hours baseline. For the outage chance four settings were compared on validation (boiler, generator, condenser) and the third was taken, with early stopping on validation; one setting was tried for the remaining hours. The range is stretched on validation to cover 80 % of the rows below the cap. The tenths of the average-life estimate are ten equal parts of 0 to 8760 h.",
+  "validation": {
+    "boiler": {
+      "ai": {
+        "mae_hours": 289.010515,
+        "range_coverage": 0.799975,
+        "range_mean_width_hours": 4048.329235,
+        "brier_168": 0.00116,
+        "brier_720": 0.003846
+      },
+      "hours": {
+        "mae_hours": 907.164414,
+        "range_coverage": 0.799975,
+        "range_mean_width_hours": 6812.338671,
+        "brier_168": 0.003479,
+        "brier_720": 0.014548
+      },
+      "average_life": {
+        "mae_hours": 1252.667813,
+        "brier_168": 0.00348,
+        "brier_720": 0.014579
+      },
+      "rows": {
+        "remaining": 74498,
+        "below_cap": 15988,
+        "outage_168": 87332,
+        "outage_720": 86418,
+        "outages_168": 307,
+        "outages_720": 1315
+      },
+      "stretch": {
+        "ai": 1.7152,
+        "hours": 1.4057
+      },
+      "mean_life_hours": 40348.4
+    },
+    "turbine": {
+      "ai": {
+        "mae_hours": 386.184771,
+        "range_coverage": 0.8,
+        "range_mean_width_hours": 3372.105483,
+        "brier_168": 0.002659,
+        "brier_720": 0.006057
+      },
+      "hours": {
+        "mae_hours": 1159.784114,
+        "range_coverage": 0.799955,
+        "range_mean_width_hours": 6817.21167,
+        "brier_168": 0.004855,
+        "brier_720": 0.019988
+      },
+      "average_life": {
+        "mae_hours": 1523.528157,
+        "brier_168": 0.00485,
+        "brier_720": 0.019899
+      },
+      "rows": {
+        "remaining": 74762,
+        "below_cap": 22015,
+        "outage_168": 87332,
+        "outage_720": 86437,
+        "outages_168": 429,
+        "outages_720": 1818
+      },
+      "stretch": {
+        "ai": 1.3491,
+        "hours": 1.1023
+      },
+      "mean_life_hours": 28671.4
+    },
+    "generator": {
+      "ai": {
+        "mae_hours": 423.314405,
+        "range_coverage": 0.800025,
+        "range_mean_width_hours": 5378.88028,
+        "brier_168": 0.00305,
+        "brier_720": 0.009859
+      },
+      "hours": {
+        "mae_hours": 941.577449,
+        "range_coverage": 0.799963,
+        "range_mean_width_hours": 6944.512148,
+        "brier_168": 0.003546,
+        "brier_720": 0.014775
+      },
+      "average_life": {
+        "mae_hours": 1709.260288,
+        "brier_168": 0.003548,
+        "brier_720": 0.014795
+      },
+      "rows": {
+        "remaining": 74666,
+        "below_cap": 16002,
+        "outage_168": 87332,
+        "outage_720": 86412,
+        "outages_168": 312,
+        "outages_720": 1318
+      },
+      "stretch": {
+        "ai": 1.1739,
+        "hours": 1.3097
+      },
+      "mean_life_hours": 39694.2
+    },
+    "pump": {
+      "ai": {
+        "mae_hours": 753.609469,
+        "range_coverage": 0.800021,
+        "range_mean_width_hours": 3163.543179,
+        "brier_168": 0.004834,
+        "brier_720": 0.014519
+      },
+      "hours": {
+        "mae_hours": 1483.394011,
+        "range_coverage": 0.799979,
+        "range_mean_width_hours": 5962.923573,
+        "brier_168": 0.011097,
+        "brier_720": 0.041753
+      },
+      "average_life": {
+        "mae_hours": 1653.261369,
+        "brier_168": 0.011128,
+        "brier_720": 0.042241
+      },
+      "rows": {
+        "remaining": 78672,
+        "below_cap": 48635,
+        "outage_168": 87336,
+        "outage_720": 86464,
+        "outages_168": 1005,
+        "outages_720": 4217
+      },
+      "stretch": {
+        "ai": 1.1707,
+        "hours": 0.9626
+      },
+      "mean_life_hours": 14321.9
+    },
+    "condenser": {
+      "ai": {
+        "mae_hours": 855.840808,
+        "range_coverage": 0.799995,
+        "range_mean_width_hours": 2618.544131,
+        "brier_168": 0.012203,
+        "brier_720": 0.02804
+      },
+      "hours": {
+        "mae_hours": 1300.144621,
+        "range_coverage": 0.800008,
+        "range_mean_width_hours": 4106.885439,
+        "brier_168": 0.022,
+        "brier_720": 0.076507
+      },
+      "average_life": {
+        "mae_hours": 1393.526756,
+        "brier_168": 0.022115,
+        "brier_720": 0.077675
+      },
+      "rows": {
+        "remaining": 81270,
+        "below_cap": 79353,
+        "outage_168": 87336,
+        "outage_720": 86471,
+        "outages_168": 2060,
+        "outages_720": 8894
+      },
+      "stretch": {
+        "ai": 1.0449,
+        "hours": 0.9444
+      },
+      "mean_life_hours": 6776.8
+    },
+    "mill": {
+      "ai": {
+        "mae_hours": 951.490056,
+        "range_coverage": 0.799997,
+        "range_mean_width_hours": 2850.393004,
+        "brier_168": 0.004483,
+        "brier_720": 0.01937
+      },
+      "hours": {
+        "mae_hours": 1594.801132,
+        "range_coverage": 0.799997,
+        "range_mean_width_hours": 4819.507472,
+        "brier_168": 0.017953,
+        "brier_720": 0.065847
+      },
+      "average_life": {
+        "mae_hours": 1721.108209,
+        "brier_168": 0.01798,
+        "brier_720": 0.066086
+      },
+      "rows": {
+        "remaining": 79481,
+        "below_cap": 71989,
+        "outage_168": 87334,
+        "outage_720": 86470,
+        "outages_168": 1651,
+        "outages_720": 7074
+      },
+      "stretch": {
+        "ai": 1.0412,
+        "hours": 0.9436
+      },
+      "mean_life_hours": 8328.1
+    }
+  }
+}
