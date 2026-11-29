@@ -10,6 +10,7 @@ only: the sign-in is for the people at this desk, not a reason to open it to a n
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -28,7 +29,9 @@ from scripts.simulator.engine import ACTIONS, RUNNING, TAGS, Engine, Refused
 from scripts.simulator.forecast import Forecaster
 from scripts.simulator.store import Store, default_path
 
-HOST, PORT = "127.0.0.1", 8001
+# Loopback only. The Docker image sets AI_SCADA_SIM_HOST=0.0.0.0 inside its container, and compose publishes the port on
+# the host's loopback only, so the service is still reachable from this computer alone.
+HOST, PORT = os.environ.get("AI_SCADA_SIM_HOST", "127.0.0.1"), 8001
 ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
 HOSTS = ["127.0.0.1", "localhost"]
 DATA_MODE = "SIMULATED_PLANT"

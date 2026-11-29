@@ -19,6 +19,31 @@ Three processes, each on this computer only:
 
 The simulator pages work without the API, and the Research pages work without the simulator. The Research pages also need a passcode and the replay data in PostgreSQL (see below).
 
+### With Docker
+
+`compose.yaml` runs the same three services in containers, with the same addresses, published on 127.0.0.1 only:
+
+```powershell
+docker compose up --build -d
+```
+
+Then open http://127.0.0.1:5173. Stop the processes above first, since they use the same ports.
+
+- **Images:** `ai-scada-backend` (Python 3.11.9, the lock file and the Rust steam module, built in the image) runs both the API and the simulator; `ai-scada-dashboard` is the built dashboard served by nginx.
+- **Data:** `data/` is mounted read-only, not copied into the image.
+- **State:** operator accounts, the decision review log, the Research passcode hash and the simulator history are kept in the `ai-scada_state` volume. That volume starts empty, so create an account and set the passcode inside it:
+
+  ```powershell
+  docker compose exec simulator python -m scripts.simulator.access add OP-0001 "Your Name" INSTRUCTOR
+  ```
+
+  ```powershell
+  docker compose exec api python -m scripts.api.research_lock set
+  ```
+
+- **PostgreSQL (optional):** the API looks for it on this computer through `host.docker.internal`. Set `AI_SCADA_DB_PASSWORD` in your shell before `docker compose up`; it is passed into the container and is not stored in the image or in `compose.yaml`. Without it the Research pages show the database as down.
+- `docker compose logs -f simulator` shows the simulator log, and `docker compose down` stops everything (add `-v` to delete the state volume too).
+
 ## Current architecture
 
 The validated 600 MW replay path is:
