@@ -16,6 +16,21 @@ from scripts.simulator import thermodynamics as T
 COAL_MAX, AIR_MAX, STEAM_VALVE, FEED_MAX, SPRAY_MAX = 360.0, 560.0, 115.0, 2200.0, 500.0
 RATED_MW = 600.0
 
+# What Plant.advance hands to the Rust module (rust/steam, plant_advance) and reads back, in its order.
+FAST_STATE = ('pressure', 'pressure_rate', 'steam_temperature', 'free_temperature', 'steam', 'spray', 'feed', 'coal',
+              'heat', 'air', 'mass', 'drum_u', 'superheater_u', 'level_mass', 'swell', 'evaporation', 'bypass',
+              'relief', 'blowdown', 'overflow', 'leak', 'cooling', 'cw_in', 'cw_out', 'condenser_pressure',
+              'condenser_temperature', 'speed', 'power', 'electrical_mw', 'bearing', 'winding')
+FAST_VALVES = ('coal', 'damper', 'feedwater', 'spray', 'governor', 'cooling')
+FAST_CFG = ('feedwater_c', 'free_steam_c', 'boiler_efficiency', 'fuel_lhv_kj_kg', 'maximum_spray_mass_fraction',
+            'minimum_inventory_kg', 'superheater_capacity_kj_k', 'boiler_loss_kw_k', 'ambient_c', 'drum_volume_m3',
+            'overflow_volume_fraction', 'drum_wall_capacity_kj_k', 'initial_water_mass_kg', 'inventory_kg_per_mm',
+            'turbine_isentropic_efficiency', 'generator_efficiency', 'cooling_flow_m3_s', 'cooling_density_kg_m3',
+            'cooling_cp_kj_kg_k', 'condenser_ua_kw_k', 'condenser_capacity_kj_k')
+FAST_BALANCE = ('mass_in_kg_s', 'mass_out_kg_s', 'mass_residual_kg', 'energy_net_kw', 'energy_residual_kj',
+                'useful_heat_kw', 'boiler_loss_kw', 'furnace_storage_kw', 'condenser_in_kw', 'condenser_out_kw',
+                'condenser_storage_kw', 'shaft_kw')
+
 @lru_cache(maxsize=1)
 def physics_defaults():
     return json.loads((Path(__file__).resolve().parents[2] / 'config/simulated_plant.json').read_text(encoding='utf-8'))['physics']
@@ -32,6 +47,12 @@ def steam_for(power, pressure=None, temperature=538.0, condenser=6.5, cfg=None, 
     if power <= 0:
         return 0.0
     pressure = pressure if pressure is not None else pressure_curve(power)
+    fast = T.fast_function('steam_for')
+    if fast is not None:
+        found = fast(power, pressure, temperature, condenser, cfg['turbine_isentropic_efficiency'],
+                               cfg['generator_efficiency'], wear)
+        if found is not None:
+            return found
     work = T.expansion(pressure, temperature, condenser, cfg['turbine_isentropic_efficiency']*(1-0.04*wear))[2]
     return T.tonnes_hour(power * 1000 / (cfg['generator_efficiency'] * work)) if work > 0 else 0.0
 
@@ -44,12 +65,22 @@ def power_from(steam, pressure=13.568, temperature=538.0, condenser=6.5, cfg=Non
 
 def coal_for(steam, pressure=13.568, temperature=538.0, cfg=None):
     cfg = cfg or physics_defaults()
+    fast = T.fast_function('coal_for')
+    if fast is not None:
+        found = fast(steam, pressure, temperature, cfg['feedwater_c'], cfg['boiler_efficiency'], cfg['fuel_lhv_kj_kg'])
+        if found is not None:
+            return found
     dh = T.state_pt(pressure, temperature).h - feed_state(pressure,cfg).h
     return max(0.0, steam) * max(0.0, dh) / (cfg['boiler_efficiency']*cfg['fuel_lhv_kj_kg'])
 
 
 def spray_for(steam, pressure, temperature, cfg=None):
     cfg = cfg or physics_defaults()
+    fast = T.fast_function('spray_for')
+    if fast is not None:
+        found = fast(steam, pressure, temperature, cfg['free_steam_c'], cfg['feedwater_c'])
+        if found is not None:
+            return found
     hot = T.state_pt(pressure, cfg['free_steam_c']).h
     target = T.state_pt(pressure, temperature).h
     cold = feed_state(pressure,cfg).h
@@ -139,6 +170,24 @@ class Plant:
             raise ValueError('Plant step must be finite and in (0, 1] seconds')
         if any(not math.isfinite(v) or not 0 <= v <= 100 for v in valves.values()):
             raise ValueError('Valve positions must be finite percentages')
+        fast = T.fast_function('plant_advance')
+        if fast is not None:
+            c, e = self.cfg, effects
+            found = fast([getattr(self, k) for k in FAST_STATE], bool(self.breaker), bool(self.turbine_latched),
+                                       bool(self.fuel), [valves[k] for k in FAST_VALVES],
+                                       [e.leak, e.fouling, e.turbine, e.generator, e.pump, e.mill, e.mill_blockage],
+                                       dt, clock_s, [c[k] for k in FAST_CFG])
+            if found is not None:
+                state, balance = found
+                for key, value in zip(FAST_STATE, state):
+                    setattr(self, key, value)
+                self.exhaust_h = state[-1]
+                self.balance = dict(zip(FAST_BALANCE, balance))
+                return
+        self._advance_python(valves, effects, dt, clock_s)
+
+    def _advance_python(self, valves, effects, dt, clock_s):
+        """The same step in Python: without the Rust module, or where it hands a state back."""
         c = self.cfg
         before_m, before_u = self.mass, self.drum_u + self.superheater_u
         old_pressure = self.pressure

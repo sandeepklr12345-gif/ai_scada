@@ -52,6 +52,15 @@ fn sum_terms<const N: usize>(f: impl Fn(usize) -> f64) -> f64 {
     np_sum(&t)
 }
 
+/// x ** (e[k] - shift) for every k; shift 0.0 computes x.powf(e[k] - 0.0), which is x.powf(e[k]) exactly.
+fn powers<const N: usize>(x: f64, e: &[f64], shift: f64) -> [f64; N] {
+    let mut out = [0.0f64; N];
+    for (k, v) in out.iter_mut().enumerate() {
+        *v = if shift == 0.0 { x.powf(e[k]) } else { x.powf(e[k] - shift) };
+    }
+    out
+}
+
 // ---- saturation line and region boundaries (iapws97 _PSat_T, _TSat_P, _t_P, _Bound_TP)
 
 const NSAT: [f64; 11] = [0.0, 0.11670521452767E+04, -0.72421316703206E+06, -0.17073846940092E+02, 0.12020824702470E+05,
@@ -129,10 +138,13 @@ fn region1(t: f64, p: f64) -> Props {
     let pr = p / 16.53;
     let (a, b) = (7.1 - pr, tr - 1.222);
     let (n, li, lj) = (&REGION1_N, &REGION1_LI, &REGION1_LJ);
-    let g = sum_terms::<34>(|k| n[k] * a.powf(li[k]) * b.powf(lj[k]));
-    let gp = -sum_terms::<34>(|k| n[k] * li[k] * a.powf(li[k] - 1.0) * b.powf(lj[k]));
-    let gt = sum_terms::<34>(|k| n[k] * lj[k] * a.powf(li[k]) * b.powf(lj[k] - 1.0));
-    let gtt = sum_terms::<34>(|k| n[k] * lj[k] * (lj[k] - 1.0) * a.powf(li[k]) * b.powf(lj[k] - 2.0));
+    // Each distinct power once: the same powf call gives the same bits, so the sums round exactly as before.
+    let (ai, ai1) = (powers::<34>(a, li, 0.0), powers::<34>(a, li, 1.0));
+    let (bj, bj1, bj2) = (powers::<34>(b, lj, 0.0), powers::<34>(b, lj, 1.0), powers::<34>(b, lj, 2.0));
+    let g = sum_terms::<34>(|k| n[k] * ai[k] * bj[k]);
+    let gp = -sum_terms::<34>(|k| n[k] * li[k] * ai1[k] * bj[k]);
+    let gt = sum_terms::<34>(|k| n[k] * lj[k] * ai[k] * bj1[k]);
+    let gtt = sum_terms::<34>(|k| n[k] * lj[k] * (lj[k] - 1.0) * ai[k] * bj2[k]);
     Props {
         v: pr * gp * R * t / p / 1000.0,
         h: tr * gt * R * t,
@@ -151,10 +163,12 @@ fn region2(t: f64, p: f64) -> Props {
     let gott = sum_terms::<9>(|k| no[k] * jo[k] * (jo[k] - 1.0) * tr.powf(jo[k] - 2.0));
     let b = tr - 0.5;
     let (n, li, lj) = (&REGION2_N, &REGION2_LI, &REGION2_LJ);
-    let gr = sum_terms::<43>(|k| n[k] * pr.powf(li[k]) * b.powf(lj[k]));
-    let grp = sum_terms::<43>(|k| n[k] * li[k] * pr.powf(li[k] - 1.0) * b.powf(lj[k]));
-    let grt = sum_terms::<43>(|k| n[k] * lj[k] * pr.powf(li[k]) * b.powf(lj[k] - 1.0));
-    let grtt = sum_terms::<43>(|k| n[k] * lj[k] * (lj[k] - 1.0) * pr.powf(li[k]) * b.powf(lj[k] - 2.0));
+    let (pi, pi1) = (powers::<43>(pr, li, 0.0), powers::<43>(pr, li, 1.0));
+    let (bj, bj1, bj2) = (powers::<43>(b, lj, 0.0), powers::<43>(b, lj, 1.0), powers::<43>(b, lj, 2.0));
+    let gr = sum_terms::<43>(|k| n[k] * pi[k] * bj[k]);
+    let grp = sum_terms::<43>(|k| n[k] * li[k] * pi1[k] * bj[k]);
+    let grt = sum_terms::<43>(|k| n[k] * lj[k] * pi[k] * bj1[k]);
+    let grtt = sum_terms::<43>(|k| n[k] * lj[k] * (lj[k] - 1.0) * pi[k] * bj2[k]);
     Props {
         v: pr * (gop + grp) * R * t / p / 1000.0,
         h: tr * (got + grt) * R * t,
@@ -387,6 +401,382 @@ fn boiling_c(kpa: f64) -> Option<f64> {
     tsat_p(kpa / 1000.0).map(|t| t - 273.15)
 }
 
+// ---- the plant model (scripts/simulator/plant.py) on top of the functions above
+//
+// Each helper returns None exactly where the Python would raise or hand over to iapws; the caller then returns None
+// and Python runs its own code on the unchanged state, so errors and fallbacks stay as they were. The arithmetic
+// follows plant.py's order of operations, and Python's min/max are copied (they keep the first argument on a tie).
+
+const MIN_P: f64 = 0.000612;
+const MAX_P: f64 = 21.0;
+const COAL_MAX: f64 = 360.0;
+const AIR_MAX: f64 = 560.0;
+const STEAM_VALVE: f64 = 115.0;
+const FEED_MAX: f64 = 2200.0;
+const SPRAY_MAX: f64 = 500.0;
+const RATED_MW: f64 = 600.0;
+
+fn pmax(a: f64, b: f64) -> f64 {
+    if b > a { b } else { a }
+}
+
+fn pmin(a: f64, b: f64) -> f64 {
+    if b < a { b } else { a }
+}
+
+fn kg_s(t_h: f64) -> f64 {
+    t_h / 3.6
+}
+
+fn in_p(p: f64) -> bool {
+    p.is_finite() && MIN_P <= p && p <= MAX_P
+}
+
+// thermodynamics.py keeps state_pt and state_ph in an lru_cache, and the engine asks for the same states many times a
+// second (each control loop, then the plant step). A small direct-mapped cache keyed on the exact bits does the same
+// job here; a hit returns the value computed before, so results do not change.
+
+const CACHE_SLOTS: usize = 512;
+
+type PtValue = Option<(Props, f64)>;
+type PhValue = Option<(f64, f64, f64, f64)>;
+
+thread_local! {
+    static PT_CACHE: std::cell::RefCell<Vec<Option<((u64, u64), PtValue)>>> = std::cell::RefCell::new(vec![None; CACHE_SLOTS]);
+    static PH_CACHE: std::cell::RefCell<Vec<Option<((u64, u64), PhValue)>>> = std::cell::RefCell::new(vec![None; CACHE_SLOTS]);
+}
+
+fn slot(key: (u64, u64)) -> usize {
+    let mixed = key.0.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ key.1.wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+    (mixed >> 32) as usize % CACHE_SLOTS
+}
+
+/// thermodynamics.state_pt: (props, x) for regions 1 and 2.
+fn st_pt(p: f64, celsius: f64) -> PtValue {
+    let key = (p.to_bits(), celsius.to_bits());
+    let i = slot(key);
+    if let Some(hit) = PT_CACHE.with(|c| c.borrow()[i].filter(|(k, _)| *k == key).map(|(_, v)| v)) {
+        return hit;
+    }
+    let value = st_pt_uncached(p, celsius);
+    PT_CACHE.with(|c| c.borrow_mut()[i] = Some((key, value)));
+    value
+}
+
+fn st_pt_uncached(p: f64, celsius: f64) -> PtValue {
+    if !(in_p(p) && celsius.is_finite() && 0.01 <= celsius && celsius <= 800.0) {
+        return None;
+    }
+    let t = celsius + 273.15;
+    match bound_tp(t, p) {
+        1 => Some((region1(t, p), 0.0)),
+        2 => Some((region2(t, p), 1.0)),
+        _ => None,
+    }
+}
+
+/// thermodynamics.state_ph: (T K, h, x, s).
+fn st_ph(p: f64, h: f64) -> PhValue {
+    let key = (p.to_bits(), h.to_bits());
+    let i = slot(key);
+    if let Some(hit) = PH_CACHE.with(|c| c.borrow()[i].filter(|(k, _)| *k == key).map(|(_, v)| v)) {
+        return hit;
+    }
+    let value = st_ph_uncached(p, h);
+    PH_CACHE.with(|c| c.borrow_mut()[i] = Some((key, value)));
+    value
+}
+
+fn st_ph_uncached(p: f64, h: f64) -> PhValue {
+    if !(in_p(p) && h.is_finite()) {
+        return None;
+    }
+    let sat = sat_row(p).ok()?;
+    if sat[1] <= h && h <= sat[2] {
+        let quality = (h - sat[1]) / (sat[2] - sat[1]);
+        return Some((sat[0], h, quality, sat[7] + quality * (sat[8] - sat[7])));
+    }
+    if h > sat[2] {
+        let mut t = backward2_t_ph(p, h);
+        if bound_tp(t, p) == 2 {
+            for _ in 0..2 {
+                let r = region2(t, p);
+                t += (h - r.h) / r.cp;
+            }
+            let celsius = t - 273.15;
+            let (r, x) = st_pt(p, celsius)?;
+            return Some((celsius + 273.15, r.h, x, r.s));
+        }
+    }
+    None
+}
+
+fn sat_checked(p: f64) -> Option<[f64; 9]> {
+    if !in_p(p) {
+        return None;
+    }
+    sat_row(p).ok()
+}
+
+fn boiling(kpa: f64) -> Option<f64> {
+    if !(kpa.is_finite() && MIN_P * 1000.0 <= kpa && kpa <= MAX_P * 1000.0) {
+        return None;
+    }
+    tsat_p(kpa / 1000.0).map(|t| t - 273.15)
+}
+
+fn sat_kpa(celsius: f64) -> Option<f64> {
+    if !(celsius.is_finite() && 0.01 <= celsius && celsius < 373.946) {
+        return None;
+    }
+    psat_t(celsius + 273.15).map(|p| p * 1000.0)
+}
+
+/// thermodynamics.expansion: (h_in, h_out, work); the inlet is (p, celsius), or (p, h) when an enthalpy is given.
+fn expand(p: f64, celsius: f64, condenser_kpa: f64, efficiency: f64, enthalpy: Option<f64>) -> Option<(f64, f64, f64)> {
+    let (h, s, x) = match enthalpy {
+        None => {
+            let (r, x) = st_pt(p, celsius)?;
+            (r.h, r.s, x)
+        }
+        Some(e) => {
+            let (_, h, x, s) = st_ph(p, e)?;
+            (h, s, x)
+        }
+    };
+    let outlet_p = condenser_kpa / 1000.0;
+    if !(MIN_P <= outlet_p && outlet_p <= MAX_P) || !(0.0 < efficiency && efficiency <= 1.0) {
+        return None;
+    }
+    if x != 1.0 || outlet_p >= p {
+        return Some((h, h, 0.0));
+    }
+    let sat = sat_row(outlet_p).ok()?;
+    let (hf, hg, sf, sg) = (sat[1], sat[2], sat[7], sat[8]);
+    if !(sf <= s && s <= sg) {
+        return None;
+    }
+    let hs = hf + (s - sf) / (sg - sf) * (hg - hf);
+    let work = pmax(0.0, efficiency * (h - hs));
+    Some((h, h - work, work))
+}
+
+fn feed_h(p: f64, feedwater_c: f64) -> Option<f64> {
+    let b = boiling(p * 1000.0)?;
+    Some(st_pt(p, pmin(feedwater_c, b - 5.0))?.0.h)
+}
+
+fn drum_p(energy: f64, mass: f64, volume: f64, wall: f64) -> Option<f64> {
+    if ![energy, mass, volume, wall].iter().all(|v| v.is_finite() && *v > 0.0) {
+        return None;
+    }
+    drum_pressure(energy, mass, volume, wall, MIN_P, MAX_P).ok()
+}
+
+fn oxygen_of(coal: f64, air: f64) -> f64 {
+    if coal < 5.0 {
+        return 20.9;
+    }
+    pmin(20.9, pmax(0.0, 21.0 * (1.0 - coal / pmax(air, 1.0))))
+}
+
+fn oxygen_curve(power: f64) -> f64 {
+    pmin(8.2, pmax(3.6, 13.35 - 0.0167 * power))
+}
+
+/// plant.steam_for with the pressure already chosen: t/h of steam for a power.
+#[pyfunction]
+fn steam_for(power: f64, p: f64, celsius: f64, condenser: f64, turbine_eta: f64, generator_eta: f64, wear: f64) -> Option<f64> {
+    if power <= 0.0 {
+        return Some(0.0);
+    }
+    let work = expand(p, celsius, condenser, turbine_eta * (1.0 - 0.04 * wear), None)?.2;
+    Some(if work > 0.0 { power * 1000.0 / (generator_eta * work) * 3.6 } else { 0.0 })
+}
+
+/// plant.coal_for: t/h of coal for a steam flow.
+#[pyfunction]
+fn coal_for(steam: f64, p: f64, celsius: f64, feedwater_c: f64, boiler_eta: f64, lhv: f64) -> Option<f64> {
+    let dh = st_pt(p, celsius)?.0.h - feed_h(p, feedwater_c)?;
+    Some(pmax(0.0, steam) * pmax(0.0, dh) / (boiler_eta * lhv))
+}
+
+/// plant.spray_for: t/h of spray that brings dry steam down to a temperature.
+#[pyfunction]
+fn spray_for(steam: f64, p: f64, celsius: f64, free_steam_c: f64, feedwater_c: f64) -> Option<f64> {
+    let hot = st_pt(p, free_steam_c)?.0.h;
+    let target = st_pt(p, celsius)?.0.h;
+    let cold = feed_h(p, feedwater_c)?;
+    if hot - cold == 0.0 {
+        return None;
+    }
+    Some(pmax(0.0, steam * (hot - target) / (hot - cold)))
+}
+
+/// thermodynamics.pump_current for a positive flow; cfg is (suction MPa, suction C, margin MPa, pump eta, volts,
+/// power factor, motor eta).
+#[pyfunction]
+fn pump_current(flow_th: f64, p: f64, cfg: [f64; 7], wear: f64) -> Option<f64> {
+    let [suction_p, suction_c, margin, pump_eta, volts, pf, motor_eta] = cfg;
+    let (suction, x) = st_pt(suction_p, suction_c)?;
+    if x != 0.0 {
+        return None;
+    }
+    let rho = 1.0 / suction.v;
+    let delta_pa = pmax(0.0, (p + margin - suction_p) * 1e6);
+    let head_m = delta_pa / (rho * 9.80665);
+    let volume_flow = kg_s(flow_th) / rho;
+    let eta = pump_eta * (1.0 - 0.2 * wear);
+    let shaft_w = rho * 9.80665 * volume_flow * head_m / eta;
+    Some(shaft_w / (3.0f64.sqrt() * volts * pf * motor_eta))
+}
+
+/// One step of plant.Plant.advance. state is plant.FAST_STATE, valves (coal, damper, feedwater, spray, governor,
+/// cooling), effects (leak, fouling, turbine, generator, pump, mill, mill_blockage), cfg plant.FAST_CFG. Returns the
+/// new state with exhaust_h added and the balance in plant.FAST_BALANCE order, or None for the Python path.
+#[pyfunction]
+#[pyo3(signature = (state, breaker, latched, fuel, valves, effects, dt, clock_s, cfg))]
+fn plant_advance(state: [f64; 31], breaker: bool, latched: bool, fuel: bool, valves: [f64; 6], effects: [f64; 7], dt: f64,
+                 clock_s: f64, cfg: [f64; 21]) -> Option<(Vec<f64>, [f64; 12])> {
+    let [mut pressure, mut pressure_rate, _steam_temperature, mut free_temperature, _steam, mut spray, mut feed,
+         mut coal, mut heat, mut air, mut mass, mut drum_u, mut superheater_u, mut level_mass, _swell, _evaporation,
+         _bypass, _relief, _blowdown, _overflow, _leak, mut cooling, mut cw_in, _cw_out, condenser_pressure_in,
+         mut condenser_temperature, mut speed, mut power, _electrical, mut bearing, mut winding] = state;
+    let [v_coal, v_damper, v_feed, v_spray, v_governor, v_cooling] = valves;
+    let [e_leak, e_fouling, e_turbine, e_generator, e_pump, e_mill, e_blockage] = effects;
+    let [feedwater_c, free_steam_c, boiler_eta, lhv, max_spray_fraction, min_inventory, sh_capacity, boiler_loss, ambient_c,
+         drum_volume, overflow_fraction, drum_wall, initial_mass, kg_per_mm, turbine_eta, generator_eta, cooling_flow,
+         cooling_density, cooling_cp, condenser_ua, condenser_capacity] = cfg;
+    let mut condenser_pressure = condenser_pressure_in;
+
+    let before_m = mass;
+    let before_u = drum_u + superheater_u;
+    let old_pressure = pressure;
+    let sat = sat_checked(pressure)?;
+    let (ts, hf, hg) = (sat[0] - 273.15, sat[1], sat[2]);
+    let fw = feed_h(pressure, feedwater_c)?;
+    let mill_limit = pmax(0.0, 1.0 - 0.15 * e_mill - e_blockage);
+    let command = if fuel { v_coal / 100.0 * COAL_MAX * mill_limit } else { 0.0 };
+    coal += (command - coal) * dt / (if fuel { 40.0 } else { 8.0 });
+    air += (v_damper / 100.0 * AIR_MAX - air) * dt / 15.0;
+    let oxygen = oxygen_of(coal, air);
+    let burn = pmin(1.0, pmax(0.0, oxygen / 1.5));
+    let excess = pmax(0.0, 1.0 - 0.006 * pmax(0.0, oxygen - oxygen_curve(power)));
+    let q_scale = boiler_eta * lhv / 3.6;
+    let q = heat * q_scale;
+    heat += (coal * burn * excess - heat) * dt / 30.0;
+    feed += (v_feed / 100.0 * FEED_MAX * (1.0 - 0.25 * e_pump) - feed) * dt / 6.0;
+    spray += (v_spray / 100.0 * SPRAY_MAX - spray) * dt / 8.0;
+    let mut turbine = if latched { STEAM_VALVE * v_governor / 100.0 * pressure } else { 0.0 };
+    let mut bypass = if breaker { 0.0 } else { pmin(900.0, pmax(0.0, pressure - 6.2) * 400.0) };
+    let mut relief = pmax(0.0, pressure - 18.8) * 3000.0;
+    let mut leak = pmax(0.0, e_leak);
+    let mut out = turbine + bypass + relief + leak;
+    spray = pmin(spray, max_spray_fraction * out);
+    let drum_out = pmax(0.0, out - spray);
+    let available = pmax(0.0, mass - min_inventory) / dt + kg_s(feed);
+    let scale = pmin(1.0, available / pmax(kg_s(drum_out), 1e-12));
+    turbine *= scale;
+    bypass *= scale;
+    relief *= scale;
+    leak *= scale;
+    spray *= scale;
+    out = turbine + bypass + relief + leak;
+    let drum_out = out - spray;
+    let steam = turbine;
+    let mut blowdown = if level_mass > 100.0 && !breaker { 60.0 } else { 0.0 };
+    blowdown = pmin(blowdown, pmax(0.0, (available - kg_s(drum_out)) * 3.6));
+    let design_h = st_pt(pressure, free_steam_c)?.0.h;
+    if design_h - fw == 0.0 {
+        return None;
+    }
+    let fraction = pmax(0.0, pmin(1.0, (design_h - hg) / (design_h - fw)));
+    let mut q_sh = q * fraction;
+    let free_h = st_pt(pressure, pmax(ts + 0.01, free_temperature))?.0.h;
+    let sh_to_steam = kg_s(drum_out) * (free_h - hg);
+    superheater_u += (q_sh - sh_to_steam) * dt;
+    free_temperature = superheater_u / sh_capacity;
+    if free_temperature < ts + 0.01 {
+        let correction = sh_capacity * (ts + 0.01 - free_temperature);
+        superheater_u += correction;
+        q_sh += correction / dt;
+        free_temperature = ts + 0.01;
+    }
+    let mixed_h;
+    let steam_temperature;
+    if out > 1e-9 {
+        mixed_h = (drum_out * free_h + spray * fw) / out;
+        steam_temperature = st_ph(pressure, mixed_h)?.0 - 273.15;
+    } else {
+        mixed_h = free_h;
+        steam_temperature = free_temperature;
+    }
+    let loss = boiler_loss * pmax(0.0, ts - ambient_c);
+    mass += kg_s(feed - drum_out - blowdown) * dt;
+    drum_u += (q - q_sh - loss + kg_s(feed) * fw - kg_s(drum_out) * hg - kg_s(blowdown) * hf) * dt;
+    let mut overflow = 0.0;
+    let max_mass = overflow_fraction * drum_volume / sat[5];
+    if mass > max_mass {
+        let spill = mass - max_mass;
+        mass -= spill;
+        drum_u -= spill * hf;
+        overflow = spill / dt * 3.6;
+    }
+    pressure = drum_p(drum_u, mass, drum_volume, drum_wall)?;
+    let rate = (pressure - old_pressure) / dt;
+    pressure_rate += (rate - pressure_rate) * dt / 10.0;
+    level_mass = (mass - initial_mass) / kg_per_mm;
+    let swell = -4000.0 * pressure_rate;
+    let drain_heat = kg_s(blowdown + overflow) * (hf - fw);
+    let evaporation = pmax(0.0, q - loss - drain_heat) / pmax(1.0, mixed_h - fw) * 3.6;
+    let mass_net = kg_s(feed + spray - out - blowdown - overflow);
+    let energy_net = q - loss + kg_s(feed + spray) * fw - kg_s(out) * mixed_h - kg_s(blowdown + overflow) * hf;
+    let mass_in = kg_s(feed + spray);
+    let mass_out = kg_s(out + blowdown + overflow);
+    let mass_residual = mass - before_m - mass_net * dt;
+    let energy_residual = drum_u + superheater_u - before_u - energy_net * dt;
+    let furnace_storage = coal * burn * excess * q_scale - q;
+    let (hin, hout, work) = expand(old_pressure, steam_temperature, condenser_pressure,
+                                   turbine_eta * (1.0 - 0.04 * e_turbine), Some(mixed_h))?;
+    let exhaust_h = hout;
+    let gross = kg_s(turbine) * work * generator_eta / 1000.0;
+    let electrical = if breaker { gross } else { 0.0 };
+    let hc = sat_checked(condenser_pressure / 1000.0)?[1];
+    let rejected = kg_s(turbine) * (hout - hc) + kg_s(bypass) * (hin - hc);
+    let ambient = 18.0 + 3.0 * (2.0 * std::f64::consts::PI * clock_s / 86400.0).sin();
+    cw_in += (ambient - cw_in) * dt / 600.0;
+    cooling += (v_cooling - cooling) * dt / 10.0;
+    let flow = pmax(0.0, cooling / 100.0) * cooling_flow * cooling_density;
+    let capacity_flow = flow * cooling_cp;
+    let ua = condenser_ua / (1.0 + 3.5 * e_fouling);
+    let conductance = if capacity_flow > 1e-9 { capacity_flow * (-(-ua / capacity_flow).exp_m1()) } else { 0.0 };
+    let removed = conductance * pmax(0.0, condenser_temperature - cw_in);
+    let cw_out = if capacity_flow > 1e-9 { cw_in + removed / capacity_flow } else { cw_in };
+    condenser_temperature += (rejected - removed) * dt / condenser_capacity;
+    condenser_pressure = sat_kpa(condenser_temperature)?;
+    let shaft = kg_s(turbine) * work;
+    if breaker {
+        power += (gross - power) * dt / 4.0;
+        speed += (3000.0 - speed) * dt;
+    } else {
+        power = 0.0;
+        let drag = 3.0 * (speed / 3000.0).powf(2.0) + 0.3;
+        speed = pmax(0.0, speed + (gross / RATED_MW * 3000.0 / 14.0 - drag * 0.6) * dt);
+    }
+    let load = power / RATED_MW;
+    bearing += (45.0 + 33.0 * speed / 3000.0 + 8.0 * load + 35.0 * e_turbine - bearing) * dt / 180.0;
+    winding += (40.0 + 60.0 * load * load + 12.0 * load + 45.0 * e_generator - winding) * dt / 400.0;
+
+    let new_state = vec![pressure, pressure_rate, steam_temperature, free_temperature, steam, spray, feed, coal, heat, air,
+                         mass, drum_u, superheater_u, level_mass, swell, evaporation, bypass, relief, blowdown, overflow,
+                         leak, cooling, cw_in, cw_out, condenser_pressure, condenser_temperature, speed, power, electrical,
+                         bearing, winding, exhaust_h];
+    let balance = [mass_in, mass_out, mass_residual, energy_net, energy_residual, q, loss, furnace_storage, rejected,
+                   removed, rejected - removed, shaft];
+    // Python raises where a division by zero hides behind a later clamp; a value that is not finite goes back to it.
+    if new_state.iter().chain(balance.iter()).all(|v| v.is_finite()) { Some((new_state, balance)) } else { None }
+}
+
 #[pymodule]
 fn ai_scada_steam(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_saturation, m)?)?;
@@ -399,5 +789,10 @@ fn ai_scada_steam(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(drum_pressure, m)?)?;
     m.add_function(wrap_pyfunction!(saturation_kpa, m)?)?;
     m.add_function(wrap_pyfunction!(boiling_c, m)?)?;
+    m.add_function(wrap_pyfunction!(steam_for, m)?)?;
+    m.add_function(wrap_pyfunction!(coal_for, m)?)?;
+    m.add_function(wrap_pyfunction!(spray_for, m)?)?;
+    m.add_function(wrap_pyfunction!(pump_current, m)?)?;
+    m.add_function(wrap_pyfunction!(plant_advance, m)?)?;
     Ok(())
 }

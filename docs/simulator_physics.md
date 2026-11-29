@@ -107,6 +107,13 @@ than this simulator. This simulator intentionally limits drum pressure to
 subcritical; out-of-envelope and nonfinite inputs are errors. A cold/liquid
 turbine inlet or a nonpositive expansion pressure ratio gives zero shaft work.
 
+When the optional `ai_scada_steam` module (`rust/steam`) is installed, the steam properties, the
+one-second plant step (`Plant.advance`) and the steam, coal, spray and pump-current helpers run in
+Rust. They are line-by-line ports of the Python equations in the same order of operations, so
+the results match the Python to rounding; `scripts/simulator/test_steam_rust.py` checks this,
+including an hour of the plant and a run through faults and a load rejection. Any state the Rust
+does not cover returns to the Python code unchanged, and `AI_SCADA_STEAM=python` forces Python.
+
 A 4096-point log-pressure table, generated in memory from IF97 saturation states,
 accelerates drum inversion and wet exhaust calculations. It is interpolation of
 the maintained implementation, not an ideal-gas or liquid-cp steam substitute.
@@ -211,6 +218,7 @@ not be justified. Real-plant calibration and AI revalidation remain outstanding.
 - `requirements.txt` and `requirements-lock.txt` — pinned IF97 dependency.
 - `scripts/simulator/thermodynamics.py` — property wrapper, drum inversion, expansion and pump calculations.
 - `scripts/simulator/plant.py` — thermal and mass states, engineering equations and balance diagnostics.
+- `rust/steam/src/lib.rs` — optional Rust port of the properties, the plant step and its helpers.
 - `scripts/simulator/engine.py` — consistent inverse/feedforward calculations and startup spray.
 - `scripts/simulator/lives.py` — revised analytical rest-point helper only; no production data generation.
 - `scripts/simulator/wear.py` — clearer assumption labelling; wear equations unchanged.
