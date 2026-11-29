@@ -1,8 +1,48 @@
 # AI_SCADA
 
-AI_SCADA is a research and integration project for power output forecasting and decision support. It includes a 600 MW unit forecasting path, a FastAPI service, MQTT replay integration, PostgreSQL persistence, decision support logic, and a React plant dashboard.
+AI_SCADA is a research and integration project for power output forecasting and decision support. It has two halves:
 
-The current runtime validation uses historical data replay. This repository does not establish a connection to a live power plant or authorize control of plant equipment.
+- **Research (replay).** A 600 MW unit forecasting path, a read-only FastAPI service, MQTT replay integration, PostgreSQL persistence, decision support logic and the published studies under `reports/`. It runs on historical data replay.
+- **Simulated plant.** A separate service that steps a virtual 600 MW-class steam unit with its own control loops, alarms, trips, machine wear and three AI layers (forecasts, machine health and outage chance, decision proposals). Operators sign in to send commands to the simulation.
+
+A React dashboard shows both. This repository does not connect to a live power plant or authorize control of plant equipment: the replay API has no control path, and the simulator controls only the simulation. The AI never moves a valve; it proposes, and a signed-in operator decides.
+
+## Running it locally
+
+Three processes, each on this computer only:
+
+| Service | Command (from the repository root unless noted) | Address |
+|---|---|---|
+| Replay API | `python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000` | http://127.0.0.1:8000 |
+| Simulated plant | `python -X utf8 -m scripts.simulator.service` | http://127.0.0.1:8001 |
+| Dashboard | `npm install` then `npm run dev` in `frontend/` | http://127.0.0.1:5173 |
+
+The simulator pages work without the API, and the Research pages work without the simulator. The Research pages also need a passcode and the replay data in PostgreSQL (see below).
+
+### With Docker
+
+`compose.yaml` runs the same three services in containers, with the same addresses, published on 127.0.0.1 only:
+
+```powershell
+docker compose up --build -d
+```
+
+Then open http://127.0.0.1:5173. Stop the processes above first, since they use the same ports.
+
+- **Images:** `ai-scada-backend` (Python 3.11.9, the lock file and the Rust steam module, built in the image) runs both the API and the simulator; `ai-scada-dashboard` is the built dashboard served by nginx.
+- **Data:** `data/` is mounted read-only, not copied into the image.
+- **State:** operator accounts, the decision review log, the Research passcode hash and the simulator history are kept in the `ai-scada_state` volume. That volume starts empty, so create an account and set the passcode inside it:
+
+  ```powershell
+  docker compose exec simulator python -m scripts.simulator.access add OP-0001 "Your Name" INSTRUCTOR
+  ```
+
+  ```powershell
+  docker compose exec api python -m scripts.api.research_lock set
+  ```
+
+- **PostgreSQL (optional):** the API looks for it on this computer through `host.docker.internal`. Set `AI_SCADA_DB_PASSWORD` in your shell before `docker compose up`; it is passed into the container and is not stored in the image or in `compose.yaml`. Without it the Research pages show the database as down.
+- `docker compose logs -f simulator` shows the simulator log, and `docker compose down` stops everything (add `-v` to delete the state volume too).
 
 ## Current architecture
 
@@ -24,7 +64,7 @@ Historical 600 MW replay CSV
 
 The adapter reads the replay timestamp and the 71 exact raw source fields. It does not use the replay CSV's already engineered lag or time fields as builder inputs. The FastAPI `/forecast` route receives only the generated 119-feature dictionary. The MQTT subscriber writes the original power measurement and the three forecast outputs after a successful forecast response.
 
-The broader API exposes decision support and latest-record PostgreSQL reads. The React frontend polls `/health`, `/models`, `/runtime/latest`, `/predictions/latest`, `/decision/history`, and `/runtime/raw` approximately once per second. These endpoints provide API status and replay/runtime data; polling them does not establish live physical SCADA ingestion. The dashboard displays available runtime values and decision-support events, while MQTT and database status indicators and several SCADA time-series panels remain unavailable or incomplete.
+The broader API exposes decision support and latest-record PostgreSQL reads. The dashboard's Research pages read these routes; they provide API status and replay data, which does not establish live physical SCADA ingestion.
 
 ## 600 MW power forecasting
 
@@ -101,6 +141,12 @@ The application is `scripts/api/main.py`. It loads the 600 MW forecast models, d
 | GET | `/runtime/latest` | Reads the latest configured measurement from PostgreSQL. |
 | GET | `/predictions/latest` | Reads the latest three configured forecast predictions from PostgreSQL. |
 | GET | `/runtime/series` | Reads the newest replay's measured generator power from PostgreSQL with the forecast made for each moment and the signed residual (`tag=power`, `last=1..720`). Read-only. |
+| GET | `/system/status` | Whether the database answers and whether new replay rows are being stored. |
+| GET, POST | `/research/session`, `/research/session/end` | Unlock or lock the Research pages with the passcode (see below). |
+| GET, POST | `/decision/reviews` | A signed-in operator's answer to a stored decision event, kept in a local review log. Never a command. |
+| GET | `/outage-risk/*`, `/lineage/*`, `/virtual-sensors/*`, `/contract/*` | Read-only results of the studies in `reports/`, the run and claims register, and the data contract. |
+
+`docs/API_CONTRACT.md` and `GET /contract/routes` list every route with the origin of each field (measured, derived, status or context).
 
 The `/forecast` handler performs model inference in process and does not access PostgreSQL. PostgreSQL is used by the MQTT subscriber for persistence and by the latest-record API endpoints for reads.
 
@@ -165,11 +211,52 @@ Level 1 is an API decision result. No code path here sends control commands to p
 
 The HAI 22.04 and 23.05 datasets and everything built on them were removed from this repository on 2026-11-22 (owner's decision): the Candidate C Isolation Forest, the temporal attack classifier, their scripts, models and data, the `/anomaly` route and the HAI branch of `/decision`. HAI is a lab-scale ICS testbed with scripted attacks, which is not the plant-fault or outage question this project asks, and its results (validation F1 about 0.235 and 0.197 for the detector; zero at the fixed 0.5 threshold for the classifier) did not support a detector claim. The files are kept outside the repository; git history still holds the committed versions until it is rewritten.
 
+### Research passcode
+
+The Research data routes answer only with a token from the Research passcode, because they show the project's confidential results. `/health`, `/system/status` and the session routes stay open. Set the passcode once on the machine that runs the API:
+
+```powershell
+python -X utf8 -m scripts.api.research_lock set
+```
+
+`status` says whether one is set and `clear` removes it. Only a hash is stored. The token lives in the browser tab's memory: leaving the Research pages, reloading or pressing Lock asks for the passcode again.
+
+## Simulated plant
+
+`scripts/simulator/` steps a virtual steam unit four times a second: boiler, drum, superheater spray, a single-expansion turbine, generator, condenser and feed pump, with IF97 steam properties. `docs/simulator_physics.md` lists the equations and assumptions. It is an educational simulation, not a validated digital twin of the real unit. Six PI loops run in AUTO or MANUAL; alarms and trips use fixed limits. History is kept in the simulator's own SQLite files.
+
+The steam-property hot path runs in Rust when the optional `ai_scada_steam` module from `rust/steam` is installed (`pip install ./rust/steam`, needs a Rust toolchain). Without it, the Python falls back to `iapws`.
+
+**AI layers.** Each one was trained and tested by a protocol in `config/` declared before its data was made, and is shown only where it passed:
+
+1. **Forecasts** (`forecast.py`): eight process values at +2, +10 and +30 minutes by the research page's linear-regression recipe. Where a value and horizon did not pass its test, the screen shows persistence and says so.
+2. **Machine health** (`outage_ai.py`): remaining service time and outage chance in 7 and 30 days for six wearing machines, trained on simulated lives (`lives.py`).
+3. **Decision support** (`advice.py`): maintenance proposals that an operator accepts or rejects. Nothing is sent to the plant by the AI.
+
+Results are in `reports/simulated_forecast/` and `reports/simulated_lives/`. They say nothing about a real machine.
+
+**Operator accounts.** A command needs a signed-in account. OPERATOR runs the unit; INSTRUCTOR can also inject faults and change time speed and wear. Accounts are managed on this computer:
+
+```powershell
+python -X utf8 -m scripts.simulator.access add <id> "<name>" OPERATOR
+```
+
+`list`, `password`, `role`, `disable`, `enable` and `remove` do the rest. Passwords are asked for, never passed on the command line.
+
 ## React frontend
 
-The `frontend/` directory contains the React dashboard and interactive plant view. It polls API health, model information, latest runtime records, predictions, decision history, and raw 600 MW telemetry approximately once per second. The displayed values depend on data available through the API and may come from historical replay; this is not proof of live physical SCADA ingestion. MQTT and database status indicators and several live time-series panels remain unavailable or incomplete.
+`frontend/` is a Vite, React and TypeScript dashboard. The top bar switches between the simulated plant and Research.
 
-The dashboard still has wording and panels from before the data contract and the HAI removal (a green "LIVE" chip, an attack-classifier row for a model that no longer exists, forecasts with no origin label). `docs/FRONTEND_SPEC.md` lists each one with its file and line, the backend work that comes first, the changes needed, and a small pilot task test. Nothing under `frontend/` has been changed to match it yet.
+- **Simulated plant:** Plant (3D and drawing views), Controls, Trends, Forecasts, Machine health, Alarms and log, Fault injection and Details. Trends shows any number of tags, three charts per row. Charts on Trends and Forecasts, the range bars on Machine health and the alarms on Alarms and log open a large view when clicked.
+- **Research:** Plant overview, Load forecast, Alarms and decisions, Sensor cards, Outage risk, Lineage and Details, behind the Research passcode. They read the replay API every 10 seconds (60 for slow-changing results). Values come from historical replay, not live SCADA.
+
+```powershell
+cd frontend
+npm run build   # type check and production build
+npm run lint
+```
+
+`VITE_API_BASE_URL` and `VITE_SIM_BASE_URL` point the dashboard at another API or simulator address.
 
 ## Validation and testing
 
@@ -203,8 +290,14 @@ data/
 models/
   forecasting/600mw/                 Frozen forecast models and feature manifest
 frontend/                            React dashboard
+reports/                             Published study results and the simulated-plant AI tests
+rust/steam/                          Optional Rust port of the simulator's steam-property hot path
+docs/                                API contract, model and sensor cards, datasheet, reproduction guide
 scripts/
-  api/                               FastAPI application
+  api/                               FastAPI application and Research passcode
+  simulator/                         Simulated plant service, AI layers and operator accounts
+  outage_risk/, virtual_sensors/,
+  forecasting_eval/, provenance/     Studies behind reports/ and the reproduction check
   database/                          PostgreSQL storage and database checks
   decision_support/                  Decision engine
   inference/                          Forecast inference code
@@ -244,7 +337,8 @@ The requirements cover the implemented Python API, frozen model inference, data 
 - The 600 MW forecasting models are frozen and infer from exactly 119 runtime-built features; runtime retraining is not implemented.
 - No anomaly or fault detector is bundled. The decision engine acts on an anomaly state supplied by the caller.
 - Decision support returns a level and action label. It does not autonomously control plant equipment.
-- The React frontend polls the API for runtime records, forecasts, raw 600 MW telemetry, and decision history approximately once per second. This supports replay-backed dashboard updates, not verified live physical SCADA ingestion; MQTT/database status indicators and several live time-series panels remain incomplete.
+- The dashboard's Research pages show replay-backed data, not verified live physical SCADA ingestion. The header's database and replay-feed status come from `/system/status`; the MQTT broker itself is not tested.
+- The simulated plant is an educational model with assumed controls, limits and wear. Its AI results come from simulated failures only.
 
 ## Licence
 

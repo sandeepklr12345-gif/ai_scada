@@ -1,0 +1,61 @@
+# AI-SCADA in Docker: the replay API, the simulated plant and the dashboard.
+#   docker compose up --build        then open http://127.0.0.1:5173
+# Every port is published on 127.0.0.1 only, as when they run without Docker.
+# The dashboard expects the default ports; change them only together with the build args below.
+
+name: ai-scada
+
+services:
+  api:
+    build: { context: ., dockerfile: docker/backend.Dockerfile }
+    image: ai-scada-backend
+    ports: ["127.0.0.1:${AI_SCADA_API_PORT:-8000}:8000"]
+    environment:
+      # Optional: the replay data in PostgreSQL on this computer. Without it the Research pages report the database as down.
+      # The password is read from your shell; it is never written into the image or this file.
+      AI_SCADA_DB_HOST: ${AI_SCADA_DB_HOST:-host.docker.internal}
+      AI_SCADA_DB_PORT: ${AI_SCADA_DB_PORT:-5432}
+      AI_SCADA_DB_NAME: ${AI_SCADA_DB_NAME:-ai_scada}
+      AI_SCADA_DB_USER: ${AI_SCADA_DB_USER:-postgres}
+      AI_SCADA_DB_PASSWORD: ${AI_SCADA_DB_PASSWORD:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - state:/home/app/.ai_scada_simulator
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  simulator:
+    image: ai-scada-backend
+    depends_on: { api: { condition: service_started } }
+    command: ["python", "-m", "scripts.simulator.service"]
+    ports: ["127.0.0.1:${AI_SCADA_SIM_PORT:-8001}:8001"]
+    volumes:
+      - state:/home/app/.ai_scada_simulator
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/sim/status', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: http://127.0.0.1:8000
+        VITE_SIM_BASE_URL: http://127.0.0.1:8001
+    image: ai-scada-dashboard
+    ports: ["127.0.0.1:${AI_SCADA_WEB_PORT:-5173}:5173"]
+    depends_on: [api, simulator]
+    restart: unless-stopped
+
+# Operator accounts, the decision review log, the Research passcode hash and the simulator history.
+volumes:
+  state:

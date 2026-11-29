@@ -1,0 +1,16 @@
+# Keep the build context small: data/ is mounted at run time, not copied.
+.git
+data
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+.venv
+venv
+rust/steam/target
+*.log
+.env
+.env.*
+.vscode
+.idea

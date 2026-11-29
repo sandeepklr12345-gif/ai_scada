@@ -71,6 +71,10 @@
 .sim-big-middle { stroke: var(--color-accent-fill); stroke-width: 3; }
 .sim-big-label { fill: var(--color-text-primary); font: 500 14px var(--font-sans); }
 .sim-big-on { fill: var(--color-surface-raised); }
+.sim-row--open { cursor: pointer; }
+.sim-row--open:hover > * { background: var(--color-surface-raised); }
+.sim-limit { stroke: var(--color-severity-l2-border); stroke-width: 2; stroke-dasharray: 8 5; vector-effect: non-scaling-stroke; }
+.sim-since { stroke: var(--color-accent-fill); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .sim-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-md) var(--space-2xl); padding-top: var(--space-sm); }
 .sim-detail h4 { margin: var(--space-md) 0 var(--space-2xs); }
 .sim-detail > div > h4:first-child { margin-top: 0; }

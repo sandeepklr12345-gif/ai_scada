@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { dataOf } from '../api/client'
+import { POLL_SLOW_MS, dataOf } from '../api/client'
 import type { Resource } from '../api/client'
-import { NotConnected, Sheet } from '../design/components'
+import { ChartFrame, NotConnected, Sheet } from '../design/components'
+import { linePath, niceScale } from '../views/chart'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
-import { POLL_LOG_MS, simClock, useSim, useSimState } from './client'
-import type { SimAlarm, SimCommands, SimEvents, SimHealth } from './client'
-import { CommandButton, SimulatorGate } from './parts'
+import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from './client'
+import type { SimAlarm, SimCommands, SimEvents, SimHealth, SimSeries, SimTags } from './client'
+import { CommandButton, LargeDialog, SimulatorGate } from './parts'
 
 const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'ADVICE', 'ACCESS'] as const
 const LIMIT = 200
@@ -33,6 +34,66 @@ function Table({ caption, head, children }: { caption: string; head: string[]; c
   )
 }
 
+const TREND = { w: 1000, h: 400, l: 64, r: 24, t: 16, b: 28 }
+/** Minutes of history before the alarm started, so the chart shows the value on its way to the limit. */
+const LEAD_MIN = 10
+
+/** The alarm's tag from a little before the alarm started until now, with the limit it crossed. */
+function AlarmTrend({ alarm, now }: { alarm: SimAlarm; now: number }) {
+  const tag = dataOf(useSim<SimTags>('tags', POLL_SLOW_MS))?.tags.find((t) => t.id === alarm.tag)
+  const unit = tag?.unit ?? ''
+  const minutes = Math.min(1440, Math.ceil((now - alarm.since_s) / 60) + LEAD_MIN)
+  const series = useSim<SimSeries>(`series?tags=${alarm.tag}&minutes=${minutes}&points=400`, 2_000)
+  const rows = dataOf(series)?.rows ?? []
+  const values = rows.map((row) => row[alarm.tag] ?? null)
+  const known = values.filter((v): v is number => v !== null)
+  const low = Math.min(alarm.limit, ...known)
+  const high = Math.max(alarm.limit, ...known)
+  const pad = Math.max((high - low) * 0.08, 2 * 10 ** -digitsOf(unit))
+  const scale = niceScale(low - pad, high + pad, 8)
+  const { w: W, h: H, l: L, r: R, t: T, b: B } = TREND
+  const from = now - minutes * 60
+  const x = (clock: number) => L + ((clock - from) / (now - from)) * (W - L - R)
+  const y = (v: number) => T + (H - T - B) * (1 - (v - scale.lo) / (scale.hi - scale.lo))
+  const peak = known.length > 0 ? (alarm.value >= alarm.limit ? Math.max(...known) : Math.min(...known)) : null
+  return (
+    <ChartFrame
+      title={tag?.title ?? alarm.tag}
+      unit={unit}
+      connected={rows.length > 1}
+      reason={series.status === 'error' ? `the history route did not answer (${series.message})` : 'loading the history'}
+      legend={
+        <>
+          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value</span>
+          <span><svg width="28" height="8" aria-hidden="true"><line className="sim-limit" x1="0" x2="28" y1="4" y2="4" /></svg>Alarm limit {simValue(alarm.limit, unit)}</span>
+          <span><svg width="10" height="12" aria-hidden="true"><line className="sim-since" x1="5" x2="5" y1="0" y2="12" /></svg>Alarm started {simClock(alarm.since_s)}</span>
+        </>
+      }
+    >
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tag?.title ?? alarm.tag} from ${LEAD_MIN} minutes before the alarm until now, with the alarm limit`}>
+        {scale.ticks.map((tick) => (
+          <g key={tick}>
+            <line className="fc-grid" x1={L} x2={W - R} y1={y(tick)} y2={y(tick)} />
+            <text className="fc-tick" x={L - 8} y={y(tick)} textAnchor="end" dominantBaseline="central">{tick}</text>
+          </g>
+        ))}
+        {[0, 0.25, 0.5, 0.75, 1].map((share) => (
+          <text key={share} className="fc-tick" x={L + share * (W - L - R)} y={H - 7} textAnchor={share === 0 ? 'start' : share === 1 ? 'end' : 'middle'}>{simClock(from + share * (now - from))}</text>
+        ))}
+        <line className="sim-limit" x1={L} x2={W - R} y1={y(alarm.limit)} y2={y(alarm.limit)} />
+        <line className="sim-since" x1={x(alarm.since_s)} x2={x(alarm.since_s)} y1={T} y2={H - B} />
+        <path className="fc-line fc-line--measured" d={linePath(values, (i) => x(rows[i].clock_s), y)} />
+      </svg>
+      <dl className="sim-facts">
+        <div><dt className="t-body-sm">Value now</dt><dd className="t-value-md">{simValue(values[values.length - 1] ?? alarm.value, unit)} {unit}</dd></div>
+        <div><dt className="t-body-sm">Alarm limit</dt><dd className="t-value-md">{simValue(alarm.limit, unit)} {unit}</dd></div>
+        <div><dt className="t-body-sm">{alarm.value >= alarm.limit ? 'Highest' : 'Lowest'} in this window</dt><dd className="t-value-md">{peak === null ? '–' : `${simValue(peak, unit)} ${unit}`}</dd></div>
+        <div><dt className="t-body-sm">Alarm started</dt><dd className="t-value-md">{simClock(alarm.since_s)}, {alarm.state === 'ACTIVE' ? 'still active' : 'cleared'}, {alarm.acknowledged ? 'acknowledged' : 'not acknowledged'}</dd></div>
+      </dl>
+    </ChartFrame>
+  )
+}
+
 const missing = (resource: Resource<unknown>, what: string) =>
   resource.status === 'error' ? <NotConnected reason={`${what}: ${resource.message}`} /> : <p className="t-caption vw-loading">Loading {what}…</p>
 
@@ -41,6 +102,7 @@ const argsText = (args: Record<string, unknown>) => Object.entries(args).map(([k
 export function SimAlarmsView() {
   const state = useSimState()
   const [kind, setKind] = useState<(typeof KINDS)[number]>('ALL')
+  const [opened, setOpened] = useState<string | null>(null)
   const events = useSim<SimEvents>(`events?limit=${LIMIT}${kind === 'ALL' ? '' : `&kind=${kind}`}`, POLL_LOG_MS)
   const commands = useSim<SimCommands>(`commands?limit=${LIMIT}`, POLL_LOG_MS)
   const health = useSim<SimHealth>('health', POLL_LOG_MS)
@@ -60,18 +122,23 @@ export function SimAlarmsView() {
             ) : (
               <Table caption="Alarms now" head={['Since', 'State', 'Alarm', 'Value', 'Limit', 'Tag', 'Acknowledge']}>
                 {data.alarms.map((alarm) => (
-                  <tr key={alarm.id}>
+                  <tr key={alarm.id} className="sim-row--open" onClick={() => setOpened(alarm.id)}>
                     <td className="t-value-sm">{simClock(alarm.since_s)}</td>
                     <td><AlarmMark alarm={alarm} /></td>
-                    <td className="t-body-md">{alarm.text}</td>
+                    <td><button type="button" className="sim-rowbutton t-body-md" onClick={(event) => { event.stopPropagation(); setOpened(alarm.id) }} title="Click to see its trend">{alarm.text}</button></td>
                     <td className="t-value-md">{alarm.value}</td>
                     <td className="t-value-sm">{alarm.limit}</td>
                     <td className="t-tag">{alarm.tag}</td>
-                    <td>{alarm.acknowledged ? <span className="t-caption">done</span> : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" args={{ alarm: alarm.id }} />}</td>
+                    <td onClick={(event) => event.stopPropagation()}>{alarm.acknowledged ? <span className="t-caption">done</span> : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" args={{ alarm: alarm.id }} />}</td>
                   </tr>
                 ))}
               </Table>
             )}
+            {/* Shown while its alarm is listed: an alarm that leaves the list closes its chart. */}
+            {(() => {
+              const alarm = data.alarms.find((a) => a.id === opened)
+              return <LargeDialog title={alarm?.text ?? 'Alarm'} open={alarm !== undefined} onClose={() => setOpened(null)}>{() => (alarm ? <AlarmTrend alarm={alarm} now={data.clock_s} /> : null)}</LargeDialog>
+            })()}
           </Section>
 
           <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine health</a>}>
