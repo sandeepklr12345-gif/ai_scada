@@ -40,6 +40,12 @@ def _fast():
     return _rust
 
 
+def fast_function(name):
+    """A function of the Rust module, or None for the Python path (also when an older build of the module lacks it)."""
+    fast = _fast()
+    return getattr(fast, name, None) if fast is not None else None
+
+
 def use_rust(on=True):
     """Switch between the Rust and Python paths (for comparisons); returns whether Rust is now in use."""
     global _enabled
@@ -226,6 +232,12 @@ def pump_current(flow_th, pressure_mpa, cfg, wear=0.0):
     """
     if flow_th <= 0:
         return 0.0
+    fast = fast_function('pump_current')
+    if fast is not None:
+        found = fast(flow_th, pressure_mpa, [cfg[k] for k in ('pump_suction_mpa', 'pump_suction_c', 'pump_margin_mpa',
+                                  'pump_efficiency', 'motor_voltage_v', 'motor_power_factor', 'motor_efficiency')], wear)
+        if found is not None:
+            return found
     # Pump precedes the external feedwater heater. Its suction liquid must
     # not be assigned the 250 C boiler-inlet temperature at 0.5 MPa.
     suction = state_pt(cfg['pump_suction_mpa'], cfg['pump_suction_c'])

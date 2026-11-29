@@ -1,37 +1,74 @@
 # AI_SCADA
 
-AI_SCADA is a research and integration project for power output forecasting and decision support. It has two halves:
+AI_SCADA is a power-plant AI project with two halves that share one dashboard:
 
-- **Research (replay).** A 600 MW unit forecasting path, a read-only FastAPI service, MQTT replay integration, PostgreSQL persistence, decision support logic and the published studies under `reports/`. It runs on historical data replay.
-- **Simulated plant.** A separate service that steps a virtual 600 MW-class steam unit with its own control loops, alarms, trips, machine wear and three AI layers (forecasts, machine health and outage chance, decision proposals). Operators sign in to send commands to the simulation.
+- **Simulated plant.** A virtual 600 MW-class coal-fired steam unit. It has its own physics, six control loops, alarms, trips and machine wear, plus three AI layers: forecasts, machine health with outage chance, and decision proposals. Operators sign in to run it.
+- **Research (replay).** The published studies. Power forecasting for a real 600 MW unit is run on a historical data replay over MQTT, then FastAPI, then PostgreSQL. It also includes outage-risk, virtual-sensor and fault-detection studies on open data, all under `reports/`.
 
-A React dashboard shows both. This repository does not connect to a live power plant or authorize control of plant equipment: the replay API has no control path, and the simulator controls only the simulation. The AI never moves a valve; it proposes, and a signed-in operator decides.
+**Safety boundary.** Nothing here connects to a real plant. The replay API has no control path, and the simulator controls only the simulation. The AI never moves a valve: it proposes, and a signed-in operator decides.
 
-## Running it locally
+## System map
 
-Three processes, each on this computer only:
+```text
+                         ┌─────────────────────────────────────────┐
+                         │  Dashboard  (React, Vite)  :5173          │
+                         │  Home │ Simulated plant │ Research 🔒     │
+                         └──────────┬──────────────────────┬────────┘
+                                    │                      │
+                 commands + live    │                      │  read-only (passcode token)
+                 state (signed in)  │                      │
+                                    ▼                      ▼
+ ┌──────────────────────────────────────────┐   ┌──────────────────────────────────────┐
+ │ Simulator service  :8001                  │   │ Replay API (FastAPI)  :8000           │
+ │ scripts/simulator/                        │   │ scripts/api/                          │
+ │                                           │   │                                       │
+ │  engine ──► controls (6 PI loops)         │   │  /forecast ◄── frozen 600 MW models   │
+ │    │        alarms, trips, wear           │   │  /decision ◄── decision engine        │
+ │    ▼                                      │   │  /runtime, /predictions, /series ─┐   │
+ │  plant step ──► thermodynamics (IF97)     │   │  /outage-risk, /lineage,          │   │
+ │    │              │                       │   │  /virtual-sensors, /contract      │   │
+ │    │              └─► rust/steam (fast    │   │      ▲                            │   │
+ │    │                  path, optional)     │   │      └── reports/ (study results) │   │
+ │    ▼                                      │   └───────────────────────────────────┼───┘
+ │  AI layers: forecast │ outage_ai │ advice │                                       │
+ │    │                                      │                                       ▼
+ │    ▼                                      │   ┌──────────────────────────────────────┐
+ │  store (SQLite history), access (accounts)│   │ PostgreSQL  ai_scada                  │
+ └──────────────────────────────────────────┘   │ measurements, ai_predictions          │
+                                                 └──────────────────▲───────────────────┘
+                                                                    │ writes
+   Historical replay CSV ──► MQTT publisher ──► topic ai_scada/scada/600mw ──► AI subscriber
+                                                                     (builds 119 features,
+                                                                      calls /forecast)
+```
 
-| Service | Command (from the repository root unless noted) | Address |
+## Quick start
+
+### On this computer
+
+Each process listens on 127.0.0.1 only. Run each command from the repository root:
+
+| Service | Command | Address |
 |---|---|---|
-| Replay API | `python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000` | http://127.0.0.1:8000 |
 | Simulated plant | `python -X utf8 -m scripts.simulator.service` | http://127.0.0.1:8001 |
+| Replay API | `python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000` | http://127.0.0.1:8000 |
 | Dashboard | `npm install` then `npm run dev` in `frontend/` | http://127.0.0.1:5173 |
 
-The simulator pages work without the API, and the Research pages work without the simulator. The Research pages also need a passcode and the replay data in PostgreSQL (see below).
+The simulator pages work without the API, and the Research pages work without the simulator. The Research pages also need the passcode (see [Research passcode](#research-passcode)). Their database-backed views also need PostgreSQL.
 
 ### With Docker
 
-`compose.yaml` runs the same three services in containers, with the same addresses, published on 127.0.0.1 only:
+`compose.yaml` runs the same three services in containers on the same addresses, published on 127.0.0.1 only. Stop the local processes first, because they use the same ports.
 
 ```powershell
 docker compose up --build -d
 ```
 
-Then open http://127.0.0.1:5173. Stop the processes above first, since they use the same ports.
-
-- **Images:** `ai-scada-backend` (Python 3.11.9, the lock file and the Rust steam module, built in the image) runs both the API and the simulator; `ai-scada-dashboard` is the built dashboard served by nginx.
-- **Data:** `data/` is mounted read-only, not copied into the image.
-- **State:** operator accounts, the decision review log, the Research passcode hash and the simulator history are kept in the `ai-scada_state` volume. That volume starts empty, so create an account and set the passcode inside it:
+- **Images:**
+  - `ai-scada-backend` has Python 3.11.9, the lock file and the Rust steam module built inside. It runs as a non-root user and serves both the API and the simulator.
+  - `ai-scada-dashboard` is the built dashboard, served by nginx.
+- **Data:** `data/` is mounted read-only.
+- **State:** operator accounts, the decision review log, the passcode hash and the simulator history live in the `ai-scada_state` volume. The volume starts empty, so create an account and set the passcode inside it:
 
   ```powershell
   docker compose exec simulator python -m scripts.simulator.access add OP-0001 "Your Name" INSTRUCTOR
@@ -41,48 +78,95 @@ Then open http://127.0.0.1:5173. Stop the processes above first, since they use 
   docker compose exec api python -m scripts.api.research_lock set
   ```
 
-- **PostgreSQL (optional):** the API looks for it on this computer through `host.docker.internal`. Set `AI_SCADA_DB_PASSWORD` in your shell before `docker compose up`; it is passed into the container and is not stored in the image or in `compose.yaml`. Without it the Research pages show the database as down.
-- `docker compose logs -f simulator` shows the simulator log, and `docker compose down` stops everything (add `-v` to delete the state volume too).
+- **PostgreSQL (optional):**
+  - The API reaches it on the host through `host.docker.internal`.
+  - Set `AI_SCADA_DB_PASSWORD` in your shell before `docker compose up`. It is passed in at run time and never stored in the image.
+- **Logs and shutdown:** `docker compose logs -f simulator` shows the log. `docker compose down` stops everything, and adding `-v` also deletes the state volume.
 
-## Current architecture
+## Simulated plant
 
-The validated 600 MW replay path is:
+`scripts/simulator/` steps a virtual steam unit four times a second. The modelled equipment is:
 
-```text
-Historical 600 MW replay CSV
-  -> scripts/mqtt/scada_replay_publisher.py
-  -> MQTT topic ai_scada/scada/600mw
-  -> scripts/mqtt/scada_ai_subscriber.py
-  -> ReplayRuntimeFeatureAdapter600MW
-  -> RuntimeFeatureBuilder600MW
-  -> 119 runtime generated features in frozen manifest order
-  -> POST /forecast on FastAPI
-  -> existing frozen Forecasting600MW models
-  -> forecast response to the MQTT subscriber
-  -> PostgreSQL measurements and ai_predictions writes
+- boiler and coal mills
+- drum
+- superheater spray
+- single-expansion turbine
+- generator
+- condenser and cooling water
+- feed pump
+
+Steam properties come from IF97. The equations and assumptions are in `docs/simulator_physics.md`. This is an educational simulation, not a validated digital twin of a real unit.
+
+- **Controls:** six PI loops, each in AUTO or MANUAL. Alarms and trips use fixed limits.
+- **Faults and wear:** an instructor can inject faults such as a tube leak, condenser fouling or a load rejection. The instructor can also change the time speed and the wear.
+- **Rust fast path:** the optional `ai_scada_steam` module (`rust/steam`) runs the steam properties, the one-second plant step and the steam, coal, spray and pump-current helpers in Rust.
+  - It is a line-by-line port and gives the same numbers as the Python. `scripts/simulator/test_steam_rust.py` checks this.
+  - States it does not cover, and older builds of the module, fall back to Python.
+  - `AI_SCADA_STEAM=python` forces the Python path.
+  - Install it with `pip install ./rust/steam`, which needs a Rust toolchain.
+- **History:** the simulator keeps its history in its own SQLite files.
+
+### AI layers
+
+Each layer was trained and tested under a protocol in `config/` that was declared before its data was made. A layer appears on screen only where it passed.
+
+1. **Forecasts** (`forecast.py`): eight process values at +2, +10 and +30 minutes, using linear regression. Where a value and horizon failed the test, the screen shows persistence and says so.
+2. **Machine health** (`outage_ai.py`): remaining service time and the chance of an outage in 7 and 30 days for six wearing machines. It is trained on simulated machine lives (`lives.py`).
+3. **Decision support** (`advice.py`): maintenance proposals that an operator accepts or rejects. Nothing is sent to the plant by the AI.
+
+Results are in `reports/simulated_forecast/` and `reports/simulated_lives/`. They come from simulated failures only and say nothing about a real machine.
+
+### Operator accounts
+
+A command needs a signed-in account. There are two roles:
+
+- **OPERATOR** runs the unit.
+- **INSTRUCTOR** can also inject faults and change the time speed and the wear.
+
+Accounts are managed on this computer:
+
+```powershell
+python -X utf8 -m scripts.simulator.access add <id> "<name>" OPERATOR
 ```
 
-The adapter reads the replay timestamp and the 71 exact raw source fields. It does not use the replay CSV's already engineered lag or time fields as builder inputs. The FastAPI `/forecast` route receives only the generated 119-feature dictionary. The MQTT subscriber writes the original power measurement and the three forecast outputs after a successful forecast response.
+The other subcommands are `list`, `password`, `role`, `disable`, `enable` and `remove`. Passwords are always asked for and never passed on the command line. The API's decision review log uses the same accounts.
 
-The broader API exposes decision support and latest-record PostgreSQL reads. The dashboard's Research pages read these routes; they provide API status and replay data, which does not establish live physical SCADA ingestion.
+## Research (replay)
 
-## 600 MW power forecasting
+### 600 MW forecasting path
 
-The source workbook is `data/raw/600mw/600 MW unit one-week operating data.xlsx`. The three frozen LinearRegression models forecast power output at +2, +10, and +30 minutes. Runtime does not retrain these models.
+```text
+data/integration/runtime_simulation/600mw_scada_replay.csv   (5,649 rows, 71 raw fields)
+  └─► scripts/mqtt/scada_replay_publisher.py
+        └─► MQTT topic ai_scada/scada/600mw
+              └─► scripts/mqtt/scada_ai_subscriber.py
+                    └─► ReplayRuntimeFeatureAdapter600MW   (raw history in memory)
+                          └─► RuntimeFeatureBuilder600MW   (119 features, manifest order)
+                                └─► POST /forecast          (frozen models, +2/+10/+30 min)
+                                      └─► PostgreSQL measurements + ai_predictions
+```
 
-The frozen model expects exactly 119 features:
+The three frozen LinearRegression models in `models/forecasting/600mw/` use exactly 119 features:
 
-- 71 `RAW_SOURCE` variables from the 600 MW source data
-- 44 `LAG_DERIVED` variables, generated at row lag steps 1, 2, 5, and 10 from 11 source variables
-- 4 `TIME_DERIVED` variables: hour, minute, day of week, and day of month
+- 71 raw source fields
+- 44 lag features: 11 fields at lags 1, 2, 5 and 10
+- 4 time features
 
-The feature names and their order are defined by `models/forecasting/600mw/600mw_forecasting_feature_manifest.json`. Model artifacts and metadata are in `models/forecasting/600mw/`.
+The models are never retrained at run time. The builder checks:
 
-### Historical validation results
+- the source names
+- timestamp order
+- the two-minute cadence
+- the manifest order
 
-These metrics describe offline temporal and replay validation. They are not live plant performance measurements.
+It withholds rows until enough history has built up. In the validated MQTT run of 20 messages:
 
-| Validation | Forecast horizon | R² | RMSE |
+- messages 1 to 10 were `NOT_READY` while the history filled
+- messages 11 to 20 all produced forecasts
+- there were 10 measurement writes and 30 prediction writes
+- there were no invalid values
+
+| Validation | Horizon | R² | RMSE |
 |---|---:|---:|---:|
 | Temporal robustness | +2 min | 0.998253 | 3.639 MW |
 | Temporal robustness | +10 min | 0.974143 | 12.599 MW |
@@ -91,164 +175,101 @@ These metrics describe offline temporal and replay validation. They are not live
 | Historical replay | +10 min | 0.9893 | 9.28 MW |
 | Historical replay | +30 min | 0.9413 | 21.75 MW |
 
-**Baseline caveat (added 2026-11-19).** The table has no baseline. Re-scoring the temporal-robustness folds with persistence (forecast = current power) gives RMSE 3.54, 11.68 and 27.92 MW at +2, +10 and +30 min, against 3.64, 12.60 and 34.49 MW for these frozen models, and R² of 0.9983, 0.9808 and 0.8921 for persistence alone. On this one-week file the frozen models therefore do not beat persistence, and the temporal-robustness R² values should not be read as forecast skill. The historical-replay rows were not re-scored. See `docs/MODEL_CARD_unit1_forecast.md` and `scripts/forecasting_eval/unit1_eval.py`.
+**Baseline caveat.** Persistence means forecasting that power stays at its current value. On the same temporal-robustness folds, persistence scores RMSE 3.54, 11.68 and 27.92 MW, which is better than the frozen models. So these R² values are not evidence of forecast skill. See `docs/MODEL_CARD_unit1_forecast.md`.
 
-## Runtime feature construction
+### Studies in `reports/`
 
-The runtime pipeline is implemented in:
+| Folder | What it holds |
+|---|---|
+| `forecasting/` | Unit 1 forecast-versus-persistence evaluation |
+| `outage_risk/` | Outage-risk studies on Elia, Elexon BMRS (gas, descriptive only) and CEA open data |
+| `virtual_sensors/` | Sensor-card studies (Unit 2 TEY, Unit 1 sensors) |
+| `fault_detection/` | NETL EDX feed-pump detection run against recorded incident dates |
+| `data_audit/` | Audits of each source dataset |
+| `simulated_forecast/`, `simulated_lives/` | Tests of the simulated-plant AI layers |
 
-- `scripts/integration/runtime_feature_builder_600mw.py`
-- `scripts/integration/replay_runtime_feature_adapter_600mw.py`
-- `scripts/integration/validate_600mw_runtime_source_contract.py`
+Every result is listed in `docs/claims_register.csv`, with the run that produced it. Its protocol is a JSON file in `config/`, and the file's hash is recorded in the report.
 
-The builder validates the required source names, timestamp ordering, sampling cadence, generated feature set, and exact model manifest order. Lag values use chronological row shifts, matching model training. Rows are withheld when there is not enough history or when the required lag window has an irregular interval. The replay adapter keeps the raw source history in memory and passes only timestamped raw values to the builder.
+### API routes
 
-In the validated MQTT run, messages 1 through 10 were `NOT_READY` while the lag history filled. Message 11 was the first ready row. Each ready row contained exactly 119 finite values in manifest order. The source contract records the required 71 raw fields and the expected two minute sampling interval.
-
-## MQTT replay integration
-
-`scripts/mqtt/scada_replay_publisher.py` publishes the historical replay file `data/integration/runtime_simulation/600mw_scada_replay.csv` to `ai_scada/scada/600mw`. The replay contains 5,649 rows and the 71 raw source variables. It is a replay and test source, not a real plant SCADA feed.
-
-The controlled production subscriber validation processed 20 MQTT messages:
-
-- 10 warm-up messages and 10 ready messages
-- 10 successful forecast requests and no forecast failures
-- 10 PostgreSQL measurement writes and 30 prediction writes
-- no invalid messages, ordering failures, or cadence failures
-- exact 119-feature model schema and no NaN or infinite values
-
-This is a bounded replay validation result. It does not demonstrate continuous service operation or live plant connectivity. A later attempt to repeat the combined validation was blocked before replay by missing PostgreSQL credentials and performed no writes; that attempt is not reported as a pass.
-
-The relevant validation scripts include:
-
-- `scripts/integration/test_replay_runtime_feature_adapter_600mw.py`
-- `scripts/mqtt/test_600mw_runtime_feature_adapter_mqtt.py`
-- `scripts/mqtt/test_600mw_runtime_forecasting_mqtt.py`
-- `scripts/mqtt/test_600mw_runtime_fastapi_mqtt.py`
-
-These checks cover runtime feature construction, MQTT-shaped messages, direct frozen-model inference, the FastAPI forecast interface, and controlled MQTT replay to PostgreSQL persistence. The source contract is checked by `scripts/integration/validate_600mw_runtime_source_contract.py`.
-
-## FastAPI service
-
-The application is `scripts/api/main.py`. It loads the 600 MW forecast models, decision engine, and PostgreSQL storage helper.
-
-| Method | Endpoint | Implemented behavior |
+| Method | Endpoint | Behaviour |
 |---|---|---|
-| GET | `/health` | Reports API service status. |
-| GET | `/models` | Reports model names, horizons, feature counts, and supported domains. |
-| POST | `/forecast` | Accepts `{"features": {name: number}}` and returns `power_2min`, `power_10min`, and `power_30min`. |
-| POST | `/decision` | Evaluates a 600 MW feature set and returns a decision level and action. Any other feature schema is refused with 422. |
-| GET | `/runtime/latest` | Reads the latest configured measurement from PostgreSQL. |
-| GET | `/predictions/latest` | Reads the latest three configured forecast predictions from PostgreSQL. |
-| GET | `/runtime/series` | Reads the newest replay's measured generator power from PostgreSQL with the forecast made for each moment and the signed residual (`tag=power`, `last=1..720`). Read-only. |
-| GET | `/system/status` | Whether the database answers and whether new replay rows are being stored. |
-| GET, POST | `/research/session`, `/research/session/end` | Unlock or lock the Research pages with the passcode (see below). |
-| GET, POST | `/decision/reviews` | A signed-in operator's answer to a stored decision event, kept in a local review log. Never a command. |
-| GET | `/outage-risk/*`, `/lineage/*`, `/virtual-sensors/*`, `/contract/*` | Read-only results of the studies in `reports/`, the run and claims register, and the data contract. |
+| GET | `/health`, `/models` | Service status; model names, horizons and feature counts |
+| POST | `/forecast` | `{"features": {...}}` → `power_2min`, `power_10min`, `power_30min` |
+| POST | `/decision` | Decision level and action for a 600 MW feature set (other schemas: 422) |
+| GET | `/runtime/latest`, `/predictions/latest` | Latest stored measurement and forecasts |
+| GET | `/runtime/series` | Measured power with the forecast for each moment and the residual |
+| GET | `/system/status` | Whether the database answers and replay rows are arriving |
+| GET, POST | `/research/session`, `/research/session/end` | Unlock or lock the Research pages |
+| GET, POST | `/decision/reviews` | A signed-in operator's answer to a stored decision event (never a command) |
+| GET | `/outage-risk/*`, `/lineage/*`, `/virtual-sensors/*`, `/contract/*` | Read-only study results, run register and data contract |
 
-`docs/API_CONTRACT.md` and `GET /contract/routes` list every route with the origin of each field (measured, derived, status or context).
-
-The `/forecast` handler performs model inference in process and does not access PostgreSQL. PostgreSQL is used by the MQTT subscriber for persistence and by the latest-record API endpoints for reads.
-
-From the repository root, a local API process can be started with:
-
-```powershell
-python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000
-```
-
-`start_api.ps1` runs the same command with the Python on PATH and binds to loopback by default (`-BindHost 0.0.0.0` listens on every interface). The API no longer needs the GPU libraries or WSL.
-
-## PostgreSQL integration
-
-The configured database name is `ai_scada`. The current integration uses these reference tables: `plants`, `data_sources`, `equipment`, and `parameters`. Runtime data is stored in `measurements` and `ai_predictions`.
-
-The 600 MW MQTT subscriber persists the replay's raw power output as a measurement and the successful +2, +10, and +30 minute forecasts as prediction rows. PostgreSQL currently contains replay or reference integration data; it is not a source of live plant telemetry. The validated 600 MW runtime feature input comes from the historical replay, not from a complete set of PostgreSQL SCADA tags.
-
-Database settings use these environment variables, matching `scripts/integration/postgres_scada_reader.py` and the PostgreSQL storage helper:
-
-- `AI_SCADA_DB_HOST` (default `localhost`)
-- `AI_SCADA_DB_PORT` (default `5432`)
-- `AI_SCADA_DB_NAME` (default `ai_scada`)
-- `AI_SCADA_DB_USER` (default `postgres`)
-- `AI_SCADA_DB_PASSWORD` (required when PostgreSQL authentication requires it)
-
-### Windows PowerShell
-
-```powershell
-$env:AI_SCADA_DB_HOST="localhost"
-$env:AI_SCADA_DB_PORT="5432"
-$env:AI_SCADA_DB_NAME="ai_scada"
-$env:AI_SCADA_DB_USER="postgres"
-$env:AI_SCADA_DB_PASSWORD="<your-password>"
-```
-
-### WSL
-
-When PostgreSQL runs on Windows, WSL may need to use the Windows gateway address instead of `localhost`. Check the gateway with `ip route show default`, then set it as the host:
-
-```bash
-export AI_SCADA_DB_HOST="$(ip route show default | awk '{print $3}')"
-export AI_SCADA_DB_PORT="5432"
-export AI_SCADA_DB_NAME="ai_scada"
-export AI_SCADA_DB_USER="postgres"
-export AI_SCADA_DB_PASSWORD="<your-password>"
-```
-
-The root `.gitignore` excludes `.env` files. The Python code does not automatically load a `.env` file; export the variables in the shell or configure them in the process manager. Do not commit database passwords.
-
-## Decision support
-
-`scripts/decision_support/decision_engine.py` returns decision levels and actions based on the supplied anomaly state and persistence count:
-
-- `NORMAL` → Level 1 (`AUTOMATIC` action label)
-- `ANOMALY` → Level 2 (`APPROVAL_REQUIRED`)
-- persistent anomaly count of 3 or more → Level 3 (`HUMAN_ONLY`)
-- `INSUFFICIENT_HISTORY` or `UNAVAILABLE` → Level 2 (`APPROVAL_REQUIRED`)
-
-Level 1 is an API decision result. No code path here sends control commands to plant equipment. The API reports anomaly assessment as unavailable because no anomaly detector is bundled; the engine acts on an anomaly state supplied by the caller.
-
-## Removed: HAI 23.05 security work
-
-The HAI 22.04 and 23.05 datasets and everything built on them were removed from this repository on 2026-11-22 (owner's decision): the Candidate C Isolation Forest, the temporal attack classifier, their scripts, models and data, the `/anomaly` route and the HAI branch of `/decision`. HAI is a lab-scale ICS testbed with scripted attacks, which is not the plant-fault or outage question this project asks, and its results (validation F1 about 0.235 and 0.197 for the detector; zero at the fixed 0.5 threshold for the classifier) did not support a detector claim. The files are kept outside the repository; git history still holds the committed versions until it is rewritten.
+`docs/API_CONTRACT.md` and `GET /contract/routes` give the origin of every field: measured, derived, status or context. `start_api.ps1` starts the API on loopback.
 
 ### Research passcode
 
-The Research data routes answer only with a token from the Research passcode, because they show the project's confidential results. `/health`, `/system/status` and the session routes stay open. Set the passcode once on the machine that runs the API:
+The Research data routes answer only when the request carries a token from the passcode. `/health`, `/system/status` and the session routes stay open. Set the passcode once on the machine that runs the API:
 
 ```powershell
 python -X utf8 -m scripts.api.research_lock set
 ```
 
-`status` says whether one is set and `clear` removes it. Only a hash is stored. The token lives in the browser tab's memory: leaving the Research pages, reloading or pressing Lock asks for the passcode again.
+- `status` says whether a passcode is set, and `clear` removes it.
+- Only a hash of the passcode is stored.
+- The token lives only in the browser tab's memory. Reloading, leaving the Research pages or pressing Lock asks for the passcode again.
 
-## Simulated plant
+### PostgreSQL
 
-`scripts/simulator/` steps a virtual steam unit four times a second: boiler, drum, superheater spray, a single-expansion turbine, generator, condenser and feed pump, with IF97 steam properties. `docs/simulator_physics.md` lists the equations and assumptions. It is an educational simulation, not a validated digital twin of the real unit. Six PI loops run in AUTO or MANUAL; alarms and trips use fixed limits. History is kept in the simulator's own SQLite files.
+- **Database:** `ai_scada`.
+- **Reference tables:** `plants`, `data_sources`, `equipment` and `parameters`.
+- **Runtime tables:** `measurements` and `ai_predictions`.
+- **Contents:** replay and reference data only, not live telemetry.
 
-The steam-property hot path runs in Rust when the optional `ai_scada_steam` module from `rust/steam` is installed (`pip install ./rust/steam`, needs a Rust toolchain). Without it, the Python falls back to `iapws`.
+Set these variables in the shell. The code does not read `.env` files, so never commit a password.
 
-**AI layers.** Each one was trained and tested by a protocol in `config/` declared before its data was made, and is shown only where it passed:
+| Variable | Default |
+|---|---|
+| `AI_SCADA_DB_HOST` | `localhost` |
+| `AI_SCADA_DB_PORT` | `5432` |
+| `AI_SCADA_DB_NAME` | `ai_scada` |
+| `AI_SCADA_DB_USER` | `postgres` |
+| `AI_SCADA_DB_PASSWORD` | required when the server asks for one |
 
-1. **Forecasts** (`forecast.py`): eight process values at +2, +10 and +30 minutes by the research page's linear-regression recipe. Where a value and horizon did not pass its test, the screen shows persistence and says so.
-2. **Machine health** (`outage_ai.py`): remaining service time and outage chance in 7 and 30 days for six wearing machines, trained on simulated lives (`lives.py`).
-3. **Decision support** (`advice.py`): maintenance proposals that an operator accepts or rejects. Nothing is sent to the plant by the AI.
+### Decision support
 
-Results are in `reports/simulated_forecast/` and `reports/simulated_lives/`. They say nothing about a real machine.
+`scripts/decision_support/decision_engine.py` maps the anomaly state that the caller supplies to a level:
 
-**Operator accounts.** A command needs a signed-in account. OPERATOR runs the unit; INSTRUCTOR can also inject faults and change time speed and wear. Accounts are managed on this computer:
+| Anomaly state | Level | Action |
+|---|---|---|
+| `NORMAL` | 1 | `AUTOMATIC` |
+| `ANOMALY` | 2 | `APPROVAL_REQUIRED` |
+| `ANOMALY` persisting 3 or more times | 3 | `HUMAN_ONLY` |
+| `INSUFFICIENT_HISTORY` or `UNAVAILABLE` | 2 | `APPROVAL_REQUIRED` |
 
-```powershell
-python -X utf8 -m scripts.simulator.access add <id> "<name>" OPERATOR
-```
+No anomaly detector is bundled, and no code path sends commands to plant equipment. The HAI 22.04 and 23.05 security work was removed on 2026-11-22, because it does not address the plant-fault question.
 
-`list`, `password`, `role`, `disable`, `enable` and `remove` do the rest. Passwords are asked for, never passed on the command line.
+## Dashboard
 
-## React frontend
+`frontend/` is a Vite, React and TypeScript dashboard. Its design is set by `frontend/DESIGN.md` and the tokens in `frontend/design/`. The top bar switches between three areas:
 
-`frontend/` is a Vite, React and TypeScript dashboard. The top bar switches between the simulated plant and Research.
-
-- **Simulated plant:** Plant (3D and drawing views), Controls, Trends, Forecasts, Machine health, Alarms and log, Fault injection and Details. Trends shows any number of tags, three charts per row. Charts on Trends and Forecasts, the range bars on Machine health and the alarms on Alarms and log open a large view when clicked.
-- **Research:** Plant overview, Load forecast, Alarms and decisions, Sensor cards, Outage risk, Lineage and Details, behind the Research passcode. They read the replay API every 10 seconds (60 for slow-changing results). Values come from historical replay, not live SCADA.
+- **Home:** an introduction for visitors.
+- **Simulated plant:**
+  - Plant (3D and drawing views)
+  - Controls
+  - Trends
+  - Forecasts
+  - Machine health
+  - Alarms and log
+  - Fault injection
+  - Details
+- **Research** (behind the passcode):
+  - Plant overview, with the replay player and the 3D plant
+  - Load forecast
+  - Alarms and decisions
+  - Sensor cards
+  - Outage risk
+  - Lineage
+  - Details
 
 ```powershell
 cd frontend
@@ -258,90 +279,165 @@ npm run lint
 
 `VITE_API_BASE_URL` and `VITE_SIM_BASE_URL` point the dashboard at another API or simulator address.
 
-## Validation and testing
-
-The repository's validation work covers:
-
-- standalone runtime feature-builder and replay-adapter validation
-- MQTT feature-adapter validation
-- MQTT-to-frozen-model inference validation
-- MQTT-to-FastAPI forecast validation
-- controlled MQTT replay to PostgreSQL persistence validation
-- 600 MW runtime source-contract validation
-
-The 600 MW MQTT checks use a local broker and the historical publisher. Start the broker if needed, start the selected subscriber or validation script, and run the replay publisher separately. The subscriber tests wait for MQTT messages; they do not launch the publisher. Database-backed validation additionally requires the PostgreSQL environment variables above.
-
-Results of the studies in `reports/` can be checked without the outside data:
+## Tests and reproducibility
 
 ```powershell
+python -X utf8 -m pytest -q
 python -X utf8 -m scripts.provenance.repro_check --tests
 ```
 
-It checks the raw-file hashes, the claims register, the settings-file hashes recorded in each report and the whole test suite. `docs/REPRODUCE.md` has the command for re-running each study and what each check does and does not prove.
+`repro_check` checks four things, and `--tests` also runs the whole suite:
 
-## Repository structure
+- the raw-file hashes in `SHA256SUMS`
+- the claims register
+- the protocol hashes recorded in each report
+- the run IDs
+
+`docs/REPRODUCE.md` explains how to re-run each study. It also says what each check does and does not prove.
+
+CI (`.github/workflows/ci.yml`) has two jobs:
+
+- **Python job** (Ubuntu and Windows): installs the lock file, then runs `pip check`, `repro_check` and pytest.
+- **Frontend job** (Ubuntu): runs lint, a token-freshness check, a contrast check in both themes, and the build.
+
+The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher running separately. The database checks need the PostgreSQL variables above.
+
+## File structure
 
 ```text
-config/                              Project paths and forecasting configuration
-data/
-  raw/                               600 MW, Steam Generator, and UCI CCPP source data
-  features/                          Model feature data
-  integration/                       Runtime contracts, replay input, validation reports
-models/
-  forecasting/600mw/                 Frozen forecast models and feature manifest
-frontend/                            React dashboard
-reports/                             Published study results and the simulated-plant AI tests
-rust/steam/                          Optional Rust port of the simulator's steam-property hot path
-docs/                                API contract, model and sensor cards, datasheet, reproduction guide
-scripts/
-  api/                               FastAPI application and Research passcode
-  simulator/                         Simulated plant service, AI layers and operator accounts
-  outage_risk/, virtual_sensors/,
-  forecasting_eval/, provenance/     Studies behind reports/ and the reproduction check
-  database/                          PostgreSQL storage and database checks
-  decision_support/                  Decision engine
-  inference/                          Forecast inference code
-  integration/                        Runtime adapter, feature builder, and contracts
-  mqtt/                              Replay publisher and MQTT subscribers/tests
-  cleaning/                           Data cleaning
-  dataset_creation/                   Dataset and target construction
-  inspection/                         Raw-data inspection
-  modeling/                            Forecast model validation and freezing
-  processing/                          Dataset and artifact utilities
-  validation/                          Validation report generation
-README.md
-requirements.txt
+Ai_Scada/
+├── README.md                      ◄ this file
+├── PRODUCT.md                     product context for the dashboard
+├── LICENSE                        MIT (code only)
+├── SHA256SUMS                     hashes of the raw data files
+├── requirements.txt               Python dependencies
+├── requirements-lock.txt          exact versions used for the checks (Python 3.11.9)
+├── compose.yaml                   Docker: api, simulator, dashboard on 127.0.0.1
+├── start_api.ps1                  start the replay API on loopback
+│
+├── .github/workflows/ci.yml       CI: Python (Ubuntu + Windows) and frontend
+├── docker/
+│   ├── backend.Dockerfile         Rust wheel build stage ─► Python runtime (non-root)
+│   ├── frontend.Dockerfile        node build ─► nginx
+│   └── nginx.conf
+│
+├── config/                        settings and declared study protocols
+│   ├── simulated_plant.json       ─► scripts/simulator/plant.py (equipment assumptions)
+│   ├── simulated_*_protocol.json  ─► simulator AI layer tests
+│   ├── elia_*, elexon_*, cea_*    ─► scripts/outage_risk/
+│   ├── tey_*, unit1_sensor_*      ─► scripts/virtual_sensors/
+│   ├── netl_edx_*                 ─► scripts/fault_detection/
+│   ├── ui_pilot_protocol.json     ─► scripts/ui_pilot/
+│   └── project_paths.py, forecasting_config.py, lane_keys.json
+│
+├── data/raw/                      source data (own licences, see docs/DATASHEET.md)
+│   ├── 600mw/                     ─► 600 MW (Unit 1) models, replay and sensor study
+│   ├── steam_generator_6_6mpa/    small-boiler tables (shape check only)
+│   ├── uci_ccpp/                  UCI combined-cycle plant data (CC BY 4.0)
+│   └── coal_plants.csv            coal plant list (source not recorded)
+│
+├── models/
+│   ├── forecasting/600mw/         frozen +2/+10/+30 min models + 119-feature manifest ─► /forecast
+│   ├── simulated_forecast/        ─► scripts/simulator/forecast.py
+│   └── simulated_lives/           ─► scripts/simulator/outage_ai.py
+│
+├── rust/steam/                    optional Rust module ai_scada_steam
+│   ├── src/lib.rs                 IF97 states, saturation, drum, plant step ◄─ thermodynamics.py, plant.py
+│   ├── src/coeffs.rs              IF97 coefficients (made by gen_coeffs.py)
+│   └── Cargo.toml, pyproject.toml
+│
+├── scripts/
+│   ├── simulator/                 simulated plant service  :8001
+│   │   ├── service.py             HTTP service ─► engine.py
+│   │   ├── engine.py              time stepping, commands, alarms, trips ─► controls.py, plant.py, wear.py
+│   │   ├── controls.py            six PI loops (AUTO / MANUAL)
+│   │   ├── plant.py               plant physics step ─► thermodynamics.py ─► rust/steam
+│   │   ├── thermodynamics.py      IF97 properties, drum inversion, expansion, pump current
+│   │   ├── wear.py, lives.py      machine wear and simulated lives
+│   │   ├── forecast.py            AI layer 1: forecasts
+│   │   ├── outage_ai.py           AI layer 2: machine health and outage chance
+│   │   ├── advice.py              AI layer 3: proposals for the operator
+│   │   ├── access.py              operator accounts and roles
+│   │   ├── store.py               SQLite history
+│   │   └── test_*.py
+│   │
+│   ├── api/                       replay API  :8000
+│   │   ├── main.py                FastAPI app ─► all routes below
+│   │   ├── series.py, system_status.py, plant_contract.py
+│   │   ├── outage_risk.py, lineage.py, contract.py ◄─ reports/, docs/claims_register.csv
+│   │   ├── decision_events.py, reviews.py ◄─ scripts/simulator/access.py (shared accounts)
+│   │   ├── research_lock.py       Research passcode
+│   │   └── test_*.py
+│   │
+│   ├── mqtt/                      replay publisher ─► broker ─► AI subscriber ─► /forecast
+│   ├── integration/               runtime feature adapter and builder, source contracts
+│   ├── database/                  PostgreSQL storage helper
+│   ├── decision_support/          decision engine ─► /decision
+│   ├── inference/, modeling/, cleaning/, validation/   forecast pipeline utilities
+│   ├── performance/               runtime benchmark
+│   │
+│   ├── forecasting_eval/          ─► reports/forecasting/
+│   ├── outage_risk/               ─► reports/outage_risk/
+│   ├── virtual_sensors/           ─► reports/virtual_sensors/
+│   ├── fault_detection/           ─► reports/fault_detection/
+│   ├── data_audit/                ─► reports/data_audit/
+│   ├── data_fetch/                Elexon revision download
+│   ├── claims/                    claims register check
+│   ├── provenance/                repro_check, SHA256SUMS
+│   └── ui_pilot/                  dashboard pilot scoring
+│
+├── reports/                       published results (read by the API)
+│   ├── forecasting/  outage_risk/  virtual_sensors/  fault_detection/  data_audit/
+│   └── simulated_forecast/  simulated_lives/
+│
+├── docs/
+│   ├── simulator_physics.md       equations and assumptions of the simulated plant
+│   ├── API_CONTRACT.md            every route and the origin of each field
+│   ├── MODEL_CARD_unit1_forecast.md, SENSOR_CARD_unit2_tey.md
+│   ├── DATASHEET.md               data sources and licences
+│   ├── REPRODUCE.md, BASELINE.md, claims_register.csv
+│   └── FRONTEND_SPEC.md, UI_PILOT.md
+│
+└── frontend/                      dashboard  :5173  ─► :8001 (simulator), :8000 (API)
+    ├── DESIGN.md                  visual system
+    ├── design/                    tokens.json ─► src/design/tokens.css (build-tokens.mjs)
+    ├── scripts/                   token build and contrast check
+    └── src/
+        ├── app/                   shell, top bar, routing, Research lock
+        ├── home/                  Home page
+        ├── sim/                   simulated-plant screens ─► sim client ─► :8001
+        ├── views/                 Research screens ─► api client ─► :8000
+        ├── components/plant/      3D plant (boiler, turbine, generator, condenser...)
+        ├── design/                tokens, theme and shared components
+        └── api/                   API client
 ```
 
-The root `.gitignore` excludes generated content under `data/` while allowing `data/raw/**`. A clean checkout may need the required local feature data and model artifacts before the API and inference workflows can load them.
+Arrows read as "feeds" or "is read by". The root `.gitignore` keeps generated content under `data/` out of git. A clean checkout may need local feature data before the replay workflows can run.
 
 ## Setup
-
-The workspace has been used with Python 3.11; the repository does not declare a formal Python version constraint.
 
 ```powershell
 python -m venv .venv
 .venv/Scripts/Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-lock.txt
 ```
 
-`requirements-lock.txt` pins the exact versions the checks in `docs/REPRODUCE.md` ran with (Python 3.11.9, Windows); use it instead of `requirements.txt` to match them.
+`requirements-lock.txt` pins the versions the checks ran with (Python 3.11.9). `requirements.txt` gives looser ranges. The MQTT subscriber uses the Paho MQTT 2.x callback API. No GPU libraries are needed.
 
-The requirements cover the implemented Python API, frozen model inference, data preparation and validation, PostgreSQL access, and MQTT replay integration. The MQTT subscriber uses the Paho MQTT 2.x callback API. CUDA, PyTorch, CuPy, and cuDF are not required by the documented runtime path; GPU experiments are separate from the supported runtime dependencies.
+## Limitations
 
-## Limitations and current status
-
-- The MQTT publisher is a historical replay/test source, not live plant SCADA.
-- PostgreSQL holds replay or reference integration data; this does not demonstrate live SCADA ingestion or a complete 71-variable PostgreSQL source.
-- The 600 MW forecasting models are frozen and infer from exactly 119 runtime-built features; runtime retraining is not implemented.
-- No anomaly or fault detector is bundled. The decision engine acts on an anomaly state supplied by the caller.
-- Decision support returns a level and action label. It does not autonomously control plant equipment.
-- The dashboard's Research pages show replay-backed data, not verified live physical SCADA ingestion. The header's database and replay-feed status come from `/system/status`; the MQTT broker itself is not tested.
+- The MQTT publisher replays historical data. It is not live plant SCADA.
+- PostgreSQL holds replay and reference data only.
+- The frozen 600 MW models do not beat persistence on their own test folds.
+- No anomaly or fault detector is bundled. The decision engine acts on a state that the caller supplies.
 - The simulated plant is an educational model with assumed controls, limits and wear. Its AI results come from simulated failures only.
+- The header's database and replay-feed status come from `/system/status`. The MQTT broker itself is not tested.
 
 ## Licence
 
-The code in this repository is released under the MIT licence (see `LICENSE`). The licence covers the code only. Data files under `data/raw/` keep their own terms, which are listed in `docs/DATASHEET.md`; the 600 MW workbook has no recorded licence, so do not redistribute it on the strength of the MIT licence.
+The code is released under the MIT licence (see `LICENSE`). The licence covers the code only.
 
-Results under `reports/outage_risk/` are calculated from third-party data and carry its attribution. Elia open data (Elia Transmission Belgium SA, ODS202 and ODS039) is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); the figures here are modified from it. Contains BMRS data © Elexon Limited copyright and database right 2025-2026 (https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/). The licence notes, and what is still unconfirmed, are in `docs/DATASHEET.md`.
+- **Data files:** files under `data/raw/` keep their own terms, listed in `docs/DATASHEET.md`. The 600 MW workbook has no recorded licence, so do not redistribute it.
+- **Elia:** results under `reports/outage_risk/` use Elia open data (Elia Transmission Belgium SA, ODS202 and ODS039) under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The figures here are modified from it.
+- **Elexon:** contains BMRS data © Elexon Limited copyright and database right 2025-2026 (https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/).

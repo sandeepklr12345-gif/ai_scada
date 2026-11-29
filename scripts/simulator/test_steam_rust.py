@@ -5,6 +5,7 @@ import math
 import numpy as np
 import pytest
 
+from scripts.simulator import plant as P
 from scripts.simulator import thermodynamics as T
 from scripts.simulator.engine import TAGS, Engine
 
@@ -65,3 +66,56 @@ def test_an_hour_of_the_plant_is_the_same_on_both_paths():
     python, rust = run(False), run(True)
     T.use_rust(True)
     assert np.allclose(python, rust, rtol=0, atol=1e-8)
+
+
+def test_plant_helpers_agree_with_the_python_path():
+    rng = np.random.default_rng(9)
+    cfg = P.physics_defaults()
+    for _ in range(400):
+        p, c, cond, wear = rng.uniform(3, 17), rng.uniform(380, 560), rng.uniform(3, 15), rng.uniform(0, 1)
+        steam = rng.uniform(50, 1900)
+        assert close(*both(P.steam_for, rng.uniform(50, 600), p, c, cond, cfg, wear))
+        assert close(*both(P.coal_for, steam, p, c, cfg))
+        assert close(*both(P.spray_for, steam, p, c, cfg))
+        assert close(*both(T.pump_current, steam, p, cfg, wear))
+
+
+def test_the_plant_step_runs_in_rust_and_matches_python_through_faults_and_a_trip():
+    script = {300: ("fault", {"fault": "tube_leak", "on": True}), 900: ("fault", {"fault": "condenser_fouling", "on": True}),
+              1500: ("fault", {"fault": "load_rejection", "on": True})}
+    python_steps = []
+    original = P.Plant._advance_python
+
+    def counted(self, *args):
+        python_steps.append(1)
+        return original(self, *args)
+
+    def run(on):
+        T.use_rust(on)
+        e = Engine(seed=4)
+        python_steps.clear()
+        rows = []
+        for second in range(2400):
+            if second in script:
+                e.command(*script[second])
+            e.step(1)
+            rows.append([e.tags[k] for k in TAGS])
+        return np.array(rows), len(python_steps)
+
+    P.Plant._advance_python = counted
+    try:
+        (python, _), (rust, in_python) = run(False), run(True)
+    finally:
+        P.Plant._advance_python = original
+        T.use_rust(True)
+    assert in_python == 0
+    assert np.allclose(python, rust, rtol=0, atol=1e-8)
+
+
+def test_an_older_build_without_the_plant_functions_falls_back_to_python(monkeypatch):
+    real = T.fast_function
+    monkeypatch.setattr(T, "fast_function", lambda name: None if name in ("plant_advance", "steam_for", "coal_for",
+                                                                           "spray_for", "pump_current") else real(name))
+    e = Engine(seed=5)
+    e.step(60)
+    assert e.state == "RUNNING"
