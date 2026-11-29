@@ -11,14 +11,14 @@ AI_SCADA is a power-plant AI project with two halves that share one dashboard:
 
 ```text
                          ┌─────────────────────────────────────────┐
-                         │  Dashboard  (React, Vite)  :5173          │
-                         │  Home │ Simulated plant │ Research 🔒     │
-                         └──────────┬──────────────────────┬────────┘
+                         │  Dashboard  (React, Vite)  :5173        │
+                         │  Home │ Simulated plant │ Research 🔒   │
+                         └──────────┬──────────────────────┬───────┘
                                     │                      │
                  commands + live    │                      │  read-only (passcode token)
                  state (signed in)  │                      │
                                     ▼                      ▼
- ┌──────────────────────────────────────────┐   ┌──────────────────────────────────────┐
+ ┌───────────────────────────────────────────┐   ┌───────────────────────────────────────┐
  │ Simulator service  :8001                  │   │ Replay API (FastAPI)  :8000           │
  │ scripts/simulator/                        │   │ scripts/api/                          │
  │                                           │   │                                       │
@@ -33,8 +33,8 @@ AI_SCADA is a power-plant AI project with two halves that share one dashboard:
  │  AI layers: forecast │ outage_ai │ advice │                                       │
  │    │                                      │                                       ▼
  │    ▼                                      │   ┌──────────────────────────────────────┐
- │  store (SQLite history), access (accounts)│   │ PostgreSQL  ai_scada                  │
- └──────────────────────────────────────────┘   │ measurements, ai_predictions          │
+ │  store (SQLite history), access (accounts)│   │ PostgreSQL  ai_scada                 │
+ └───────────────────────────────────────────┘   │ measurements, ai_predictions         │
                                                  └──────────────────▲───────────────────┘
                                                                     │ writes
    Historical replay CSV ──► MQTT publisher ──► topic ai_scada/scada/600mw ──► AI subscriber
