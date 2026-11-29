@@ -111,7 +111,7 @@
 .sfc-dot { fill: var(--color-series-forecast); }
 
 /* A forecast chart opens large on a click: the grid keeps the small one */
-.sfc-fan { position: relative; display: grid; cursor: zoom-in; }
+.sfc-fan { position: relative; display: grid; cursor: pointer; }
 .sfc-fan > .ds-chart { transition: border-color 150ms ease; }
 .sfc-fan:hover > .ds-chart { border-color: var(--color-border-strong); }
 .sfc-enlarge { position: absolute; right: var(--space-2xl); bottom: var(--space-xl); min-height: 28px; padding: 0 var(--space-md); font-size: 13px; }
