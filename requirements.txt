@@ -34,3 +34,6 @@ httpx
 # torch
 #
 # System tool, not a Python package: the CEA and outage-register audits call poppler's `pdftotext` on PATH
+
+# IF97 water/steam properties for the simulator
+iapws==1.5.5

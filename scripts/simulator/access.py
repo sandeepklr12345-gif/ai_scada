@@ -115,6 +115,13 @@ class Roster:
         self._update(operator_id, "salt = ?, hash = ?, iterations = ?, failures = 0, locked_until = 0",
                      (salt, _hash(password, salt, self.iterations), self.iterations))
 
+    def set_role(self, operator_id: str, role: str) -> None:
+        """A new role applies at the account's next request: the role is read fresh, so no sign-in is ended."""
+        role = role.strip().upper()
+        if role not in ROLES:
+            raise ValueError(f"the role is one of {', '.join(ROLES)}")
+        self._update(operator_id, "role = ?", (role,))
+
     def set_active(self, operator_id: str, active: bool) -> None:
         self._update(operator_id, "active = ?, failures = 0, locked_until = 0", (int(active),))
         if not active:
@@ -222,6 +229,8 @@ def main(argv: Optional[list] = None) -> int:
     for verb, text in (("password", "set a new password; also unlocks"), ("disable", "stop the account and end its sign-ins"),
                        ("enable", "allow the account again"), ("remove", "delete the account")):
         sub.add_parser(verb, help=text).add_argument("id")
+    role = sub.add_parser("role", help="change the account's role; it applies at once")
+    role.add_argument("id"), role.add_argument("role", type=str.upper, choices=sorted(ROLES))
     sub.add_parser("list", help="show the accounts")
     args = parser.parse_args(argv)
     roster = Roster(default_path())
@@ -230,6 +239,8 @@ def main(argv: Optional[list] = None) -> int:
             roster.add(args.id, args.name, args.role, _ask_password())
         elif args.verb == "password":
             roster.set_password(args.id, _ask_password())
+        elif args.verb == "role":
+            roster.set_role(args.id, args.role)
         elif args.verb in ("disable", "enable"):
             roster.set_active(args.id, args.verb == "enable")
         elif args.verb == "remove":

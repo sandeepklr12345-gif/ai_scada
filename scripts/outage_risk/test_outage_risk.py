@@ -38,7 +38,6 @@ from scripts.outage_risk.evaluate import (  # noqa: E402
     make_split,
 )
 from scripts.outage_risk.panel import (  # noqa: E402
-    NS_DAY,
     PanelConfig,
     _features_at,
     build_panel,

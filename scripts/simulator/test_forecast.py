@@ -51,7 +51,7 @@ def forecast_once(f: F.Forecaster) -> bool:
 
 
 def test_the_live_inputs_equal_the_training_inputs():
-    samples, first, _ = F.episode(7, {**F.load_protocol()["data"], "episode_hours": 1})
+    samples, first, *_ = F.episode(7, {**F.load_protocol()["data"], "episode_hours": 1})
     x, now, _ = F.episode_rows(samples, first)
     for row, origin in enumerate(range(F.WINDOW - 1, len(samples), F.STEP)):
         window = samples[origin - F.WINDOW + 1:origin + 1].astype(float)

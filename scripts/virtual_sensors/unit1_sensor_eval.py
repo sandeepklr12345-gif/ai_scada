@@ -267,7 +267,7 @@ def render_markdown(report: dict) -> str:
           f"Accuracy only: {len(summary['S1_only'])}. Interval only: {len(summary['S2_only'])}. Neither: {len(summary['neither'])}.", "",
           "S1: upper 95% bound of RMSE(model)/RMSE(B1) below 1 in both halves of the test block. S2: coverage of the 90% interval in [0.85, 0.95]. "
           "B1 is the straight line on the tier's best single input. Eighteen candidates, none selected, no correction for multiplicity.", ""]
-    for name, sr in report["results"].items():
+    for sr in report["results"].values():
         L += [f"## {sr['title']}", "", f"Target `{sr['target']}`; fit {sr['n_fit']}, calibration {sr['n_calibration']}, test {sr['n_test']} rows.", "",
               "| Tier | Model | RMSE (test) | R2 | RMSE/B1 first half | RMSE/B1 second half | 90% interval coverage | NOT_READY | Verdict |",
               "|---|---|---|---|---|---|---|---|---|"]

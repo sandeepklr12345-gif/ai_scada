@@ -32,7 +32,6 @@ from pydantic import BaseModel
 
 
 
-from config.project_paths import FEATURES_DIR
 
 
 

@@ -47,9 +47,10 @@ WINDOW = STEP * (max(LAGS) + 1)  # 132 samples: the 22 minutes an input reads
 SETPOINTS = [f"{loop}_setpoint" for loop in Engine.MEASURED]
 COLS = list(TAGS) + SETPOINTS  # what the service records; the inputs read the TAGS only
 TARGETS = ("power", "steam_pressure", "steam_temperature", "drum_level", "oxygen", "condenser_pressure",
-           "turbine_bearing_temperature", "generator_winding_temperature")
+           "turbine_bearing_temperature", "generator_winding_temperature", "feedwater_mismatch")
 LAG_TAGS = ("power", "feedwater_flow", "steam_pressure", "steam_temperature", "steam_flow", "oxygen",
-            "drum_level", "condenser_pressure", "turbine_bearing_temperature", "generator_winding_temperature")
+            "drum_level", "condenser_pressure", "turbine_bearing_temperature", "generator_winding_temperature", "feedwater_mismatch")
+LEAK = "tube_leak"  # its test rows are also scored apart, as the leak-trend measure
 HORIZONS = (2, 10, 30)
 INTERVAL = (0.1, 0.9)
 MAE_SHARE, COVERAGE = 0.9, (0.75, 0.85)
@@ -122,8 +123,9 @@ def episode_rows(samples: np.ndarray, first_clock_s: float) -> Tuple[np.ndarray,
 
 # ---- data
 
-def episode(seed: int, data: Mapping[str, Any]) -> Tuple[np.ndarray, float, Optional[str]]:
-    """One episode of the live engine under a random operator: its samples, the clock of the first one, and its fault."""
+def episode(seed: int, data: Mapping[str, Any]) -> Tuple[np.ndarray, float, Optional[str], int]:
+    """One episode of the live engine under a random operator: its samples, the clock of the first one, its fault and
+    the second the fault starts (-1 without one)."""
     rng, op = random.Random(seed), data["operator"]
     total = int(data["episode_hours"] * 3600)
     e = Engine(seed=seed, power=rng.uniform(*data["start_load_mw"]))
@@ -134,10 +136,11 @@ def episode(seed: int, data: Mapping[str, Any]) -> Tuple[np.ndarray, float, Opti
         spec, t = op[name], 0.0
         while (t := t + rng.expovariate(1.0 / (spec["mean_gap_minutes"] * 60.0))) < total:
             plan.append((int(t), "setpoint", {"loop": loop, "value": round(rng.uniform(*spec[span]), digits)}))
-    fault = None
+    fault, fault_at = None, -1
     if rng.random() < data["fault"]["chance_per_episode"]:
         fault = rng.choice(data["fault"]["one_of"])
-        plan.append((int(rng.uniform(*data["fault"]["on_at_hours"]) * 3600), "fault", {"fault": fault, "on": True}))
+        fault_at = int(rng.uniform(*data["fault"]["on_at_hours"]) * 3600)
+        plan.append((fault_at, "fault", {"fault": fault, "on": True}))
     plan.sort(key=lambda p: p[0])
     first, rows, at = e.clock_s + SAMPLE_S, [], 0
     for second in range(total):
@@ -152,7 +155,7 @@ def episode(seed: int, data: Mapping[str, Any]) -> Tuple[np.ndarray, float, Opti
             break
         if (second + 1) % SAMPLE_S == 0:
             rows.append(record(e))
-    return np.asarray(rows, np.float32).reshape(-1, len(COLS)), first, fault
+    return np.asarray(rows, np.float32).reshape(-1, len(COLS)), first, fault, fault_at
 
 
 def record(e: Engine) -> List[float]:
@@ -160,7 +163,7 @@ def record(e: Engine) -> List[float]:
     return [e.tags[c] if c in e.tags else setpoints[c] for c in COLS]
 
 
-def _episode(seed: int) -> Tuple[np.ndarray, float, Optional[str]]:
+def _episode(seed: int) -> Tuple[np.ndarray, float, Optional[str], int]:
     return episode(seed, load_protocol()["data"])
 
 
@@ -179,7 +182,7 @@ def make_data(folder: Path = OUT) -> Dict[str, Any]:
             path = folder / f"{name}.npz"
             np.savez_compressed(path, samples=np.concatenate([d[0] for d in done]), lengths=np.array([len(d[0]) for d in done]),
                                 first_clock_s=np.array([d[1] for d in done]), seeds=np.array(mine),
-                                faults=np.array([d[2] or "" for d in done]))
+                                faults=np.array([d[2] or "" for d in done]), fault_at_s=np.array([d[3] for d in done]))
             hours = sum(len(d[0]) for d in done) * SAMPLE_S / 3600
             manifest["sets"][name] = {"sha256": sha256(path), "episodes": count, "hours": round(hours, 1),
                                       "tripped": sum(len(d[0]) < protocol["data"]["episode_hours"] * 360 for d in done),
@@ -202,6 +205,16 @@ def load_set(name: str, folder: Path = OUT) -> Tuple[np.ndarray, np.ndarray, np.
             parts.append(episode_rows(z["samples"][at:at + length], float(first)))
             at += length
     return tuple(np.concatenate([p[i] for p in parts]) for i in range(3))  # type: ignore[return-value]
+
+
+def leak_rows(name: str, folder: Path = OUT) -> np.ndarray:
+    """Per row of ``load_set(name)``: True where its episode has a tube leak and the origin is after the leak starts."""
+    with np.load(folder / f"{name}.npz") as z:
+        parts = []
+        for length, fault, at in zip(z["lengths"], z["faults"], z["fault_at_s"]):
+            origins = np.arange(WINDOW - 1, int(length), STEP)
+            parts.append((str(fault) == LEAK) & ((origins + 1) * SAMPLE_S > int(at)))
+    return np.concatenate(parts) if parts else np.zeros(0, bool)
 
 
 # ---- model
@@ -267,6 +280,7 @@ def test(folder: Path = OUT, model_path: Path = MODEL, report_path: Path = REPOR
         raise SystemExit("the model was trained under another protocol")
     bundle = load_model(model_path)
     x, now, y = load_set("test", folder)
+    leak = leak_rows("test", folder)
     results: Dict[str, Any] = {}
     for j, tag in enumerate(TARGETS):
         for h, minutes in enumerate(HORIZONS):
@@ -274,6 +288,12 @@ def test(folder: Path = OUT, model_path: Path = MODEL, report_path: Path = REPOR
             f = predict(bundle, x[ok], now[ok], tag, minutes)
             ai, p = score(f["ai"], f["ai_low"], f["ai_high"], y[ok, j, h]), score(f["persistence"], f["p_low"], f["p_high"], y[ok, j, h])
             results[key(tag, minutes)] = {"ai": ai, "persistence": p, "verdict": judge(ai, p)}
+            during = leak[ok]
+            if during.any():  # reported only; the verdict above is the pass rule
+                pick = lambda v: v[during]  # noqa: E731
+                results[key(tag, minutes)]["during_tube_leak"] = {
+                    "ai": score(pick(f["ai"]), pick(f["ai_low"]), pick(f["ai_high"]), pick(y[ok, j, h])),
+                    "persistence": score(pick(f["persistence"]), pick(f["p_low"]), pick(f["p_high"]), pick(y[ok, j, h]))}
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     report = {"data_mode": "SIMULATED_PLANT", "layer": 1, "note": NOTE, "model_sha256": card["model_sha256"], "protocol_sha256": card["protocol_sha256"],
               "data_sha256": {"test": manifest["sets"]["test"]["sha256"]}, "pass_rule": load_protocol()["pass_per_tag_and_horizon"], "results": results}

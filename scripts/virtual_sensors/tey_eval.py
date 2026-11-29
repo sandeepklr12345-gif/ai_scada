@@ -259,7 +259,7 @@ def run_design(name: str, years: dict, data: pd.DataFrame, protocol: dict, rng: 
     cal = data[data["year"].isin(years["calibration"])]
     test = data[data["year"].isin(years["test"])]
     y_fit, y_cal, y_test = (d[target].to_numpy(float) for d in (fit, cal, test))
-    test_year, test_row = test["year"].to_numpy(), test["row"].to_numpy()
+    test_year = test["year"].to_numpy()
     pooled = f"{min(years['test'])}-{str(max(years['test']))[-2:]}"
     labels = {pooled: np.ones(len(test), bool), **{str(y): test_year == y for y in years["test"]}}
     starts = {lab: block_starts(int(m.sum()), block, n_boot, rng) for lab, m in labels.items()}
@@ -487,7 +487,6 @@ def render_markdown(report: dict) -> str:
                 L.append("| " + " | ".join(row) + " |")
         L.append("")
     primary, paper = res.get("primary"), res.get("paper_style")
-    ref = report["paper_reference"]["U2-01"]
     if paper:
         L += ["### Against the paper's figures (U2-01: RMSE 1.744 MWh, R2 0.9864 on 2014-15)", "",
               "The paper's exact model and inputs are not in this repository, so this is a comparison of order and ranking, not a reproduction.", "",

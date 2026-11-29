@@ -1,0 +1,18 @@
+[package]
+name = "ai_scada_steam"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the simulator's IF97 hot path (scripts/simulator/thermodynamics.py)"
+publish = false
+
+[lib]
+name = "ai_scada_steam"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.27", features = ["extension-module", "abi3-py311"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

@@ -2,11 +2,11 @@
   "data_mode": "SIMULATED_PLANT",
   "layer": 1,
   "note": "Trained and tested on the simulator only. It shows that the AI can read this simulator; it says nothing about a real plant.",
-  "model_sha256": "a3a96583e7850300527ee881072e3e79d8f54f5df0746215505a4d65da55ecf1",
-  "protocol_sha256": "2f68e04835832105157aefc08be410e2c9f4878822dbbe368603d37cc7df8a05",
+  "model_sha256": "aa61bdef17aceb8c04c6acb65d010c952c1355fb37af0145adc12b4a322a1d36",
+  "protocol_sha256": "5c5a1da8dcda893d4975722a459894065fba70385543a3df18759c39738b2ce4",
   "data_sha256": {
-    "train": "96e9ec383b86e1cb446e06555cca26e71d329e2af62e458e7f0f00c6cded42ab",
-    "validation": "985fb8f1a65bfac60007db7f79a3c111cf35ecc90bb7475d04c15ef4d5d5e320"
+    "train": "661c9433e7044c839e0105bf37ad01de97806a521c3a830fd5fc96ceda0779cc",
+    "validation": "ac0ae179dddba88ffd2d8ca382e8009ad106f351711cc0148ba3eab4f7ae32ec"
   },
   "features": [
     "power",
@@ -72,7 +72,11 @@
     "generator_winding_temperature_lag_1",
     "generator_winding_temperature_lag_2",
     "generator_winding_temperature_lag_5",
-    "generator_winding_temperature_lag_10"
+    "generator_winding_temperature_lag_10",
+    "feedwater_mismatch_lag_1",
+    "feedwater_mismatch_lag_2",
+    "feedwater_mismatch_lag_5",
+    "feedwater_mismatch_lag_10"
   ],
   "targets": [
     "power",
@@ -82,7 +86,8 @@
     "oxygen",
     "condenser_pressure",
     "turbine_bearing_temperature",
-    "generator_winding_temperature"
+    "generator_winding_temperature",
+    "feedwater_mismatch"
   ],
   "horizons_minutes": [
     2,
@@ -109,124 +114,139 @@
   "choices": "The research recipe (feature set D mapped to the simulator, plain LinearRegression), fixed before training; nothing was tuned. Validation set only the 80 % intervals.",
   "validation": {
     "power@2": {
-      "mae_ai": 1.49603,
-      "mae_persistence": 3.75467,
-      "n": 20400
+      "mae_ai": 1.54636,
+      "mae_persistence": 3.7135,
+      "n": 19024
     },
     "power@10": {
-      "mae_ai": 14.9106,
-      "mae_persistence": 17.46571,
-      "n": 20160
+      "mae_ai": 14.87417,
+      "mae_persistence": 17.17751,
+      "n": 18784
     },
     "power@30": {
-      "mae_ai": 46.04068,
-      "mae_persistence": 44.75195,
-      "n": 19560
+      "mae_ai": 45.85811,
+      "mae_persistence": 44.3919,
+      "n": 18184
     },
     "steam_pressure@2": {
-      "mae_ai": 0.01312,
-      "mae_persistence": 0.13577,
-      "n": 20400
+      "mae_ai": 0.01424,
+      "mae_persistence": 0.14356,
+      "n": 19024
     },
     "steam_pressure@10": {
-      "mae_ai": 0.36891,
-      "mae_persistence": 0.59344,
-      "n": 20160
+      "mae_ai": 0.42169,
+      "mae_persistence": 0.55439,
+      "n": 18784
     },
     "steam_pressure@30": {
-      "mae_ai": 1.3619,
-      "mae_persistence": 1.37099,
-      "n": 19560
+      "mae_ai": 1.33652,
+      "mae_persistence": 1.32405,
+      "n": 18184
     },
     "steam_temperature@2": {
-      "mae_ai": 0.18331,
-      "mae_persistence": 0.3933,
-      "n": 20400
+      "mae_ai": 0.18008,
+      "mae_persistence": 0.36542,
+      "n": 19024
     },
     "steam_temperature@10": {
-      "mae_ai": 0.64539,
-      "mae_persistence": 0.9576,
-      "n": 20160
+      "mae_ai": 0.56641,
+      "mae_persistence": 0.7206,
+      "n": 18784
     },
     "steam_temperature@30": {
-      "mae_ai": 1.03325,
-      "mae_persistence": 1.18743,
-      "n": 19560
+      "mae_ai": 1.03696,
+      "mae_persistence": 1.02556,
+      "n": 18184
     },
     "drum_level@2": {
-      "mae_ai": 0.48768,
-      "mae_persistence": 0.94242,
-      "n": 20400
+      "mae_ai": 0.5661,
+      "mae_persistence": 1.63856,
+      "n": 19024
     },
     "drum_level@10": {
-      "mae_ai": 0.78816,
-      "mae_persistence": 1.28443,
-      "n": 20160
+      "mae_ai": 1.18075,
+      "mae_persistence": 1.80215,
+      "n": 18784
     },
     "drum_level@30": {
-      "mae_ai": 0.82913,
-      "mae_persistence": 1.35001,
-      "n": 19560
+      "mae_ai": 1.33368,
+      "mae_persistence": 2.19365,
+      "n": 18184
     },
     "oxygen@2": {
-      "mae_ai": 0.03625,
-      "mae_persistence": 0.06747,
-      "n": 20400
+      "mae_ai": 0.03582,
+      "mae_persistence": 0.0685,
+      "n": 19024
     },
     "oxygen@10": {
-      "mae_ai": 0.24742,
-      "mae_persistence": 0.28873,
-      "n": 20160
+      "mae_ai": 0.24171,
+      "mae_persistence": 0.28562,
+      "n": 18784
     },
     "oxygen@30": {
-      "mae_ai": 0.75723,
-      "mae_persistence": 0.73437,
-      "n": 19560
+      "mae_ai": 0.75018,
+      "mae_persistence": 0.72736,
+      "n": 18184
     },
     "condenser_pressure@2": {
-      "mae_ai": 0.02502,
-      "mae_persistence": 0.04132,
-      "n": 20400
+      "mae_ai": 0.01569,
+      "mae_persistence": 0.04332,
+      "n": 19024
     },
     "condenser_pressure@10": {
-      "mae_ai": 0.13791,
-      "mae_persistence": 0.16136,
-      "n": 20160
+      "mae_ai": 0.10281,
+      "mae_persistence": 0.18666,
+      "n": 18784
     },
     "condenser_pressure@30": {
-      "mae_ai": 0.24003,
-      "mae_persistence": 0.29524,
-      "n": 19560
+      "mae_ai": 0.28262,
+      "mae_persistence": 0.35893,
+      "n": 18184
     },
     "turbine_bearing_temperature@2": {
-      "mae_ai": 0.0639,
-      "mae_persistence": 0.09539,
-      "n": 20400
+      "mae_ai": 0.06315,
+      "mae_persistence": 0.09904,
+      "n": 19024
     },
     "turbine_bearing_temperature@10": {
-      "mae_ai": 0.16273,
-      "mae_persistence": 0.26863,
-      "n": 20160
+      "mae_ai": 0.16334,
+      "mae_persistence": 0.27903,
+      "n": 18784
     },
     "turbine_bearing_temperature@30": {
-      "mae_ai": 0.56763,
-      "mae_persistence": 0.61813,
-      "n": 19560
+      "mae_ai": 0.57849,
+      "mae_persistence": 0.62824,
+      "n": 18184
     },
     "generator_winding_temperature@2": {
-      "mae_ai": 0.11662,
-      "mae_persistence": 0.59068,
-      "n": 20400
+      "mae_ai": 0.11451,
+      "mae_persistence": 0.58075,
+      "n": 19024
     },
     "generator_winding_temperature@10": {
-      "mae_ai": 1.06981,
-      "mae_persistence": 2.69084,
-      "n": 20160
+      "mae_ai": 1.0675,
+      "mae_persistence": 2.64688,
+      "n": 18784
     },
     "generator_winding_temperature@30": {
-      "mae_ai": 6.05048,
-      "mae_persistence": 7.08871,
-      "n": 19560
+      "mae_ai": 5.98033,
+      "mae_persistence": 6.98466,
+      "n": 18184
+    },
+    "feedwater_mismatch@2": {
+      "mae_ai": 0.40161,
+      "mae_persistence": 2.2372,
+      "n": 19024
+    },
+    "feedwater_mismatch@10": {
+      "mae_ai": 2.23404,
+      "mae_persistence": 3.256,
+      "n": 18784
+    },
+    "feedwater_mismatch@30": {
+      "mae_ai": 2.67396,
+      "mae_persistence": 3.8415,
+      "n": 18184
     }
   }
 }

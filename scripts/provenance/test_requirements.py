@@ -13,7 +13,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # import name -> distribution name, where they differ
 DIST_OF = {"sklearn": "scikit-learn", "paho": "paho-mqtt", "psycopg2": "psycopg2-binary"}
 # imported only by one optional script (see the comment in requirements.txt)
-OPTIONAL = {"torch"}
+# ai_scada_steam is built locally from rust/steam; without it the simulator uses the Python path
+OPTIONAL = {"torch", "ai_scada_steam"}
 # imported, but supplied by a declared package (fastapi brings starlette)
 SUPPLIED = {"starlette"}
 

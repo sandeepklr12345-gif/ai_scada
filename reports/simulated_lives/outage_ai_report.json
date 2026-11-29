@@ -1,11 +1,11 @@
 {
   "data_mode": "SIMULATED_PLANT",
   "note": "Trained and tested on simulated failures only. It shows that the AI can read this simulator; it says nothing about a real plant.",
-  "model_sha256": "01584b09e6621e7b85a55028e045b6b9e1120df0d4755003c68ebadb16eaf17a",
-  "protocol_sha256": "5e5553fd89c89c7677beed5384c67ab83ed10d5babcca90efa0d22d117843524",
+  "model_sha256": "a6d8747b5df97a889fae9241954dcccce6a3bfa38bdac8b2588fefb79e4f4169",
+  "protocol_sha256": "c68399dab9b21d03aefbf63899b313ac33c3fdb788ebc6020133c663d26cd30b",
   "data_sha256": {
-    "test": "d47c8b5dd145e8551cd7a6c82be22bded1537ce7a123ff0390c023b013f58afe",
-    "test_out_of_range": "2aeca309329005e8ac7f4d10b939e033b7ade14e924fea839fbc28063aaa7838"
+    "test": "d4fa37b9db079e52418ff7c5418fb000a094edb8d3a44d158d594c2b731add62",
+    "test_out_of_range": "13ef759e619ae4b792dd3b4161f791efb4daeb2b7e5a3edcf2e7f4c0a8ea92c3"
   },
   "pass_per_machine": {
     "test": "Lower error than both baselines on remaining hours, lower Brier score than both at 168 and at 720 hours, and coverage from 0.70 to 0.90",
@@ -18,31 +18,31 @@
       "test": {
         "scores": {
           "ai": {
-            "mae_hours": 295.515333,
-            "range_coverage": 0.729923,
-            "range_mean_width_hours": 2920.961503,
-            "brier_168": 0.001296,
-            "brier_720": 0.003872
+            "mae_hours": 249.984317,
+            "range_coverage": 0.854949,
+            "range_mean_width_hours": 4073.405234,
+            "brier_168": 0.001185,
+            "brier_720": 0.003321
           },
           "hours": {
-            "mae_hours": 928.580292,
-            "range_coverage": 0.78774,
-            "range_mean_width_hours": 6755.154008,
-            "brier_168": 0.003524,
-            "brier_720": 0.014758
+            "mae_hours": 828.605757,
+            "range_coverage": 0.84123,
+            "range_mean_width_hours": 7232.529286,
+            "brier_168": 0.003228,
+            "brier_720": 0.013736
           },
           "average_life": {
-            "mae_hours": 1280.911462,
-            "brier_168": 0.003518,
-            "brier_720": 0.014687
+            "mae_hours": 1559.316831,
+            "brier_168": 0.003231,
+            "brier_720": 0.013824
           },
           "rows": {
-            "remaining": 93123,
-            "below_cap": 20098,
-            "outage_168": 109162,
-            "outage_720": 108017,
-            "outages_168": 388,
-            "outages_720": 1659
+            "remaining": 92456,
+            "below_cap": 18952,
+            "outage_168": 109167,
+            "outage_720": 108023,
+            "outages_168": 356,
+            "outages_720": 1553
           }
         },
         "checks": {
@@ -56,31 +56,31 @@
       "test_out_of_range": {
         "scores": {
           "ai": {
-            "mae_hours": 506.598926,
-            "range_coverage": 0.269392,
-            "range_mean_width_hours": 2224.211593,
-            "brier_168": 0.00141,
-            "brier_720": 0.006345
+            "mae_hours": 471.323701,
+            "range_coverage": 0.484248,
+            "range_mean_width_hours": 3125.066044,
+            "brier_168": 0.00136,
+            "brier_720": 0.005945
           },
           "hours": {
-            "mae_hours": 1990.868394,
-            "range_coverage": 0.110672,
-            "range_mean_width_hours": 1159.143943,
-            "brier_168": 0.0031,
-            "brier_720": 0.01611
+            "mae_hours": 1938.41038,
+            "range_coverage": 0.10889,
+            "range_mean_width_hours": 1128.31945,
+            "brier_168": 0.003271,
+            "brier_720": 0.017121
           },
           "average_life": {
-            "mae_hours": 3433.237912,
-            "brier_168": 0.003009,
-            "brier_720": 0.014074
+            "mae_hours": 3737.357773,
+            "brier_168": 0.003082,
+            "brier_720": 0.014186
           },
           "rows": {
-            "remaining": 92133,
-            "below_cap": 16463,
-            "outage_168": 109161,
-            "outage_720": 108009,
-            "outages_168": 321,
-            "outages_720": 1386
+            "remaining": 92520,
+            "below_cap": 16760,
+            "outage_168": 109159,
+            "outage_720": 108023,
+            "outages_168": 330,
+            "outages_720": 1422
           }
         },
         "checks": {
@@ -97,31 +97,31 @@
       "test": {
         "scores": {
           "ai": {
-            "mae_hours": 413.83114,
-            "range_coverage": 0.787739,
-            "range_mean_width_hours": 3362.567317,
-            "brier_168": 0.002941,
-            "brier_720": 0.006712
+            "mae_hours": 403.142837,
+            "range_coverage": 0.789297,
+            "range_mean_width_hours": 3348.16459,
+            "brier_168": 0.003028,
+            "brier_720": 0.006764
           },
           "hours": {
-            "mae_hours": 1182.787777,
-            "range_coverage": 0.779595,
-            "range_mean_width_hours": 6490.724478,
-            "brier_168": 0.005094,
-            "brier_720": 0.021099
+            "mae_hours": 1168.563463,
+            "range_coverage": 0.789605,
+            "range_mean_width_hours": 6755.069404,
+            "brier_168": 0.00524,
+            "brier_720": 0.021164
           },
           "average_life": {
-            "mae_hours": 1520.568927,
-            "brier_168": 0.005098,
-            "brier_720": 0.021149
+            "mae_hours": 1647.594019,
+            "brier_168": 0.00524,
+            "brier_720": 0.021192
           },
           "rows": {
-            "remaining": 94326,
-            "below_cap": 29346,
-            "outage_168": 109162,
-            "outage_720": 108038,
-            "outages_168": 564,
-            "outages_720": 2423
+            "remaining": 94810,
+            "below_cap": 29226,
+            "outage_168": 109167,
+            "outage_720": 108037,
+            "outages_168": 580,
+            "outages_720": 2429
           }
         },
         "checks": {
@@ -135,31 +135,31 @@
       "test_out_of_range": {
         "scores": {
           "ai": {
-            "mae_hours": 765.37057,
-            "range_coverage": 0.381299,
-            "range_mean_width_hours": 2755.560612,
-            "brier_168": 0.00236,
-            "brier_720": 0.009171
+            "mae_hours": 635.704441,
+            "range_coverage": 0.347202,
+            "range_mean_width_hours": 2475.684597,
+            "brier_168": 0.002001,
+            "brier_720": 0.00742
           },
           "hours": {
-            "mae_hours": 2948.278507,
-            "range_coverage": 0.181791,
-            "range_mean_width_hours": 1971.377108,
-            "brier_168": 0.004669,
-            "brier_720": 0.02607
+            "mae_hours": 2922.318938,
+            "range_coverage": 0.22201,
+            "range_mean_width_hours": 2280.416171,
+            "brier_168": 0.004049,
+            "brier_720": 0.025086
           },
           "average_life": {
-            "mae_hours": 4416.205609,
-            "brier_168": 0.004335,
-            "brier_720": 0.020863
+            "mae_hours": 4518.037576,
+            "brier_168": 0.003553,
+            "brier_720": 0.017596
           },
           "rows": {
-            "remaining": 93311,
-            "below_cap": 23197,
-            "outage_168": 109161,
-            "outage_720": 108011,
-            "outages_168": 458,
-            "outages_720": 1994
+            "remaining": 92928,
+            "below_cap": 18819,
+            "outage_168": 109162,
+            "outage_720": 108033,
+            "outages_168": 371,
+            "outages_720": 1613
           }
         },
         "checks": {
@@ -176,31 +176,31 @@
       "test": {
         "scores": {
           "ai": {
-            "mae_hours": 383.206053,
-            "range_coverage": 0.792639,
-            "range_mean_width_hours": 5263.992987,
-            "brier_168": 0.00272,
-            "brier_720": 0.008806
+            "mae_hours": 413.648875,
+            "range_coverage": 0.76264,
+            "range_mean_width_hours": 5306.014615,
+            "brier_168": 0.002712,
+            "brier_720": 0.009209
           },
           "hours": {
-            "mae_hours": 888.556247,
-            "range_coverage": 0.838193,
-            "range_mean_width_hours": 7112.14972,
-            "brier_168": 0.003229,
-            "brier_720": 0.013495
+            "mae_hours": 865.039135,
+            "range_coverage": 0.807945,
+            "range_mean_width_hours": 7011.421709,
+            "brier_168": 0.003225,
+            "brier_720": 0.013809
           },
           "average_life": {
-            "mae_hours": 1561.390197,
-            "brier_168": 0.003226,
-            "brier_720": 0.013444
+            "mae_hours": 2007.832554,
+            "brier_168": 0.003222,
+            "brier_720": 0.01378
           },
           "rows": {
-            "remaining": 93069,
-            "below_cap": 18176,
-            "outage_168": 109162,
-            "outage_720": 108022,
-            "outages_168": 355,
-            "outages_720": 1502
+            "remaining": 92799,
+            "below_cap": 18453,
+            "outage_168": 109169,
+            "outage_720": 108027,
+            "outages_168": 354,
+            "outages_720": 1532
           }
         },
         "checks": {
@@ -214,31 +214,31 @@
       "test_out_of_range": {
         "scores": {
           "ai": {
-            "mae_hours": 430.003304,
-            "range_coverage": 0.573154,
-            "range_mean_width_hours": 4223.128985,
-            "brier_168": 0.002141,
-            "brier_720": 0.00682
+            "mae_hours": 581.862181,
+            "range_coverage": 0.527355,
+            "range_mean_width_hours": 4190.23269,
+            "brier_168": 0.002752,
+            "brier_720": 0.009201
           },
           "hours": {
-            "mae_hours": 1615.804411,
-            "range_coverage": 0.304769,
-            "range_mean_width_hours": 3009.67327,
-            "brier_168": 0.002702,
-            "brier_720": 0.012561
+            "mae_hours": 1396.196498,
+            "range_coverage": 0.229296,
+            "range_mean_width_hours": 2353.463802,
+            "brier_168": 0.003338,
+            "brier_720": 0.015617
           },
           "average_life": {
-            "mae_hours": 3807.994568,
-            "brier_168": 0.002671,
-            "brier_720": 0.01202
+            "mae_hours": 4235.973036,
+            "brier_168": 0.003318,
+            "brier_720": 0.015102
           },
           "rows": {
-            "remaining": 92317,
-            "below_cap": 14155,
-            "outage_168": 109164,
-            "outage_720": 108023,
-            "outages_168": 287,
-            "outages_720": 1218
+            "remaining": 92753,
+            "below_cap": 18644,
+            "outage_168": 109159,
+            "outage_720": 108019,
+            "outages_168": 359,
+            "outages_720": 1575
           }
         },
         "checks": {
@@ -255,31 +255,31 @@
       "test": {
         "scores": {
           "ai": {
-            "mae_hours": 776.208093,
-            "range_coverage": 0.821816,
-            "range_mean_width_hours": 3442.461384,
-            "brier_168": 0.005562,
-            "brier_720": 0.017587
+            "mae_hours": 792.820058,
+            "range_coverage": 0.78056,
+            "range_mean_width_hours": 3156.351482,
+            "brier_168": 0.004817,
+            "brier_720": 0.015014
           },
           "hours": {
-            "mae_hours": 1533.38236,
-            "range_coverage": 0.807969,
-            "range_mean_width_hours": 5867.196153,
-            "brier_168": 0.010731,
-            "brier_720": 0.041767
+            "mae_hours": 1646.128414,
+            "range_coverage": 0.773967,
+            "range_mean_width_hours": 5796.467581,
+            "brier_168": 0.010802,
+            "brier_720": 0.041994
           },
           "average_life": {
-            "mae_hours": 1722.366813,
-            "brier_168": 0.010752,
-            "brier_720": 0.04202
+            "mae_hours": 1852.109224,
+            "brier_168": 0.010825,
+            "brier_720": 0.042281
           },
           "rows": {
-            "remaining": 96811,
-            "below_cap": 60662,
-            "outage_168": 109163,
-            "outage_720": 108064,
-            "outages_168": 1211,
-            "outages_720": 5197
+            "remaining": 96282,
+            "below_cap": 60071,
+            "outage_168": 109172,
+            "outage_720": 108081,
+            "outages_168": 1218,
+            "outages_720": 5182
           }
         },
         "checks": {
@@ -293,31 +293,31 @@
       "test_out_of_range": {
         "scores": {
           "ai": {
-            "mae_hours": 1591.221128,
-            "range_coverage": 0.336244,
-            "range_mean_width_hours": 2755.595986,
-            "brier_168": 0.005699,
-            "brier_720": 0.022266
+            "mae_hours": 1455.683057,
+            "range_coverage": 0.319415,
+            "range_mean_width_hours": 2630.805993,
+            "brier_168": 0.004835,
+            "brier_720": 0.01876
           },
           "hours": {
-            "mae_hours": 4286.573256,
-            "range_coverage": 0.195066,
-            "range_mean_width_hours": 3173.233647,
-            "brier_168": 0.010538,
-            "brier_720": 0.069181
+            "mae_hours": 4103.198589,
+            "range_coverage": 0.18699,
+            "range_mean_width_hours": 2912.565166,
+            "brier_168": 0.010089,
+            "brier_720": 0.065746
           },
           "average_life": {
-            "mae_hours": 5028.001191,
-            "brier_168": 0.009061,
-            "brier_720": 0.046946
+            "mae_hours": 4847.472894,
+            "brier_168": 0.008777,
+            "brier_720": 0.044502
           },
           "rows": {
-            "remaining": 94341,
-            "below_cap": 38710,
+            "remaining": 93977,
+            "below_cap": 38248,
             "outage_168": 109161,
-            "outage_720": 108017,
-            "outages_168": 921,
-            "outages_720": 3980
+            "outage_720": 108023,
+            "outages_168": 899,
+            "outages_720": 3818
           }
         },
         "checks": {
@@ -334,31 +334,31 @@
       "test": {
         "scores": {
           "ai": {
-            "mae_hours": 936.134427,
-            "range_coverage": 0.795353,
-            "range_mean_width_hours": 2841.48638,
-            "brier_168": 0.007508,
-            "brier_720": 0.022915
+            "mae_hours": 899.169583,
+            "range_coverage": 0.781249,
+            "range_mean_width_hours": 2619.227423,
+            "brier_168": 0.013024,
+            "brier_720": 0.030562
           },
           "hours": {
-            "mae_hours": 1447.579351,
-            "range_coverage": 0.788226,
-            "range_mean_width_hours": 4292.762449,
-            "brier_168": 0.020219,
-            "brier_720": 0.072235
+            "mae_hours": 1334.977264,
+            "range_coverage": 0.785138,
+            "range_mean_width_hours": 4128.828084,
+            "brier_168": 0.0228,
+            "brier_720": 0.079076
           },
           "average_life": {
-            "mae_hours": 1573.33164,
-            "brier_168": 0.020378,
-            "brier_720": 0.073948
+            "mae_hours": 1428.73796,
+            "brier_168": 0.02291,
+            "brier_720": 0.080379
           },
           "rows": {
-            "remaining": 100824,
-            "below_cap": 96107,
-            "outage_168": 109167,
-            "outage_720": 108125,
-            "outages_168": 2350,
-            "outages_720": 10151
+            "remaining": 102205,
+            "below_cap": 99771,
+            "outage_168": 109170,
+            "outage_720": 108086,
+            "outages_168": 2671,
+            "outages_720": 11439
           }
         },
         "checks": {
@@ -372,31 +372,31 @@
       "test_out_of_range": {
         "scores": {
           "ai": {
-            "mae_hours": 2566.278052,
-            "range_coverage": 0.182443,
-            "range_mean_width_hours": 2155.664984,
-            "brier_168": 0.009892,
-            "brier_720": 0.045071
+            "mae_hours": 2507.268881,
+            "range_coverage": 0.202373,
+            "range_mean_width_hours": 2026.232021,
+            "brier_168": 0.010526,
+            "brier_720": 0.042185
           },
           "hours": {
-            "mae_hours": 4352.151189,
-            "range_coverage": 0.121482,
-            "range_mean_width_hours": 2674.155715,
-            "brier_168": 0.024739,
-            "brier_720": 0.187399
+            "mae_hours": 4147.764114,
+            "range_coverage": 0.16124,
+            "range_mean_width_hours": 2738.982108,
+            "brier_168": 0.027314,
+            "brier_720": 0.174707
           },
           "average_life": {
-            "mae_hours": 4745.075689,
-            "brier_168": 0.018534,
-            "brier_720": 0.101531
+            "mae_hours": 4527.972794,
+            "brier_168": 0.019857,
+            "brier_720": 0.107655
           },
           "rows": {
-            "remaining": 97924,
-            "below_cap": 59235,
-            "outage_168": 109164,
-            "outage_720": 108067,
-            "outages_168": 1802,
-            "outages_720": 7684
+            "remaining": 97796,
+            "below_cap": 64401,
+            "outage_168": 109161,
+            "outage_720": 108043,
+            "outages_168": 1943,
+            "outages_720": 8323
           }
         },
         "checks": {
@@ -413,31 +413,31 @@
       "test": {
         "scores": {
           "ai": {
-            "mae_hours": 974.809804,
-            "range_coverage": 0.789681,
-            "range_mean_width_hours": 2852.899706,
-            "brier_168": 0.004798,
-            "brier_720": 0.020238
+            "mae_hours": 946.805692,
+            "range_coverage": 0.803472,
+            "range_mean_width_hours": 2825.877483,
+            "brier_168": 0.004539,
+            "brier_720": 0.019425
           },
           "hours": {
-            "mae_hours": 1645.243733,
-            "range_coverage": 0.786045,
-            "range_mean_width_hours": 4778.445768,
-            "brier_168": 0.018578,
-            "brier_720": 0.068101
+            "mae_hours": 1617.598813,
+            "range_coverage": 0.790527,
+            "range_mean_width_hours": 4850.224019,
+            "brier_168": 0.018773,
+            "brier_720": 0.068189
           },
           "average_life": {
-            "mae_hours": 1785.22434,
-            "brier_168": 0.018631,
-            "brier_720": 0.068538
+            "mae_hours": 1743.760957,
+            "brier_168": 0.018843,
+            "brier_720": 0.068929
           },
           "rows": {
-            "remaining": 100576,
-            "below_cap": 91019,
-            "outage_168": 109167,
-            "outage_720": 108071,
-            "outages_168": 2134,
-            "outages_720": 9094
+            "remaining": 99750,
+            "below_cap": 91076,
+            "outage_168": 109169,
+            "outage_720": 108059,
+            "outages_168": 2163,
+            "outages_720": 9204
           }
         },
         "checks": {
@@ -451,31 +451,31 @@
       "test_out_of_range": {
         "scores": {
           "ai": {
-            "mae_hours": 2331.690671,
-            "range_coverage": 0.191545,
-            "range_mean_width_hours": 2199.50111,
-            "brier_168": 0.008685,
-            "brier_720": 0.038538
+            "mae_hours": 2368.500391,
+            "range_coverage": 0.169992,
+            "range_mean_width_hours": 2235.188684,
+            "brier_168": 0.009245,
+            "brier_720": 0.040008
           },
           "hours": {
-            "mae_hours": 4388.196394,
-            "range_coverage": 0.217595,
-            "range_mean_width_hours": 3343.71866,
-            "brier_168": 0.018412,
-            "brier_720": 0.121693
+            "mae_hours": 4292.474795,
+            "range_coverage": 0.209244,
+            "range_mean_width_hours": 3389.005083,
+            "brier_168": 0.017611,
+            "brier_720": 0.109469
           },
           "average_life": {
-            "mae_hours": 4893.126058,
-            "brier_168": 0.015034,
-            "brier_720": 0.080665
+            "mae_hours": 4824.697481,
+            "brier_168": 0.015467,
+            "brier_720": 0.080805
           },
           "rows": {
-            "remaining": 97013,
-            "below_cap": 52823,
-            "outage_168": 109161,
-            "outage_720": 108037,
-            "outages_168": 1488,
-            "outages_720": 6318
+            "remaining": 96128,
+            "below_cap": 53373,
+            "outage_168": 109163,
+            "outage_720": 108060,
+            "outages_168": 1543,
+            "outages_720": 6543
           }
         },
         "checks": {

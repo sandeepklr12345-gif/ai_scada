@@ -63,7 +63,7 @@ class Engine:
         self.cfg = settings or load_settings()
         self.rng = random.Random(seed)
         self.on_event = on_event
-        self.plant = P.Plant(power)
+        self.plant = P.Plant(power, self.cfg["physics"])
         self.clock_s = 0.0
         self.wear_hours = 0.0
         self.speed, self.wear_factor, self.paused = 1, 1, False
@@ -93,14 +93,14 @@ class Engine:
                 "starts": 0, "failed": False, "maintenance_hours_left": None}
 
     def _new_loops(self, power: float) -> Dict[str, Loop]:
-        steam, c = P.steam_for(power), self.cfg["loops"]
+        steam, c = self.plant.steam, self.cfg["loops"]
         ox, pr = P.oxygen_curve(power), P.pressure_curve(power)
-        coal = P.coal_for(steam)
+        coal = self.plant.coal
         return {
             "load": Loop("load", c["load"], power, steam / (P.STEAM_VALVE * pr) * 100, False, 1),
             "pressure": Loop("pressure", c["pressure"], pr, coal / P.COAL_MAX * 100, True, 1),
-            "temperature": Loop("temperature", c["temperature"], 538.0, 40.0, False, -1),
-            "level": Loop("level", c["level"], 0.0, steam / P.FEED_MAX * 100, False, 1),
+            "temperature": Loop("temperature", c["temperature"], 538.0, self.plant.spray / P.SPRAY_MAX * 100, False, -1),
+            "level": Loop("level", c["level"], 0.0, self.plant.feed / P.FEED_MAX * 100, False, 1),
             "oxygen": Loop("oxygen", c["oxygen"], ox, coal * P.lambda_of(ox) / P.AIR_MAX * 100, True, 1),
             "vacuum": Loop("vacuum", c["vacuum"], 6.5, 70.0, False, -1),
         }
@@ -140,15 +140,18 @@ class Engine:
                          mill=s["mill"], mill_blockage=0.4 * self._fault_share("mill_blockage"))
 
     def _feedforward(self, loop: str) -> float:
-        p, steam = self.plant, P.steam_for(self.load_target)
+        p = self.plant
+        steam = P.steam_for(self.load_target, p.pressure, self.loops["temperature"].setpoint, p.condenser_pressure, p.cfg)
         if loop == "load":
             return steam / (P.STEAM_VALVE * max(p.pressure, 2.0)) * 100
         if loop == "pressure":
-            return P.coal_for(steam) / P.COAL_MAX * 100
+            return (P.coal_for(steam, p.pressure, self.loops["temperature"].setpoint, p.cfg)
+                    + p.cfg["boiler_loss_kw_k"] * max(0.0, P.T.boiling_c(p.pressure*1000)-p.cfg["ambient_c"])
+                    * 3.6 / (p.cfg["boiler_efficiency"]*p.cfg["fuel_lhv_kj_kg"])) / P.COAL_MAX * 100
         if loop == "temperature":
-            return (575.0 - self.loops["temperature"].setpoint) / 0.135 * max(p.steam, 600.0) / 1300.0 / P.SPRAY_MAX * 100
+            return P.spray_for(p.steam + p.bypass, p.pressure, self.loops["temperature"].setpoint, p.cfg) / P.SPRAY_MAX * 100
         if loop == "level":
-            return (p.steam + p.bypass) / P.FEED_MAX * 100
+            return max(0.0, p.steam + p.bypass + p.relief + p.blowdown - p.spray) / P.FEED_MAX * 100
         if loop == "oxygen":
             return max(p.coal, 40.0) * P.lambda_of(self.loops["oxygen"].setpoint) / P.AIR_MAX * 100
         return 55.0
@@ -164,6 +167,17 @@ class Engine:
                 loop.setpoint = P.pressure_curve(self.load_target) if name == "pressure" else P.oxygen_curve(self.load_target if on_grid else 280.0)
             measured = self.tags[self.MEASURED[name]]
             if name in SEQUENCE_LOOPS and not on_grid:
+                if name == "temperature":
+                    # Startup/bypass attemperation replaces the former forced
+                    # 500 C off-grid temperature. Spray is real mass and energy.
+                    p = self.plant
+                    out = (P.STEAM_VALVE*self.loops["load"].output/100*p.pressure if p.turbine_latched else 0.0)
+                    out += min(900.0,max(0.0,p.pressure-6.2)*400)+max(0.0,p.pressure-18.8)*3000+self._effects().leak
+                    hot = P.T.state_pt(p.pressure,max(P.T.boiling_c(p.pressure*1000)+.01,p.free_temperature)).h
+                    target = P.T.state_pt(p.pressure,500.0).h
+                    cold = P.feed_state(p.pressure,p.cfg).h
+                    spray = max(0.0,min(P.SPRAY_MAX,out*(hot-target)/max(1.0,hot-cold)))
+                    loop.move_by_sequence(spray/P.SPRAY_MAX*100,dt)
                 continue
             if name == "oxygen" and self.plant.coal < 5.0 and loop.mode == AUTO:
                 loop.move_by_sequence(25.0, dt)
@@ -191,7 +205,7 @@ class Engine:
         blocked = self._fault_share("mill_blockage")
         load, spin = p.power / P.RATED_MW, p.speed / 3000.0
         pump_on, mill_on = p.feed / P.FEED_MAX, p.coal / P.COAL_MAX
-        self.mismatch += (p.feed - p.steam - p.bypass - 0.6 * p.pressure - self.mismatch) * dt / 120.0
+        self.mismatch += (p.feed + p.spray - p.steam - p.bypass - p.relief - p.blowdown - self.mismatch) * dt / 120.0
         true = {
             "power": p.power, "load_target": self.load_target, "steam_pressure": p.pressure,
             "steam_temperature": p.steam_temperature - 25.0 * self._fault_share("sensor_drift"),
@@ -201,7 +215,7 @@ class Engine:
             "turbine_vibration": (1.6 + 0.6 * load + 9.5 * s["turbine"]) * spin * spin,
             "turbine_bearing_temperature": p.bearing, "generator_winding_temperature": p.winding,
             "pump_vibration": (1.4 + 1.0 * pump_on + 8.0 * s["pump"]) * min(1.0, pump_on * 4),
-            "pump_current": 60.0 + 620.0 * pump_on * (1.0 + 0.2 * s["pump"]) if pump_on > 0.02 else 0.0,
+            "pump_current": P.T.pump_current(p.feed + p.spray, p.pressure, p.cfg, s["pump"]),
             "mill_vibration": (2.0 + 1.5 * mill_on + 7.0 * s["mill"] + 5.0 * blocked) * min(1.0, mill_on * 5),
             "mill_current": 28.0 + 40.0 * mill_on * (1.0 + 0.25 * s["mill"] + 0.5 * blocked) if mill_on > 0.02 else 0.0,
         }
@@ -325,7 +339,7 @@ class Engine:
         elif self.stage == "ROLL TURBINE":
             loops["pressure"].move_by_sequence(26.0, dt)
             goal = min(3000.0, 300.0 + 8.0 * self.stage_s)
-            loops["load"].output = min(8.0, max(0.0, 0.02 * (goal - p.speed) + 12.7 / p.pressure * (p.speed / 3000.0) ** 2))  # steam that only turns the rotor
+            loops["load"].output = min(8.0, max(0.0, 0.02 * (goal - p.speed) + P.steam_for((3.0*(p.speed/3000.0)**2+0.3)*0.6*P.RATED_MW*14.0/3000.0, p.pressure, p.steam_temperature, p.condenser_pressure, p.cfg) / (P.STEAM_VALVE*p.pressure) * 100))  # steam that only turns the rotor
             if abs(p.speed - 3000.0) < 15.0 and self.stage_s > 360:
                 self._synchronise()
 

@@ -1,12 +1,12 @@
 {
   "name": "Simulated plant process-value forecasting, research recipe: data, baseline, measures and pass rules",
-  "version": 2,
-  "declared": "2026-11-28, before any data for this version was made or any model was trained",
-  "replaces": "Version 1 (gradient-boosted trees at 5, 15 and 30 min, commit 5c2900c; 20 of 24 pairs passed). At the user's request the forecaster now follows the research page's 600 MW recipe (scripts/modeling/freeze_600mw_models.py, scripts/dataset_creation/600mw/). Version 1's data and test set are not reused.",
+  "version": 3,
+  "declared": "2026-11-29, before any data for this version was made or any model was trained",
+  "replaces": "Version 2 (the research recipe, commit 7b666ff; 20 of 24 pairs passed on the old fitted simulator). The simulator physics changed to the IF97 lumped cycle (commit a95635a, docs/simulator_physics.md), so version 2's result no longer describes this simulator. Version 3 keeps version 2's design word for word except the seed; no version 2 data, model or result is reused.",
   "status": "Simulated plant only. A result here shows that the AI can read this simulator; it says nothing about a real plant.",
   "layer": "AI layer 1 of 3 on top of the simulated plant: 1 forecasting (this protocol), 2 outage analysis (config/simulated_lives_protocol.json), 3 decision support (scripts/simulator/advice.py).",
   "data": {
-    "seed": 2026112802,
+    "seed": 2026112903,
     "episodes": {
       "train": 300,
       "validation": 60,
@@ -93,9 +93,10 @@
         "drum_level",
         "condenser_pressure",
         "turbine_bearing_temperature",
-        "generator_winding_temperature"
+        "generator_winding_temperature",
+        "feedwater_mismatch"
       ],
-      "why": "The research lagged power, feedwater, steam pressure, steam temperature, steam flow and oxygen; the four other forecast tags are added so that every target has its own lags, as power did in the research."
+      "why": "The research lagged power, feedwater, steam pressure, steam temperature, steam flow and oxygen; the four other forecast tags are added so that every target has its own lags, as power did in the research. Feedwater minus steam is lagged as the ninth target, so that its trend can be read."
     },
     "never": "Wear, damage, fault and machine hours are never inputs."
   },
@@ -108,7 +109,8 @@
       "oxygen",
       "condenser_pressure",
       "turbine_bearing_temperature",
-      "generator_winding_temperature"
+      "generator_winding_temperature",
+      "feedwater_mismatch"
     ],
     "horizons_minutes": [
       2,
@@ -122,9 +124,11 @@
   "measures": [
     "mean absolute error in the tag's unit",
     "share of test targets inside the 80 % interval",
-    "RMSE and R^2, reported as in the research, not used to pass"
+    "RMSE and R^2, reported as in the research, not used to pass",
+    "the same errors on the test rows of episodes with a tube leak, from the moment the leak starts; reported, not used to pass"
   ],
   "pass_per_tag_and_horizon": "PASSED when, on the test episodes, the AI's mean absolute error is at most 0.9 times persistence's and its 80 % interval holds between 0.75 and 0.85 of the targets. Otherwise FAILED, and the live screen shows persistence for that tag and horizon and says so.",
   "test_once": "The test episodes are read once, after the model file and its hash are fixed. The report records both hashes.",
-  "live": "In the running simulator each forecast is scored when its time comes; the rolling error of the AI and of persistence is shown next to the forecast. Decision support may warn that a forecast crosses an alarm limit, only for tag-horizon pairs that PASSED; a warning never sends a command."
+  "live": "In the running simulator each forecast is scored when its time comes; the rolling error of the AI and of persistence is shown next to the forecast. Decision support may warn that a forecast crosses an alarm limit, only for tag-horizon pairs that PASSED; a warning never sends a command.",
+  "amended": "2026-11-29, before any data for version 3 was made or any model trained (a started data run was stopped before it wrote anything): feedwater minus steam (feedwater_mismatch, the tube-leak signal) is added as a ninth target with its own lags, and errors during a tube leak are reported."
 }
