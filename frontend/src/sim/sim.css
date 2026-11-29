@@ -106,7 +106,8 @@
 @media (max-width: 760px) { .sim-layer { grid-template-columns: auto 1fr; } .sim-layer-detail { grid-column: 1 / -1; } }
 
 /* Forecasts */
-.sfc-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
+.sim-charts:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.sim-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
 .sfc-band { fill: var(--color-series-forecast); opacity: 0.16; }
 .sfc-dot { fill: var(--color-series-forecast); }
 

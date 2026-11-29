@@ -202,7 +202,7 @@ export function SimForecastView() {
                 )}
               </Section>
               <Section title="Process values"><TagTable forecast={forecast} /></Section>
-              <div className="sfc-charts">
+              <div className="sim-charts">
                 {forecast.tags.map((tag) => <Fan key={tag.id} tag={tag} rows={series?.rows ?? []} now={data.clock_s} origin={forecast.origin_clock_s} />)}
               </div>
               <ul className="t-caption sfc-notes">

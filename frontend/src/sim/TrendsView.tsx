@@ -12,14 +12,10 @@ const WINDOWS = [10, 30, 60, 240, 1440] as const
 const MAX_TAGS = 4
 const POINTS = 400
 const POLL_TREND_MS = 2_000
-const W = 1000
-const L = 58
-const R = 14
-const T = 12
-const B = 24
-/** The chart in the list, and the large one opened by clicking it: the same samples, with more height and marks. */
-const SMALL = { h: 190, ticks: 4, marks: 4 }
-const LARGE = { h: 440, ticks: 8, marks: 8 }
+/** The chart in the grid (sized like the Forecasts charts), and the large one opened by clicking it: the same
+    samples, with more room and marks. */
+const SMALL = { w: 520, h: 150, l: 52, r: 12, t: 10, b: 22, ticks: 4, marks: 2 }
+const LARGE = { w: 1000, h: 440, l: 64, r: 24, t: 16, b: 28, ticks: 8, marks: 8 }
 const KEY = 'ai-scada-sim-trends'
 const DEFAULT = ['power', 'steam_pressure', 'drum_level']
 
@@ -37,7 +33,7 @@ type Row = SimSeries['rows'][number]
 type ChartProps = { tag: SimTag; rows: readonly Row[]; from: number; to: number; hover: number | null; onHover: (index: number | null) => void }
 
 function TrendFrame({ tag, rows, from, to, hover, onHover, size }: ChartProps & { size: typeof SMALL }) {
-  const H = size.h
+  const { w: W, h: H, l: L, r: R, t: T, b: B } = size
   const values = rows.map((row) => row[tag.id] ?? null)
   const name = tag.setpoint
   const setpoints = name ? rows.map((row) => row[name] ?? null) : null
@@ -159,7 +155,7 @@ export function TrendsView() {
                 )
               })}
             </fieldset>
-            <div className="fc-charts" role="group" tabIndex={0} onKeyDown={onKey} aria-label="Trend charts. Left and right arrow keys move along the time axis, Shift moves ten samples, Escape clears.">
+            <div className="sim-charts" role="group" tabIndex={0} onKeyDown={onKey} aria-label="Trend charts. Left and right arrow keys move along the time axis, Shift moves ten samples, Escape clears.">
               {shown.map((tag) => (
                 <TrendChart key={tag.id} tag={tag} rows={rows} from={data.clock_s - minutes * 60} to={data.clock_s} hover={hover} onHover={pointAt} />
               ))}
