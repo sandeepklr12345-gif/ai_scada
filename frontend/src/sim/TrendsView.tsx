@@ -6,18 +6,20 @@ import { linePath, niceScale } from '../views/chart'
 import '../views/views.css'
 import { digitsOf, simClock, simValue, useSim, useSimState } from './client'
 import type { SimSeries, SimTag, SimTags } from './client'
-import { SimulatorGate } from './parts'
+import { Enlargeable, SimulatorGate } from './parts'
 
 const WINDOWS = [10, 30, 60, 240, 1440] as const
 const MAX_TAGS = 4
 const POINTS = 400
 const POLL_TREND_MS = 2_000
 const W = 1000
-const H = 190
 const L = 58
 const R = 14
 const T = 12
 const B = 24
+/** The chart in the list, and the large one opened by clicking it: the same samples, with more height and marks. */
+const SMALL = { h: 190, ticks: 4, marks: 4 }
+const LARGE = { h: 440, ticks: 8, marks: 8 }
 const KEY = 'ai-scada-sim-trends'
 const DEFAULT = ['power', 'steam_pressure', 'drum_level']
 
@@ -34,7 +36,8 @@ function savedTags(): string[] {
 type Row = SimSeries['rows'][number]
 type ChartProps = { tag: SimTag; rows: readonly Row[]; from: number; to: number; hover: number | null; onHover: (index: number | null) => void }
 
-function TrendChart({ tag, rows, from, to, hover, onHover }: ChartProps) {
+function TrendFrame({ tag, rows, from, to, hover, onHover, size }: ChartProps & { size: typeof SMALL }) {
+  const H = size.h
   const values = rows.map((row) => row[tag.id] ?? null)
   const name = tag.setpoint
   const setpoints = name ? rows.map((row) => row[name] ?? null) : null
@@ -44,7 +47,7 @@ function TrendChart({ tag, rows, from, to, hover, onHover }: ChartProps) {
   const pad = Math.max((high - low) * 0.06, 2 * 10 ** -digitsOf(tag.unit))
   // A value that rests at zero keeps zero as its floor: noise a little below it does not open an empty band.
   const floor = low > -0.02 * (high - low) && low - pad < 0 ? 0 : low - pad
-  const scale = niceScale(floor, high + pad, 4)
+  const scale = niceScale(floor, high + pad, size.ticks)
   const x = (clock: number) => L + ((clock - from) / (to - from)) * (W - L - R)
   const y = (v: number) => T + (H - T - B) * (1 - (v - scale.lo) / (scale.hi - scale.lo))
   const xs = rows.map((row) => x(row.clock_s))
@@ -80,7 +83,7 @@ function TrendChart({ tag, rows, from, to, hover, onHover }: ChartProps) {
             <text className="fc-tick" x={L - 8} y={y(tick)} textAnchor="end" dominantBaseline="central">{tick}</text>
           </g>
         ))}
-        {[0, 0.25, 0.5, 0.75, 1].map((share) => {
+        {Array.from({ length: size.marks + 1 }, (_, i) => i / size.marks).map((share) => {
           const clock = from + share * (to - from)
           return <text key={share} className="fc-tick" x={x(clock)} y={H - 7} textAnchor={share === 0 ? 'start' : share === 1 ? 'end' : 'middle'}>{clock < 0 ? '' : simClock(clock)}</text>
         })}
@@ -90,6 +93,12 @@ function TrendChart({ tag, rows, from, to, hover, onHover }: ChartProps) {
       </svg>
     </ChartFrame>
   )
+}
+
+/** A trend chart in the list; once it has samples, clicking it opens it large, with the same pointer in time. */
+function TrendChart(props: ChartProps) {
+  if (props.rows.length < 2) return <TrendFrame {...props} size={SMALL} />
+  return <Enlargeable title={props.tag.title} small={<TrendFrame {...props} size={SMALL} />} large={() => <TrendFrame {...props} size={LARGE} />} />
 }
 
 export function TrendsView() {

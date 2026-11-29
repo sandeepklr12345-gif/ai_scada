@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react'
 import { dataOf } from '../api/client'
 import { ChartFrame, NotConnected, Sheet } from '../design/components'
 import { linePath, niceScale } from '../views/chart'
@@ -7,7 +6,7 @@ import '../views/views.css'
 import { AiLayers } from './AiLayers'
 import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from './client'
 import type { SimForecast, SimForecastTag, SimSeries } from './client'
-import { SimulatorGate } from './parts'
+import { Enlargeable, SimulatorGate } from './parts'
 
 /* AI layer 1: eight process values forecast 2, 10 and 30 minutes of simulation time ahead by the research page's recipe,
    linear regression on 2-minute rows (scripts/simulator/forecast.py).
@@ -112,44 +111,22 @@ function FanLegend({ tag }: { tag: SimForecastTag }) {
   )
 }
 
-/** A chart in the grid. Clicking it (or its Enlarge button) opens the same chart large; Esc, Close or a click outside closes it. */
+/** A chart in the grid that opens large when clicked. */
 function Fan(props: FanProps) {
   const { tag, rows } = props
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [open, setOpen] = useState(false)
   const ready = rows.filter((row) => row[tag.id] != null).length + 2 * (props.origin === null ? 0 : tag.forecasts.length) >= 2
   if (!ready) return <ChartFrame title={tag.title} unit={tag.unit} connected={false} reason="fewer than two samples yet" />
-  const show = () => {
-    setOpen(true)
-    dialog.current?.showModal()
-  }
   return (
-    <div className="sfc-fan" onClick={show}>
-      <ChartFrame title={tag.title} unit={tag.unit} connected legend={<FanLegend tag={tag} />}>
-        <FanPlot {...props} size={SMALL} />
-      </ChartFrame>
-      <button type="button" className="ds-button sfc-enlarge" onClick={(event) => { event.stopPropagation(); show() }} aria-label={`Enlarge ${tag.title}`}>Enlarge</button>
-      <dialog
-        ref={dialog}
-        className="sfc-dialog"
-        aria-label={`${tag.title}, enlarged`}
-        onClose={() => setOpen(false)}
-        onClick={(event) => {
-          event.stopPropagation()
-          if (event.target === dialog.current) dialog.current.close() // a click on the backdrop
-        }}
-      >
-        {open ? (
-          <ChartFrame title={`${tag.title}`} unit={tag.unit} connected legend={<FanLegend tag={tag} />}>
-            <FanPlot {...props} size={LARGE} />
-            <FanNumbers tag={tag} />
-          </ChartFrame>
-        ) : null}
-        <form method="dialog" className="sfc-dialog-close">
-          <button type="submit" className="ds-button ds-button--main" autoFocus>Close</button>
-        </form>
-      </dialog>
-    </div>
+    <Enlargeable
+      title={tag.title}
+      small={<ChartFrame title={tag.title} unit={tag.unit} connected legend={<FanLegend tag={tag} />}><FanPlot {...props} size={SMALL} /></ChartFrame>}
+      large={() => (
+        <ChartFrame title={tag.title} unit={tag.unit} connected legend={<FanLegend tag={tag} />}>
+          <FanPlot {...props} size={LARGE} />
+          <FanNumbers tag={tag} />
+        </ChartFrame>
+      )}
+    />
   )
 }
 
