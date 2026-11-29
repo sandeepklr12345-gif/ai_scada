@@ -180,8 +180,6 @@ function TitleBlock({ mode, origin, text, fields, children }: BannerProps & { mo
 
 /** The sentence is the one of GET /contract/banner. */
 export const ReplayBanner = (props: BannerProps) => <TitleBlock mode="Historical replay" origin="CONTEXT" {...props} />
-/** The sentence is the note of GET /sim/status. */
-export const SimulationBanner = (props: BannerProps) => <TitleBlock mode="SIMULATED PLANT" origin="SIMULATED" {...props} />
 
 export function ReadinessChip({ ready }: { ready: boolean }) {
   return (

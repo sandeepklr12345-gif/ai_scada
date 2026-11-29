@@ -12,7 +12,6 @@
 .app-facts > div { display: flex; align-items: baseline; gap: var(--space-sm); }
 .app-facts dt { color: var(--color-text-muted); font-size: 13px; }
 .app-facts dd { margin: 0; color: var(--color-text-primary); }
-.app-banner { max-width: 120ch; margin: var(--space-2xs) 0 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.45; }
 .app-tabs { display: flex; gap: var(--space-2xs); min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .app-tabs a { padding: 4px 12px; border-radius: var(--radius-full); color: var(--color-text-secondary); font-size: 14px; line-height: 20px; text-decoration: none; white-space: nowrap; }
 .app-tabs a[aria-current='page'] { background: var(--color-surface-panel); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-border-default); }
