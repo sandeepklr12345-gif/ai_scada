@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Box, InstancedCylinders, Member, SelectionBounds, metal } from './industrial'
 import type { CylinderPlacement } from './industrial'
-import { RisingVapor, VISUAL_ONLY_DRIVE } from './motion'
+import { RisingVapor } from './motion'
 
 const stackRibs: CylinderPlacement[] = Array.from({ length: 12 }, (_, index) => {
   const angle = (index / 12) * Math.PI * 2
@@ -49,7 +49,7 @@ export default function Chimney({
           height={4.1}
           radius={0.68}
           speed={0.58}
-          drive={VISUAL_ONLY_DRIVE.boilerLoad}
+          drive="boilerLoad"
           drift={[1.1, 0, 1.3]}
         />
       </group>

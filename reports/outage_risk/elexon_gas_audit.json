@@ -1,0 +1,478 @@
+{
+  "run_id": "20261121T202255Z-87588d9b",
+  "created_utc": "2026-11-21T20:22:55.297060+00:00",
+  "scope": "Audit of the Elexon REMIT extract for forced gas outages (Great Britain), and the gate for running the Elia protocol on it. Research only. No model is trained here.",
+  "origin": "DERIVED",
+  "protocol": {
+    "file": "elexon_gas_protocol.json",
+    "sha256": "1791b27c77e1d68cfc3f0134b92cdd8b50ee114fb57a47910a3cae5a427d0eaf",
+    "declared_utc": "2026-11-19T16:28:20Z",
+    "content": {
+      "version": 1,
+      "declared_utc": "2026-11-19T16:28:20Z",
+      "declaration": "Written before the number of forced gas episodes or units was computed. scripts/outage_risk/elexon_gas_audit.py reads every setting below from this file and records its SHA-256 in the report. This is not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+      "seen_before_declaring": [
+        "The 457 files hold 16,136 REMIT messages, one row per message id, fetched for event times 2025-11-11 to 2026-11-11 on 2026-11-12 (the manifest).",
+        "Each row is the latest revision of its message at retrieval (revision numbers up to 361, 80% above 1). Earlier revisions are not in the files.",
+        "Value counts over all messages: fuel Fossil Gas 7,485 (all event types, types and statuses); status Active 7,832, Dismissed 5,154, Inactive 3,150; Unplanned 8,650, Planned 7,188.",
+        "Identifier gaps over all messages: assetId none missing, affectedUnit 1.8%, affectedUnitEIC 16.6%. Every Inactive message ends before the retrieval time.",
+        "Not seen: how many forced gas episodes or units there are."
+      ],
+      "scope": {
+        "eventType": "Production unavailability",
+        "fuelType": "Fossil Gas",
+        "forced": "unavailabilityType = Unplanned",
+        "primary_statuses": [
+          "Active",
+          "Inactive"
+        ],
+        "dropped_statuses": [
+          "Dismissed"
+        ],
+        "sensitivity_statuses": [
+          "Active"
+        ],
+        "retrieval_utc": "2026-11-12T06:10:33Z"
+      },
+      "unit_key": {
+        "primary": "assetId",
+        "sensitivity": "affectedUnit, assetId where it is missing"
+      },
+      "episodes": {
+        "primary_merge_gap_hours": 24,
+        "sensitivity_merge_gap_hours": [
+          12,
+          48
+        ],
+        "open_end": "a message whose end time is after the retrieval time is cut at the retrieval time and counted as open",
+        "invalid_intervals": "a message with no start time, no end time, or an end time before its start time is dropped and counted; a message with no unit key (empty or missing) is dropped and counted",
+        "future_start": "a message starting after the retrieval time is kept and counted"
+      },
+      "reasons": {
+        "uninformative": [
+          "awaiting information",
+          "no complementary information",
+          "none",
+          "outage",
+          ""
+        ],
+        "note": "same list as config/elia_protocol.json"
+      },
+      "gates": {
+        "G1_count": {
+          "min_forced_episodes": 200,
+          "min_units_with_a_forced_episode": 15,
+          "origin": "plan section 13, step 4: the floor was written down before the extract was looked at"
+        },
+        "G2_point_in_time": {
+          "rule": "Passes only if every in-scope message with revision number n has all revisions 1..n present in the files (one row per revision). Otherwise fails.",
+          "why": "Features must be built as they were known at time t, as for Elia, which needs the publication time of each revision.",
+          "known_at_declaration": "Expected to fail: the files hold one row per message id, the latest revision."
+        },
+        "G3_span": {
+          "min_months_of_event_data": 15,
+          "reason": "the Elia rolling-window design needs at least 6 months of training and 3 quarterly test windows. Known to fail at declaration: the files cover 12 months.",
+          "rule": "Months from the first to the last day of the manifest window must be at least min_months_of_event_data."
+        }
+      },
+      "decision": "The Elia protocol is run on gas only if G1, G2 and G3 all hold. Otherwise the result is the descriptive audit, with the list of what a fuller fetch would need.",
+      "descriptive": [
+        "counts of messages, episodes and units for the primary scope and every sensitivity",
+        "episodes per unit, episodes by month of start, capacity of the gas units",
+        "share of messages with an uninformative reason, most common reasons",
+        "publication delay after the start time, for messages whose latest revision is revision 1 (never revised). This subset is biased towards simple outages and is labelled so.",
+        "overlapping forced messages on one unit before merging"
+      ],
+      "revision_note": "publishTime in the files is that of the latest revision, so delays are not available for revised messages."
+    }
+  },
+  "code": {
+    "git_head": "775bbba7713c28b5afdfd432fc848db9708363c6",
+    "git_branch": "backend/elia-outage-risk",
+    "module_sha256": "87588d9b3a95241f409a23c06f1a2f9217df424b6946612235865af5b375a502"
+  },
+  "data": {
+    "source": "https://data.elexon.co.uk/bmrs/api/v1/remit",
+    "window": [
+      "2025-11-11",
+      "2026-11-11"
+    ],
+    "retrieved_utc": "2026-11-12T06:10:33+00:00",
+    "manifest_sha256": "37de9574c7cb0819fed1a086560bca6831c54769dcee2ba6c54e59273791c737",
+    "message_ids_in_manifest": 16136,
+    "detail_files": 404,
+    "integrity": {
+      "checked": 457,
+      "problems": 0,
+      "skipped": false
+    },
+    "messages_loaded": 16136
+  },
+  "results": {
+    "funnel": [
+      {
+        "step": "all messages",
+        "n": 16136
+      },
+      {
+        "step": "eventType = Production unavailability",
+        "n": 14369
+      },
+      {
+        "step": "fuelType = Fossil Gas",
+        "n": 7344
+      },
+      {
+        "step": "unavailabilityType = Unplanned",
+        "n": 4657
+      }
+    ],
+    "status_counts_in_scope": {
+      "Active": 2279,
+      "Dismissed": 1356,
+      "Inactive": 1022
+    },
+    "variants": {
+      "primary": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "assetId",
+          "gap": 24
+        },
+        "messages": 3301,
+        "units": 75,
+        "episodes": 1351,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 2,
+        "episodes_per_unit": {
+          "min": 1,
+          "median": 15.0,
+          "p90": 36.0,
+          "max": 54,
+          "units_with_3_or_more": 67
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 8.75,
+          "p90": 77.5
+        },
+        "overlapping_messages_before_merge": 37,
+        "dropped": {
+          "status_not_in_list": 1356,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "active_only": {
+        "setting": {
+          "statuses": [
+            "Active"
+          ],
+          "unit_key": "assetId",
+          "gap": 24
+        },
+        "messages": 2279,
+        "units": 48,
+        "episodes": 662,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 1,
+        "episodes_per_unit": {
+          "min": 1,
+          "median": 11.5,
+          "p90": 29.0,
+          "max": 51,
+          "units_with_3_or_more": 37
+        },
+        "closed_episode_duration_hours": {
+          "p10": 0.8483333333333334,
+          "p50": 6.041666666666666,
+          "p90": 88.15000000000003
+        },
+        "overlapping_messages_before_merge": 28,
+        "dropped": {
+          "status_not_in_list": 2378,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "unit_key_affectedUnit": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "affectedUnit",
+          "gap": 24
+        },
+        "messages": 3301,
+        "units": 75,
+        "episodes": 1351,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 2,
+        "episodes_per_unit": {
+          "min": 1,
+          "median": 15.0,
+          "p90": 36.0,
+          "max": 54,
+          "units_with_3_or_more": 67
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 8.75,
+          "p90": 77.5
+        },
+        "overlapping_messages_before_merge": 37,
+        "dropped": {
+          "status_not_in_list": 1356,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "gap_12h": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "assetId",
+          "gap": 12
+        },
+        "messages": 3301,
+        "units": 75,
+        "episodes": 1570,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 2,
+        "episodes_per_unit": {
+          "min": 1,
+          "median": 16.0,
+          "p90": 45.800000000000026,
+          "max": 67,
+          "units_with_3_or_more": 68
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 6.5,
+          "p90": 57.37161111111111
+        },
+        "overlapping_messages_before_merge": 37,
+        "dropped": {
+          "status_not_in_list": 1356,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      },
+      "gap_48h": {
+        "setting": {
+          "statuses": [
+            "Active",
+            "Inactive"
+          ],
+          "unit_key": "assetId",
+          "gap": 48
+        },
+        "messages": 3301,
+        "units": 75,
+        "episodes": 1185,
+        "open_episodes": 2,
+        "episodes_starting_before_window": 2,
+        "episodes_per_unit": {
+          "min": 1,
+          "median": 15.0,
+          "p90": 31.200000000000017,
+          "max": 44,
+          "units_with_3_or_more": 67
+        },
+        "closed_episode_duration_hours": {
+          "p10": 1.0,
+          "p50": 11.0,
+          "p90": 102.32133333333331
+        },
+        "overlapping_messages_before_merge": 37,
+        "dropped": {
+          "status_not_in_list": 1356,
+          "no_unit_key": 0,
+          "no_start_or_end_time": 0,
+          "end_before_start": 0,
+          "starts_after_retrieval_kept": 0
+        }
+      }
+    },
+    "gas_units_with_any_production_unavailability_message": 85,
+    "share_of_gas_units_with_a_forced_episode": 0.8823529411764706,
+    "primary_episodes_by_start_month": {
+      "2025-11": 95,
+      "2025-12": 109,
+      "2026-01": 115,
+      "2026-02": 92,
+      "2026-03": 105,
+      "2026-04": 82,
+      "2026-05": 105,
+      "2026-06": 117,
+      "2026-07": 130,
+      "2026-08": 134,
+      "2026-09": 110,
+      "2026-10": 120,
+      "2026-11": 37
+    },
+    "primary_capacity": {
+      "units_with_capacity": 75,
+      "normal_capacity_mw": {
+        "min": 17.0,
+        "median": 410.0,
+        "max": 1230.0,
+        "sum": 31216.0
+      }
+    },
+    "primary_reasons": {
+      "field_used": "relatedInformation (free text); cause is a category",
+      "messages": 3301,
+      "uninformative_share": 0.638897303847319,
+      "empty_share": 0.638897303847319,
+      "declared_list_share": 0.0,
+      "status_change_note_share": 0.18297485610421085,
+      "top_related_information": [
+        {
+          "text": "status changed to completed",
+          "n": 597
+        },
+        {
+          "text": "remit",
+          "n": 169
+        },
+        {
+          "text": "de-load for ibh.",
+          "n": 32
+        },
+        {
+          "text": "other.",
+          "n": 28
+        },
+        {
+          "text": "lp admission valve failure.",
+          "n": 24
+        },
+        {
+          "text": "lp addmission valve failure.",
+          "n": 19
+        },
+        {
+          "text": "ibh.",
+          "n": 15
+        },
+        {
+          "text": "lp admission valve issues.",
+          "n": 11
+        },
+        {
+          "text": "detailed mel profile has changed",
+          "n": 10
+        },
+        {
+          "text": "de load for ibh.",
+          "n": 9
+        }
+      ],
+      "cause_values": [
+        {
+          "cause": "Unplanned",
+          "n": 459
+        },
+        {
+          "cause": "Turbine / Generator",
+          "n": 321
+        },
+        {
+          "cause": "Other",
+          "n": 273
+        },
+        {
+          "cause": "Plant Fault",
+          "n": 250
+        },
+        {
+          "cause": "Turbine",
+          "n": 237
+        },
+        {
+          "cause": "Under investigation",
+          "n": 166
+        },
+        {
+          "cause": "Commissioning",
+          "n": 153
+        },
+        {
+          "cause": "Ambient",
+          "n": 143
+        },
+        {
+          "cause": "Boiler",
+          "n": 125
+        },
+        {
+          "cause": "Outage / Overhaul",
+          "n": 99
+        }
+      ]
+    },
+    "primary_publication_delay": {
+      "subset": "messages whose latest stored revision is revision 1 (never revised); biased towards simple outages",
+      "n": 826,
+      "hours_after_start": {
+        "p10": -34.10777777777778,
+        "p50": -0.2695833333333333,
+        "p90": 0.3288888888888889
+      },
+      "share_published_after_start": 0.387409200968523
+    },
+    "post_hoc": {
+      "label": "post hoc: added after the first run, not in the declared settings",
+      "messages_with_both_capacities": 3301,
+      "share_unavailable_at_least_90pct_of_normal": 0.3132384126022417
+    },
+    "revision_history": {
+      "messages": 3301,
+      "complete": 826,
+      "share_complete": 0.2502272038776128,
+      "max_revision": 110,
+      "messages_with_revision_above_1": 2475,
+      "rows_per_message_max": 1
+    },
+    "gates": {
+      "G1_count": {
+        "episodes": 1351,
+        "units": 75,
+        "needed_episodes": 200,
+        "needed_units": 15,
+        "passes": true
+      },
+      "G2_point_in_time": {
+        "share_of_messages_with_full_history": 0.2502272038776128,
+        "messages_with_revision_above_1": 2475,
+        "passes": false
+      },
+      "G3_span": {
+        "months": 11.99,
+        "needed_months": 15,
+        "passes": false
+      },
+      "all_pass": false
+    },
+    "decision": "descriptive_only: no gas model is trained",
+    "fuller_fetch_needs": [
+      "Every revision of each in-scope message with its own publication time. The stored files hold the latest revision only. Whether the Elexon Insights API serves revision histories has not been checked; fetching them is a download and needs the user's yes.",
+      "At least 15 months of event data (the stored window is 11.99 months). An earlier window is a download and needs the user's yes."
+    ]
+  }
+}

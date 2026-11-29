@@ -1,5 +1,5 @@
 import { Box, Cylinder, Foundation, SelectionBounds, metal } from './industrial'
-import { RotatingPumpCoupling, VISUAL_ONLY_DRIVE } from './motion'
+import { RotatingPumpCoupling } from './motion'
 
 function FeedwaterPump({
   position,
@@ -28,7 +28,7 @@ function FeedwaterPump({
       <Cylinder position={[0.53, 0.72, 0]} radius={0.39} length={1.1} material={metal.casing} rotation={[0, 0, Math.PI / 2]} />
       <Cylinder position={[1.08, 0.72, 0]} radius={0.3} length={0.16} material={metal.frameDark} rotation={[0, 0, Math.PI / 2]} />
       <Cylinder position={[-0.7, 0.72, 0]} radius={0.29} length={0.14} material={metal.frameDark} rotation={[0, 0, Math.PI / 2]} />
-      <RotatingPumpCoupling drive={VISUAL_ONLY_DRIVE.feedwaterFlow} />
+      <RotatingPumpCoupling drive="feedwaterFlow" />
       {[-0.72, 0.72].map((x) => (
         <Box key={x} position={[x, 1.24, 0]} size={[0.13, 0.16, 0.8]} material={metal.casingLight} />
       ))}

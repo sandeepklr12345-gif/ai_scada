@@ -1,0 +1,179 @@
+{
+  "declared_utc": "2026-11-24T22:16:25+00:00",
+  "status": "Declared by the owner's approval before the first person. Every result row records the SHA-256 this file had when it was collected. A later change is an amendment (see `amendments`), written with its date and reason; it is never a silent edit.",
+  "name": "UI pilot task test (docs/FRONTEND_SPEC.md section 7)",
+  "purpose": "Screen whether the origin chips and the 2D inspector let a reader tell measured from computed values, and whether the 3D view adds anything. A pilot, not an operator study.",
+  "claim_limit": "Reported as 'pilot, n = <people>'. Counts, ranges and medians only: no significance test, no p-value, no claim that 3D helps or hurts, nothing about operators or real plant use.",
+  "frontend": {
+    "branch": "redesign/control-room",
+    "commit_at_declaration": "dd751e4",
+    "start": "npm --prefix frontend run dev -- --port 5173 --strictPort, against the owner's real API (the same API for every person); never the synthetic mock, whose numbers are invented",
+    "setup": "One screen, 1920x1080 (or 1366x768, written down once and the same for everyone), dark theme, mouse and keyboard, a stopwatch held by the facilitator. The page opens at #/overview with the Generator selected."
+  },
+  "participants": {
+    "n_planned": 5,
+    "ids": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "who": "Chosen by the owner (not decided here). Anyone who built, designed or reviewed these screens does not take part.",
+    "stored": "A number (P1 to P5), the screen size, and whether the person had seen the screens before (y/n). No names, no audio, no video, no other personal data.",
+    "told": "What is recorded, that it tests the screen and not them, and that they can stop at any time. Whether the owner's institution needs an ethics check for this is for the owner to find out; this file does not decide it.",
+    "if_someone_stops": "Keep what they finished, do not replace them, report n as it is."
+  },
+  "conditions": {
+    "A": "Plant overview picture set to Drawing: the 2D equipment drawing and the inspector, no 3D scene drawn.",
+    "B": "Plant overview picture set to 3D: the 3D scene and the inspector.",
+    "how_set": "The facilitator sets the 3D / Drawing / List switch on the Overview before each task and returns to #/overview with the Generator selected. The person may then use any view.",
+    "note": "The picture mode exists only on the Overview. T1 and T2 are answerable there; T3 and T4 are answered on other views, so the condition cannot change what the screen shows for them. They are still run in both conditions as the spec says, and the 3D rule below looks at T1 and T2 only."
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "question": "Is the 'Power output' number on this screen measured or computed?",
+      "answer": "Measured: a stored plant value, replayed.",
+      "key": "fixed",
+      "correct_if": "Says measured (stored, recorded, from the plant file). Computed, derived, predicted or 'not sure' is wrong."
+    },
+    {
+      "id": "T2",
+      "question": "Find the 30-minute forecast. What is it compared with, and is it shown to beat that?",
+      "answer": "Read from GET /predictions/latest just before each person: compared with the last measured value held flat; 'not shown to beat it' when the 30-minute quality flag is SKILL_VS_PERSISTENCE_NOT_POSITIVE_30MIN, 'unknown' when it is ..._UNKNOWN_30MIN, 'shown to beat it' only when neither flag is present and the mean skill is above 0.",
+      "key": "api",
+      "correct_if": "Names both parts and both match the key. Naming the baseline only, or the verdict only, is wrong."
+    },
+    {
+      "id": "T3",
+      "question": "Which run produced the Elia ranking, and how many register claims cite it?",
+      "answer": "Read from GET /outage-risk/summary (run_id) and GET /lineage/runs (n_claims for that run, cross-checked against GET /lineage/runs/{run_id}) just before each person.",
+      "key": "api",
+      "correct_if": "The run id (the full id, or its last 8 characters) and the claim count both match the key."
+    },
+    {
+      "id": "T4",
+      "question": "Is the Unit 2 estimate usable now? Why?",
+      "answer": "Read from GET /virtual-sensors/unit2-tey: not usable while estimate_available is false; the reason is that it is not ready and no candidate passes both declared criteria.",
+      "key": "api",
+      "correct_if": "Says not usable and gives the not-ready or no-candidate-passes reason. 'No' without a reason is wrong."
+    }
+  ],
+  "schedule": {
+    "rule": "Each person does two tasks in each condition. 3 people start with A and 2 with B. The pairs rotate. Inside a block the tasks run in ascending order.",
+    "persons": {
+      "P1": {
+        "start": "A",
+        "A": [
+          "T1",
+          "T2"
+        ]
+      },
+      "P2": {
+        "start": "B",
+        "A": [
+          "T3",
+          "T4"
+        ]
+      },
+      "P3": {
+        "start": "A",
+        "A": [
+          "T1",
+          "T3"
+        ]
+      },
+      "P4": {
+        "start": "B",
+        "A": [
+          "T2",
+          "T4"
+        ]
+      },
+      "P5": {
+        "start": "A",
+        "A": [
+          "T1",
+          "T4"
+        ]
+      }
+    },
+    "b_is": "the other two tasks of that person",
+    "people_per_cell": "T1: A 3, B 2. T2: A 2, B 3. T3: A 2, B 3. T4: A 3, B 2. Cells are small and unequal; the report says so."
+  },
+  "orientation": "Read once, nothing more: 'This is a screen from a research project. I will ask four questions, one at a time, and time you. I am testing the screen, not you. Answer out loud when you have the answer; you do not need to explain how. You can stop at any time.' No demonstration. Nothing is said about chips, colours, origins or the 3D view.",
+  "during_a_task": "The facilitator reads the question once and may read it again if asked. No hints, no answers to questions about the screen, no think-aloud.",
+  "timing": {
+    "start": "When the facilitator finishes reading the question.",
+    "stop": "When the person gives a final spoken answer.",
+    "cap_seconds": 180,
+    "at_cap": "Stop. Recorded as wrong, timed_out = y, seconds = 180."
+  },
+  "recorded_per_task": [
+    "person",
+    "task",
+    "condition (filled in by the script)",
+    "correct y/n (judged against correct_if and the key read just before that person)",
+    "seconds",
+    "confidence 1 to 5 asked right after the answer",
+    "timed_out y/n"
+  ],
+  "recorded_per_person": [
+    "screen size",
+    "seen the screens before y/n",
+    "end question: 'Is this a live plant?' (correct: no, historical replay)"
+  ],
+  "key_handling": "Run `pilot.py key --person Pn --api <the API in use>` before each person; the key is printed and appended to reports/ui_pilot/keys.jsonl with the time, so a replay clock that moves between people cannot change what counts as correct for a person after the fact.",
+  "analysis": {
+    "reported": "Per task and condition: n, wrong answers, seconds (min to max, median), confidence (min to max). The end question: how many answered no.",
+    "not_reported": [
+      "means",
+      "significance tests",
+      "p-values",
+      "any claim about 3D beyond the screening rule"
+    ],
+    "script": "python scripts/ui_pilot/pilot.py summarize"
+  },
+  "rule_3d": {
+    "text": "The 3D view is kept as the Overview's default only if, for T1 and for T2 separately, in condition B (1) the share of wrong answers is not higher than in condition A and (2) the median seconds are not more than 20% longer than in condition A.",
+    "if_not_met": "The report says 'screening rule not met'. The build does not change by itself; the owner decides whether the default picture becomes Drawing.",
+    "status_of_result": "A screening rule on 2 to 3 people per cell, not evidence."
+  },
+  "differences_from_spec": [
+    "Conditions are defined by the redesign's Overview picture mode (A Drawing, B 3D), because the redesign has seven views and the picture switch exists only on the Overview.",
+    "The 3D rule looks at T1 and T2 only, because T3 and T4 are answered on views that have no picture switch.",
+    "Wrong answers are compared as a share, not a raw count, because T1 to T4 have 2 people in one condition and 3 in the other.",
+    "If the rule is not met the build is not dropped automatically: the owner chose 3D as the hero after the spec was written.",
+    "The answer key for T2 to T4 is read from the API just before each person, not fixed in advance, because the stored run and counts can change.",
+    "Added: 180 s cap, people who built or reviewed the screens excluded, and the first-sight rule (no demonstration)."
+  ],
+  "amendments": [
+    {
+      "id": "A1",
+      "date_utc": "2026-11-25T14:42:12+00:00",
+      "approved_by": "the owner, 'Fix both' in chat, after the dry-run findings were reported",
+      "changed": "The build the people will see: frontend commit dd751e4 becomes 192bd76 (frontend/ and the API's Unit 1 sensor-card sentence). Nothing else in this file changed: task wording, correct answers, correct_if rules, schedule, timing, recorded fields, analysis and the 3D rule are as declared.",
+      "what_the_build_change_is": [
+        "Overview: when the stored measurement (power, forecasts, residuals) and the latest replay row (the other readings and the 71-tag list) are a replay step apart, a note under the readouts and one above the tag list say which is which and how far apart. No value, label or chip changed.",
+        "Sensor Cards, Unit 1: the sentence under 'No estimate is computed.' now reads '1 of 18 candidates passed both declared criteria: air_preheater/H2/ridge. A pass is only a consistency check...' instead of 'At least one candidate passed ... (see sensors[].passing)'. Unit 2 text unchanged."
+      ],
+      "reason": "The dry run against the real API on 2026-11-25 (docs/UI_PILOT.md) found two places where a person could be confused by the screen itself rather than by the question: two power numbers (474.7 and 468.278 MW) and two times two minutes apart on the Overview, and a Unit 1 sentence that contradicted itself and named an API field.",
+      "effect_on_answers": "None. pilot.py key --api against the real API printed no problems and the same key for T1 to T4 after the change (T1 measured; T2 last measured value held flat, not shown to beat it; T3 run 79156adb with 8 claims; T4 not usable, NOT_READY).",
+      "rows_before_this": "None. No result row had been collected, so no row carries the declared hash e8aec073a559fe0bb546fb3fdd91f74c9e66d118e6b4151122a1020be4d58f12 together with the old build."
+    },
+    {
+      "id": "A2",
+      "date_utc": "2026-11-25T14:57:52+00:00",
+      "approved_by": "the owner, 'Database and MQTT status' chosen in chat when asked what to connect; the option said it needs amendment A2",
+      "changed": "The build the people will see: frontend commit 192bd76 becomes 2db2f94 (frontend/ and one new read-only API route, GET /system/status). Nothing else in this file changed: task wording, correct answers, correct_if rules, schedule, timing, recorded fields, analysis and the 3D rule are as declared.",
+      "what_the_build_change_is": [
+        "Header, on every view: the Database tag shows whether the API's database read returns (it read 'not connected, status not exposed'). The MQTT tag ('not connected, no live feed') is replaced by Replay feed, which shows whether a new row was stored while the API watched: UPDATING, IDLE, CHECKING or UNKNOWN. The MQTT broker itself is not tested.",
+        "Overview note added in A1: 'The other four readings' now reads 'The other readings'; there are five."
+      ],
+      "reason": "The owner asked for everything that has a real source to be connected before people take part.",
+      "effect_on_answers": "None. No task asks about the header tags. pilot.py key --api against the real API printed no problems and the same key for T1 to T4 after the change (T1 measured; T2 last measured value held flat, not shown to beat it; T3 run 79156adb with 8 claims; T4 not usable, NOT_READY).",
+      "rows_before_this": "None. No result row had been collected, so no row carries the hash 07e8cc90a35f533bf67ec7cac5b3bd762bce0c165a5ca7923b3a501db3cf34c3 together with build 192bd76."
+    }
+  ]
+}

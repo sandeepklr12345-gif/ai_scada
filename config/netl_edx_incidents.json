@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "recorded_utc": "2026-11-21T21:47:08Z",
+  "what": "The four incidents on the boiler feed water pump that the plant's Monitoring and Diagnostics (M&D) center documented in the validation period, copied by hand from Table 7.2 of the provider's final report. No code reads this file yet.",
+  "source": {
+    "title": "Deep Analysis Net with Causal Embedding for Coal-fired power plant Fault Detection and Diagnosis (DANCE4CFDD)",
+    "authors": "Feng Xue, Hao Huang, Yiwei Fu, Bojun Feng, Weizhong Yan, Tianyi Wang (GE Global Research)",
+    "award": "DE-FE0031763 (US Department of Energy, Office of Fossil Energy)",
+    "report_date": "December 2021",
+    "url": "https://www.osti.gov/servlets/purl/1844966",
+    "file": "osti_1844966.pdf",
+    "bytes": 5298833,
+    "sha256": "8dab0f8fc5b12865b1986c6a362e9912aa8ef47467cf7da93ba79ee87c6dfe93",
+    "downloaded": "2026-11-22 (owner's local date), on the owner's yes",
+    "table": "Table 7.2, printed page 59 (PDF page 61 of 65); the transcription was checked against a rendering of the page"
+  },
+  "incidents": [
+    {
+      "observation_id": "106788464",
+      "event_time_as_printed": "7/10/19 10:05",
+      "event_time": "2019-07-10T10:05"
+    },
+    {
+      "observation_id": "108892970",
+      "event_time_as_printed": "7/29/19 8:45",
+      "event_time": "2019-07-29T08:45"
+    },
+    {
+      "observation_id": "111694403",
+      "event_time_as_printed": "8/27/19 4:45",
+      "event_time": "2019-08-27T04:45"
+    },
+    {
+      "observation_id": "123945955",
+      "event_time_as_printed": "2/1/20 6:30",
+      "event_time": "2020-02-01T06:30"
+    }
+  ],
+  "provider_alarms": [
+    {
+      "incident": "106788464",
+      "alarm_as_printed": "7/8/19 9:43",
+      "alarm_time": "2019-07-08T09:43",
+      "provider_assessment": "early"
+    },
+    {
+      "incident": "106788464",
+      "alarm_as_printed": "7/13/19 10:39",
+      "alarm_time": "2019-07-13T10:39",
+      "provider_assessment": "renewed issues"
+    },
+    {
+      "incident": "108892970",
+      "alarm_as_printed": "7/29/19 11:39",
+      "alarm_time": "2019-07-29T11:39",
+      "provider_assessment": "late"
+    },
+    {
+      "incident": "111694403",
+      "alarm_as_printed": "8/26/19 13:24",
+      "alarm_time": "2019-08-26T13:24",
+      "provider_assessment": "early"
+    },
+    {
+      "incident": "111694403",
+      "alarm_as_printed": "8/27/19 15:28",
+      "alarm_time": "2019-08-27T15:28",
+      "provider_assessment": "early"
+    },
+    {
+      "incident": "111694403",
+      "alarm_as_printed": "11/3/19 19:32",
+      "alarm_time": "2019-11-03T19:32",
+      "provider_assessment": "unknown"
+    },
+    {
+      "incident": "123945955",
+      "alarm_as_printed": "1/31/20 15:58",
+      "alarm_time": "2020-01-31T15:58",
+      "provider_assessment": "early"
+    }
+  ],
+  "provider_alarms_note": "The alarms and their assessments are the provider's own results, printed beside the incidents. They are not evidence about any model of ours.",
+  "provider_method_as_described": "Trained on 2018-01 to 2019-04 and validated on 2019-05 to 2020-06 (matches our two files); threshold = mean(MSE_train) + 4.5 * std(MSE_train); anomaly flags latched over 20 hours, the alarm time being the first flag of a sequence. The report says it used 'a subset' of the tags and does not say which.",
+  "caveats": [
+    "The report states no time zone, and the data files carry none.",
+    "The report gives no fault type for any incident and no definition of 'incident'.",
+    "The table's caption reads 'Tags related to Boiler Feeder Pump subsystem', which is a caption error; the table lists incidents and alarms.",
+    "Dates are printed month/day/year. The alarm 8/27/19 15:28 comes after its incident (8/27/19 4:45) yet is labelled 'early', so the provider's assessments should be read with care.",
+    "The 2020-02-01 06:30 incident falls on a blank day: every tag is missing on 2020-02-01 in test_data_round.csv. The other three event minutes have data.",
+    "The report's tag list (Table 7.1) names 20 tags with one FLOW; the files have 21 tags, two of them described as FLOW (F and KPPH-F).",
+    "Four incidents is too few for a rate or an interval; any detection result would be a count out of four."
+  ]
+}

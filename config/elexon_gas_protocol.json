@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-19T16:28:20Z",
+  "declaration": "Written before the number of forced gas episodes or units was computed. scripts/outage_risk/elexon_gas_audit.py reads every setting below from this file and records its SHA-256 in the report. This is not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+  "seen_before_declaring": [
+    "The 457 files hold 16,136 REMIT messages, one row per message id, fetched for event times 2025-11-11 to 2026-11-11 on 2026-11-12 (the manifest).",
+    "Each row is the latest revision of its message at retrieval (revision numbers up to 361, 80% above 1). Earlier revisions are not in the files.",
+    "Value counts over all messages: fuel Fossil Gas 7,485 (all event types, types and statuses); status Active 7,832, Dismissed 5,154, Inactive 3,150; Unplanned 8,650, Planned 7,188.",
+    "Identifier gaps over all messages: assetId none missing, affectedUnit 1.8%, affectedUnitEIC 16.6%. Every Inactive message ends before the retrieval time.",
+    "Not seen: how many forced gas episodes or units there are."
+  ],
+  "scope": {
+    "eventType": "Production unavailability",
+    "fuelType": "Fossil Gas",
+    "forced": "unavailabilityType = Unplanned",
+    "primary_statuses": [
+      "Active",
+      "Inactive"
+    ],
+    "dropped_statuses": [
+      "Dismissed"
+    ],
+    "sensitivity_statuses": [
+      "Active"
+    ],
+    "retrieval_utc": "2026-11-12T06:10:33Z"
+  },
+  "unit_key": {
+    "primary": "assetId",
+    "sensitivity": "affectedUnit, assetId where it is missing"
+  },
+  "episodes": {
+    "primary_merge_gap_hours": 24,
+    "sensitivity_merge_gap_hours": [
+      12,
+      48
+    ],
+    "open_end": "a message whose end time is after the retrieval time is cut at the retrieval time and counted as open",
+    "invalid_intervals": "a message with no start time, no end time, or an end time before its start time is dropped and counted; a message with no unit key (empty or missing) is dropped and counted",
+    "future_start": "a message starting after the retrieval time is kept and counted"
+  },
+  "reasons": {
+    "uninformative": [
+      "awaiting information",
+      "no complementary information",
+      "none",
+      "outage",
+      ""
+    ],
+    "note": "same list as config/elia_protocol.json"
+  },
+  "gates": {
+    "G1_count": {
+      "min_forced_episodes": 200,
+      "min_units_with_a_forced_episode": 15,
+      "origin": "plan section 13, step 4: the floor was written down before the extract was looked at"
+    },
+    "G2_point_in_time": {
+      "rule": "Passes only if every in-scope message with revision number n has all revisions 1..n present in the files (one row per revision). Otherwise fails.",
+      "why": "Features must be built as they were known at time t, as for Elia, which needs the publication time of each revision.",
+      "known_at_declaration": "Expected to fail: the files hold one row per message id, the latest revision."
+    },
+    "G3_span": {
+      "min_months_of_event_data": 15,
+      "reason": "the Elia rolling-window design needs at least 6 months of training and 3 quarterly test windows. Known to fail at declaration: the files cover 12 months.",
+      "rule": "Months from the first to the last day of the manifest window must be at least min_months_of_event_data."
+    }
+  },
+  "decision": "The Elia protocol is run on gas only if G1, G2 and G3 all hold. Otherwise the result is the descriptive audit, with the list of what a fuller fetch would need.",
+  "descriptive": [
+    "counts of messages, episodes and units for the primary scope and every sensitivity",
+    "episodes per unit, episodes by month of start, capacity of the gas units",
+    "share of messages with an uninformative reason, most common reasons",
+    "publication delay after the start time, for messages whose latest revision is revision 1 (never revised). This subset is biased towards simple outages and is labelled so.",
+    "overlapping forced messages on one unit before merging"
+  ],
+  "revision_note": "publishTime in the files is that of the latest revision, so delays are not available for revised messages."
+}

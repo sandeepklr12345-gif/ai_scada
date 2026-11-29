@@ -1,0 +1,45 @@
+{
+  "name": "Simulated machine lives: data, baselines, measures and pass rules",
+  "declared": "2026-11-26, before any model was trained",
+  "status": "Simulated failures only. Every wear number is an assumption of the simulator (config/simulated_plant.json); a result here says nothing about a real machine.",
+  "data": {
+    "seed": 20261126,
+    "runs": {"train": 300, "validation": 80, "test": 100, "test_out_of_range": 100},
+    "split": "by whole run; no run is in two sets",
+    "run_hours": 52560,
+    "step_hours": 6,
+    "record_every_hours": 48,
+    "record": "One reading every 48 running hours at a random step inside the window: the steady state at that step's load, with the noise of a one-minute mean (one-second noise divided by the square root of 60). Start, stop and ramp readings are not in the data.",
+    "clock": "Running hours. Repair time is not counted, so 7 days is 168 and 30 days is 720 running hours.",
+    "start_damage": [0.0, 0.5],
+    "wear_rate_log_sd": 0.25,
+    "wear_rate_range": [0.6, 1.7],
+    "wear_rate_out_of_range": [[0.35, 0.5], [1.8, 2.6]],
+    "fault": {"what": "From a random damage level on, the machine wears faster until its life ends. Not recorded as an input.", "chance_per_life": 0.25, "from_damage": [0.1, 0.9], "rate_factor": [1.5, 4.0]},
+    "load_mw": {"mean": [330, 560], "day_swing": [0, 120], "weekend_drop": [0, 80], "wander_sd": 30, "wander_keep": 0.9, "limits": [280, 600]},
+    "setpoints": {"steam_temperature_sd": 2.0, "steam_temperature_limits": [530, 544], "oxygen_offset_sd": 0.4, "condenser_pressure": [6.2, 7.5]},
+    "end_of_life": "The first step at which the machine fails (damage 1) or brings a reading past a protection trip at that step's load: turbine vibration or bearing, generator winding, condenser pressure, or a feedwater demand the worn pump cannot meet. The machine then returns as new with a new wear rate. A life still going at the end of the run is recorded as not ended."
+  },
+  "inputs": "The readings of the plant only (every tag of scripts/simulator/engine.py except the load target). Damage, wear rate, symptom, fault and machine hours are never model inputs; damage, wear rate and fault are not written to the data at all. Machine hours are written for the baseline.",
+  "targets": {
+    "remaining_hours": "Running hours to the end of the machine's life, capped at 8760. A life that did not end is used only where at least 8760 further hours were observed.",
+    "cap_hours": 8760,
+    "outage_hours": [168, 720],
+    "outage": "Whether the life ends within 168 or 720 running hours. A row whose life was not observed that long is left out."
+  },
+  "baselines": {
+    "hours": "The same kind of model with the machine hours as its only input.",
+    "average_life": "The mean length of the training lives that ended, minus the machine hours, between 0 and 8760. Outage chance: the share of training rows with an outage among rows in the same tenth of that estimate."
+  },
+  "measures": {
+    "remaining": "Mean absolute error of the capped remaining hours",
+    "range": "Share of rows whose true capped remaining hours lie inside the 80 % range, over rows below the cap",
+    "outage": "Brier score at 168 and at 720 hours"
+  },
+  "pass_per_machine": {
+    "test": "Lower error than both baselines on remaining hours, lower Brier score than both at 168 and at 720 hours, and coverage from 0.70 to 0.90",
+    "test_out_of_range": "The same three comparisons. A machine that passes 'test' and not 'test_out_of_range' is shown as passed inside the training range only.",
+    "fail": "The page shows the hours baseline and says the AI did not beat it."
+  },
+  "training": "Choices are made on 'train' and 'validation' only. Each test set is read once, after the model file is fixed."
+}

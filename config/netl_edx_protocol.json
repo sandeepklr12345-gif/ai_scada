@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-21T21:52:44Z",
+  "declaration": "Written before any detector was fit, any score computed, or any alarm counted on the NETL EDX plant data. scripts/fault_detection/netl_edx_detection.py (not written yet) will read every setting from this file and record its SHA-256 in the report. This is not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order. It trains two small transparent detectors, A and B, and nothing else.",
+  "owner_decision": "The owner said 'okay declare it' (2026-11-22 local time) after the proposal in plan section 17.11. Running it has not been approved yet.",
+  "question": "On real boiler-feed-pump data with four operator-documented incidents, does a detector trained on 2018-01 to 2019-04 raise an alarm in the 72 hours before each incident in 2019-05 to 2020-06, by more than alarms placed at random would?",
+  "inputs": {
+    "folder": "the folder the dataset was unzipped into (passed on the command line; its path is never written to a report)",
+    "train": {
+      "file": "plant_data/train_data_round.csv",
+      "bytes": 115161432,
+      "sha256": "51b258a2cabba48b85b940e15058c33d5f06be8112700dd1366cc4ef69c84f51"
+    },
+    "test": {
+      "file": "plant_data/test_data_round.csv",
+      "bytes": 101042172,
+      "sha256": "304bc84c1ed99ea73b835bd8db4886e094b71830f043c6f2153ddfe3f541a9e0"
+    },
+    "tags": {
+      "file": "plant_data/tags.csv",
+      "bytes": 500,
+      "sha256": "57e54100860adfec994df20763b283ed1cda2bee9600b567d1460e3b865acb0c"
+    },
+    "incidents": {
+      "file": "config/netl_edx_incidents.json",
+      "sha256": "2ff9429abec98d3c2e615e70679316ea52ef65913f4cfff6d3362fa34d33621f",
+      "note": "the four incident times, copied from Table 7.2 of the provider's report; the provider's own alarms in that file are never read by the detector or the report"
+    },
+    "audit": {
+      "file": "reports/data_audit/netl_edx_audit.json",
+      "sha256": "8f654b52460a0b42ad3c88c01bf48553b8a0e9b8a467e69c9a8d7240af1db2e3",
+      "run_id": "20261121T213654Z-b1d6d6c4"
+    },
+    "stop_if": "any file's size or SHA-256 differs from the above, or any test or training row has some but not all tags missing"
+  },
+  "seen_before_declaring": [
+    "The audit (run 20261121T213654Z-b1d6d6c4): 21 tags scaled 0 to 1; 17 whole blank days, all on the 1st of a month; every tag spends 3.3% to 31.5% of training minutes and 0.6% to 34.0% of test minutes in flat runs of an hour or more; the test mean sits 0.29 SD below to 0.53 SD above the training mean depending on the tag; no label column; two tags (F, KPPH-F) are described as FLOW.",
+    "The four incident times, and the provider's table of its own model's seven alarms with its assessments (early, late, renewed issues, unknown).",
+    "The provider's method as described: threshold = mean + 4.5 x std of the training error, anomaly flags latched over 20 hours, the alarm being the first flag of a sequence, training 2018-01 to 2019-04, validation 2019-05 to 2020-06.",
+    "Availability only around the incidents: the 2020-02-01 06:30 incident falls on a blank day; within three days either side of each incident an average of 4% to 16% of the tags are in flat runs and no minute has half of the tags flat together."
+  ],
+  "not_seen": [
+    "Any fitted detector, residual, score, threshold value or alarm of ours.",
+    "The values of any tag around any incident, beyond the flat-run share above.",
+    "How many alarms the detectors raise, and whether any falls near an incident."
+  ],
+  "influence_of_the_provider_report": [
+    "The threshold multiplier 4.5, the 20 hour latching window and the train/test split are copied from the provider's report, not tuned on this data.",
+    "The primary lead window of 72 hours was chosen with the provider's alarm lead times in view (about 2 days, 15 hours and 14.5 hours before three incidents), so it is not independent of that table. A 24 hour and a 168 hour window are reported beside it."
+  ],
+  "data_handling": {
+    "tags": "all 21 tags. The provider used 'a subset' it does not name, so there is no external subset to copy.",
+    "rows": "rows where every tag is missing (the blank days) are dropped and never imputed. No tag is dropped, smoothed or repaired; held (flat) values are kept as they are because the data cannot tell a held value from a real one.",
+    "clock": "all times are read on the one clock of the files. The report states no time zone and the files carry none, so incident times and file times are assumed to share a clock; a lead window of 24 hours or less is sensitive to a few hours of offset.",
+    "scaling": "each tag is standardised with its training mean and training standard deviation; the same numbers are used on the test file.",
+    "fit": "training rows only (2018-01-01 to 2019-04-30). The test file is never used to fit anything, and nothing is retuned after the test scores are seen."
+  },
+  "detectors": {
+    "A_cross_tag_residual": {
+      "what": "Each tag is predicted from the other 20 by linear regression, all 21 regressions at once from the inverse of the regularised training correlation matrix P = inv(R + 0.001 I). For tag j the residual is (P x)_j / P_jj, divided by that residual's standard deviation on the training rows. The score of a minute is the mean over tags of the squared standardised residual.",
+      "ridge": 0.001,
+      "why": "It flags a minute when the tags stop moving together as they did in training, not only when a level changes. It is closed form, so there is nothing to tune."
+    },
+    "B_level_only": {
+      "what": "The score of a minute is the mean over tags of the squared standardised value (distance from the training mean in training standard deviations), with no relation between tags.",
+      "why": "The baseline that says how much a detector that only sees level changes already gives."
+    },
+    "no_other_model": "No third detector, neural network, boosting model or per-tag tuning is trained under this protocol."
+  },
+  "threshold": {
+    "rule": "threshold = mean(score on the training rows) + a x std(score on the training rows); a minute is flagged when its score is above the threshold",
+    "a_primary": 4.5,
+    "a_grid": [
+      3.0,
+      4.5,
+      6.0
+    ],
+    "note": "4.5 is the provider's value; 3 and 6 are reported beside it, none is selected after seeing results"
+  },
+  "alarm_rule": {
+    "latching_hours": 20,
+    "rule": "The first flagged minute starts an alarm and opens a window of 20 hours; flags inside the window belong to it; the first flag after the window closes starts a new alarm. The alarm time is the time of its first flag."
+  },
+  "matching": {
+    "lead_hours_primary": 72,
+    "lead_hours_grid": [
+      24,
+      72,
+      168
+    ],
+    "detected": "an incident is detected when at least one alarm START falls in [event time - lead, event time]",
+    "late": "reported separately: an alarm start in (event time, event time + 24 hours]; it does not count as detected",
+    "unconfirmed_alarm": "an alarm whose start is in no [event time - lead, event time + 24 hours] window of any incident. It is called unconfirmed, not false: the plant documented only four incidents and the provider itself lists an alarm it could not confirm.",
+    "blank_day_incident": "the 2020-02-01 06:30 incident is kept in the four. Its event day has no data, so only alarms before 2020-02-01 00:00 can count. Counts are also given out of the three incidents with data on their event day."
+  },
+  "primary": "detector A, a = 4.5, lead 72 hours",
+  "sensitivity_grid": {
+    "note": "2 detectors x 3 values of a x 3 lead windows = 18 cells, all reported, no cell selected, no correction for multiplicity",
+    "detectors": [
+      "A",
+      "B"
+    ],
+    "a": [
+      3.0,
+      4.5,
+      6.0
+    ],
+    "lead_hours": [
+      24,
+      72,
+      168
+    ]
+  },
+  "chance_context": {
+    "why": "With four incidents a count of hits means little unless it is set against alarms placed at random with the same count and spacing.",
+    "method": "Take the alarm start times of the cell as positions among the non-blank test minutes, shift all of them together by one random offset around the circle, and count incidents hit by a shifted alarm in the incident's lead window (the non-blank minutes inside it). Repeat 10000 times.",
+    "draws": 10000,
+    "seed": 20261122,
+    "p": "(1 + number of draws with at least as many hits as observed) / (1 + draws)",
+    "reported_for": "all 18 cells"
+  },
+  "descriptive": [
+    "scored test minutes, flagged minutes and their share, alarms in the test period and per 30 days of scored time; the same for the training rows (in sample)",
+    "for each incident and each cell: detected yes or no, hours from the nearest alarm start before the event, whether a late alarm exists",
+    "for each alarm that detects an incident in the primary cell: the three tags with the largest squared standardised residual in the first flagged minute (detector A only)",
+    "the share of flagged test minutes in which at least a quarter of the tags are in a flat run of an hour or more (to show how much of the alarming sits on held values)"
+  ],
+  "decision": {
+    "detection_shown_if": "in the primary cell, at least 3 of the 4 incidents are detected AND the chance-context p is 0.05 or less AND the drift check below passes",
+    "otherwise": "no demonstrated detection on this data. The report says so in those words, and still lists every cell.",
+    "drift_check": "if more than 10% of scored test minutes are flagged in the primary cell, the report says the detector is alarming on drift and a hit count is not meaningful; the decision is then 'no demonstrated detection'.",
+    "claim_between_A_and_B": "none. With four incidents the two are shown side by side and no superiority is claimed."
+  },
+  "not_claimed": [
+    "That an alarm is a fault, or that an incident was caused by anything the tags show.",
+    "Any physical reading of a tag: the values are normalised and carry no units.",
+    "Any rate, interval or generalisation from four incidents; every result is a count out of four.",
+    "Any link to Unit 1 or to the outage-risk studies; this data is never joined to them."
+  ],
+  "outputs": {
+    "files": [
+      "reports/fault_detection/netl_edx_detection.json",
+      "reports/fault_detection/netl_edx_detection.md"
+    ],
+    "contents": "counts, times, tag names and settings only; no raw rows, no model weights, and no local path. Read-only on the data folder.",
+    "code": "scripts/fault_detection/netl_edx_detection.py with tests in scripts/fault_detection/test_netl_edx_detection.py"
+  }
+}

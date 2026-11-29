@@ -1,0 +1,404 @@
+{
+  "run_id": "20261121T202319Z-87588d9b",
+  "created_utc": "2026-11-21T20:23:19.172406+00:00",
+  "scope": "Repair of CEA station and reason texts cut at page breaks, 2025-11-11 to 2026-11-10, with validation and a recount. Research only.",
+  "origin": "DERIVED",
+  "protocol": {
+    "file": "cea_repair_protocol.json",
+    "sha256": "f2e9cb309136467f293b3c52b8df939aa6955df9cfcc649dedf2ac41cf18fef6",
+    "declared_utc": "2026-11-19T17:06:13Z",
+    "content": {
+      "version": 1,
+      "declared_utc": "2026-11-19T17:06:13Z",
+      "declaration": "Written before the repair was applied to all rows and before any pair count, agreement figure or recount existed. scripts/outage_risk/cea_repair.py reads every setting below from this file and records its SHA-256 in the report. Not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+      "seen_before_declaring": [
+        "Two examples read in the PDF text of 2026-01-30 and in the parsed rows: a table row that straddles a page break is printed on both pages. Page 6 ends with the row and the first lines of its multi-line cells (station 'MEENAKSHI ENERGY'), page 7 starts with the same row and the remaining lines ('LTD'). Unit, MW, start, return and one-line cells are printed in full on both pages. The two halves are adjacent rows in cea_daily_rows.csv (RAGHUNATHPUR then TPP on pages 7 and 8 of 2026-07-16).",
+        "From the first descriptive study: 65 station texts are a leading or trailing part of a longer text in the same state (407 events); 289 events (3.7%) share state, unit and start with an event under a different station text; 173 such state-unit-start keys.",
+        "The builder's event rules (scripts/build_register.py): key station, unit_no, start; reason, class, end kind and left-truncation as read in its code.",
+        "Not seen: how many pairs there are, how often station or reason text differs inside a pair, the agreement with unsplit rows, or any recount."
+      ],
+      "pair_rule": {
+        "where": "interim/cea_daily_rows.csv in file order",
+        "pair": "row i and row i+1 with the same source file, page(i+1) = page(i) + 1, and the same state, unit_no, start, return, planned_mw, forced_major_mw, forced_minor_mw and others_mw",
+        "one_partner": "a row is in at most one pair; a row that could pair with both neighbours is left unpaired and counted",
+        "identical_halves": "pairs whose station and reason are both identical are kept as pairs (they are the same row printed twice) and counted separately"
+      },
+      "merge_rule": {
+        "station_and_reason": "joined text = top half + a space + bottom half; if the two are equal the text is kept once; if one is empty the other is kept",
+        "result": "one row per pair, carrying the page of the top half and a marker that it was merged",
+        "whitespace": "runs of white space collapse to one space before comparing"
+      },
+      "validation": {
+        "ground_truth": "for each state, unit_no and start that has both a merged pair and at least one unpaired listing, the most common station text among the unpaired listings is the reference name; the merged name must equal it",
+        "plausibility": "for merged names with no unpaired listing of their own, the name must appear among the unpaired station texts of the same state",
+        "accept_if": {
+          "ground_truth_agreement_at_least": 0.98,
+          "plausibility_at_least": 0.9,
+          "events_sharing_state_unit_start_after_repair_at_most": 29
+        },
+        "if_not_accepted": "report the repair as failed and keep the unrepaired results; do not tune the rule on these checks, any change is labelled post hoc and re-validated on the same data without independence"
+      },
+      "rebuild": {
+        "reason": "the register's events were built from unrepaired rows, so events are rebuilt from repaired rows with a re-implementation of the builder's rules",
+        "check": "the re-implementation applied to the unrepaired rows must reproduce every compared field of every register event (station, unit, start, end kind, end time, class, cause group, first and last seen, left truncation, revision, UTC times, duration)",
+        "stop_if": "any compared field differs: the repaired recount is not reported"
+      },
+      "recount": [
+        "events, units (station and unit_no), stations; events per (state, unit_no, start) key",
+        "station texts that are part of a longer text in the same state, before and after",
+        "hand-off pairs, events in an overlap, reasons printed differently on different days",
+        "forced equipment and all-events Kaplan-Meier median and S(7 d) under the primary treatment",
+        "top stations by events"
+      ],
+      "not_repaired": [
+        "two spellings of one station (for example different punctuation) that are not a page-break cut",
+        "a station whose name changed over time",
+        "rows that never straddled a page break but still carry a short station text: counted as residual, not changed"
+      ],
+      "outputs": {
+        "map": "reports/outage_risk/cea_station_repair_map.csv: state, text as parsed, repaired text, daily rows. Station names only, no event rows",
+        "report": "reports/outage_risk/cea_station_repair.json and .md",
+        "descriptive_run": "cea_descriptive.py rerun on the repaired events with the same declared settings; the PDF sample is not redrawn (its checks are of the unrepaired grouping)"
+      }
+    }
+  },
+  "descriptive_protocol": {
+    "file": "cea_descriptive_protocol.json",
+    "sha256": "3965c88b30268f4ecd2108eead4db5b2a7f1bc800601a59edd7b5fdd22365578"
+  },
+  "code": {
+    "git_head": "775bbba7713c28b5afdfd432fc848db9708363c6",
+    "git_branch": "backend/elia-outage-risk",
+    "module_sha256": "87588d9b3a95241f409a23c06f1a2f9217df424b6946612235865af5b375a502"
+  },
+  "results": {
+    "inputs": {
+      "integrity": {
+        "checked": 366,
+        "problems": 0,
+        "skipped": false
+      },
+      "daily_rows": 51952,
+      "daily_rows_csv_sha256": "d2de018cb111976e0329bf2ab011d1b10695ac04675fbb3d38e1f6332323107f",
+      "register_csv_covers_register_checked": true
+    },
+    "pairs": {
+      "candidate_pairs": 433,
+      "candidates_sharing_a_row": 0,
+      "daily_rows": 51952,
+      "pairs": 433,
+      "rows_in_pairs": 866,
+      "identical_halves": 0,
+      "station_differs": 159,
+      "reason_differs": 305,
+      "both_differ": 31,
+      "share_of_rows_in_pairs": 0.01666923313828149,
+      "diagnostic_not_gating": {
+        "label": "post hoc: how the two halves relate where they differ",
+        "station_texts_where_one_half_contains_the_other": 0,
+        "reason_texts_where_one_half_contains_the_other": 1
+      },
+      "pairs_per_state": {
+        "Tamil Nadu": 75,
+        "Gujarat": 61,
+        "Uttar Pradesh": 52,
+        "West Bengal": 49,
+        "Rajasthan": 49,
+        "Maharashtra": 44,
+        "Chhatisgarh": 20,
+        "Andhra Pradesh": 18,
+        "Karnataka": 15,
+        "Madhya Pradesh": 15
+      }
+    },
+    "validation": {
+      "unpaired_rows": 51086,
+      "keys_with_a_tie_for_the_reference": 33,
+      "tie_break": "longer text, then alphabetical (not in the declaration)",
+      "pairs_with_a_reference": 400,
+      "merged_name_equals_reference": 400,
+      "ground_truth_agreement": 1.0,
+      "top_half_alone_equals_reference": 266,
+      "pairs_without_a_reference": 33,
+      "plausible_among_those": 33,
+      "plausibility": 1.0,
+      "disagreements_first_10": []
+    },
+    "rebuild": {
+      "rebuilt_events": 7752,
+      "register_events": 7752,
+      "matched_events": 7752,
+      "only_in_rebuilt": 0,
+      "only_in_register": 0,
+      "fields_compared": [
+        "station_name",
+        "unit_name",
+        "start_time_source",
+        "end_time_source",
+        "end_kind",
+        "start_utc",
+        "end_utc",
+        "duration_h",
+        "outage_class_source",
+        "outage_class_norm",
+        "unavailable_mw",
+        "cause_text_source",
+        "cause_group",
+        "mapping_version",
+        "first_seen_date",
+        "last_seen_date",
+        "snapshot_date",
+        "left_truncated",
+        "revision",
+        "source_file",
+        "source_sha256"
+      ],
+      "events_where_a_field_differs": {},
+      "reproduces_register": true
+    },
+    "before": {
+      "events": 7752,
+      "units": 797,
+      "stations": 272,
+      "state_unit_start_keys": 7463,
+      "events_in_excess_of_state_unit_start_keys": 289,
+      "station_texts_part_of_a_longer_text_in_the_same_state": 65,
+      "events_with_such_a_station_text": 407,
+      "hand_off_pairs": 496,
+      "events_in_an_overlap": 273,
+      "events_with_more_than_one_printed_reason": 488,
+      "events_with_a_presence_gap": 248,
+      "events_that_merge_under_normalised_names": 1,
+      "all_events": {
+        "n": 7751,
+        "events": 7598,
+        "median_hours": 31.633333333333333,
+        "median_lo": 29.95,
+        "median_hi": 33.35,
+        "survival_at_7_days": 0.12906114885187353
+      },
+      "forced_equipment": {
+        "n": 4071,
+        "events": 4026,
+        "median_hours": 49.06666666666667,
+        "median_lo": 47.31666666666667,
+        "median_hi": 51.05,
+        "survival_at_7_days": 0.1085859373947431
+      },
+      "share_of_events_top_3_stations": 0.14718782249742002,
+      "top_3_stations": [
+        {
+          "station": "SHREE CEMENT LTD TPS",
+          "events": 834
+        },
+        {
+          "station": "WANAKBORI TPS",
+          "events": 158
+        },
+        {
+          "station": "OBRA TPS",
+          "events": 149
+        }
+      ]
+    },
+    "after": {
+      "events": 7518,
+      "units": 668,
+      "stations": 221,
+      "state_unit_start_keys": 7463,
+      "events_in_excess_of_state_unit_start_keys": 55,
+      "station_texts_part_of_a_longer_text_in_the_same_state": 3,
+      "events_with_such_a_station_text": 148,
+      "hand_off_pairs": 500,
+      "events_in_an_overlap": 268,
+      "events_with_more_than_one_printed_reason": 341,
+      "events_with_a_presence_gap": 156,
+      "events_that_merge_under_normalised_names": 1,
+      "all_events": {
+        "n": 7517,
+        "events": 7366,
+        "median_hours": 30.783333333333335,
+        "median_lo": 28.9,
+        "median_hi": 32.75,
+        "survival_at_7_days": 0.12125255369072742
+      },
+      "forced_equipment": {
+        "n": 3972,
+        "events": 3927,
+        "median_hours": 48.5,
+        "median_lo": 46.78333333333333,
+        "median_hi": 50.75,
+        "survival_at_7_days": 0.10266173341320446
+      },
+      "share_of_events_top_3_stations": 0.15429635541367384,
+      "top_3_stations": [
+        {
+          "station": "SHREE CEMENT LTD TPS",
+          "events": 853
+        },
+        {
+          "station": "WANAKBORI TPS",
+          "events": 158
+        },
+        {
+          "station": "OBRA TPS",
+          "events": 149
+        }
+      ]
+    },
+    "acceptance": {
+      "checks": {
+        "ground_truth_agreement": {
+          "value": 1.0,
+          "needs_at_least": 0.98,
+          "passes": true
+        },
+        "plausibility": {
+          "value": 1.0,
+          "needs_at_least": 0.9,
+          "passes": true
+        },
+        "rebuild_reproduces_register": {
+          "value": true,
+          "passes": true
+        },
+        "events_sharing_state_unit_start": {
+          "value": 55,
+          "needs_at_most": 29,
+          "passes": false
+        }
+      },
+      "accepted": false,
+      "decision": "repair failed: keep the unrepaired results; any change to the rule is post hoc"
+    },
+    "post_hoc_residual": {
+      "label": "post hoc: not part of the declared checks. The declared count treats every event that shares state, unit and start with another station text as a leftover cut.",
+      "keys_with_several_station_texts": 49,
+      "events_in_excess": 55,
+      "events_in_excess_listed_on_the_same_day_under_another_name": 47,
+      "events_in_excess_otherwise": 8,
+      "by_kind": {
+        "different_names_never_on_the_same_day": {
+          "keys": 6,
+          "events_in_excess": 6,
+          "examples": [
+            {
+              "state": "Andhra Pradesh",
+              "unit_no": "1",
+              "start": "01/09/2025 15:01",
+              "station_texts": [
+                "MEENAKSHI ENERGY LTD",
+                "THAMMINAPATNAM TPS"
+              ]
+            },
+            {
+              "state": "Andhra Pradesh",
+              "unit_no": "2",
+              "start": "07/07/2025 22:40",
+              "station_texts": [
+                "MEENAKSHI ENERGY LTD",
+                "THAMMINAPATNAM TPS"
+              ]
+            },
+            {
+              "state": "Chhatisgarh",
+              "unit_no": "3",
+              "start": "14/04/2026 09:24",
+              "station_texts": [
+                "KORBA STPS",
+                "KORBA-WEST TPS"
+              ]
+            },
+            {
+              "state": "Rajasthan",
+              "unit_no": "5",
+              "start": "26/02/2026 14:32",
+              "station_texts": [
+                "JALIPA KAPURDI TPP",
+                "SURATGARH TPS"
+              ]
+            }
+          ]
+        },
+        "listed_on_the_same_day": {
+          "keys": 41,
+          "events_in_excess": 47,
+          "examples": [
+            {
+              "state": "Andhra Pradesh",
+              "unit_no": "4",
+              "start": "18/07/2026 01:34",
+              "station_texts": [
+                "MEENAKSHI ENERGY LTD",
+                "RAYALASEEMA TPS"
+              ]
+            },
+            {
+              "state": "Bihar",
+              "unit_no": "1",
+              "start": "11/03/2026 23:29",
+              "station_texts": [
+                "NABINAGAR STPP",
+                "NABINAGAR TPP"
+              ]
+            },
+            {
+              "state": "Chhatisgarh",
+              "unit_no": "1",
+              "start": "26/09/2026 00:00",
+              "station_texts": [
+                "KORBA-WEST TPS",
+                "PATHADI TPP"
+              ]
+            },
+            {
+              "state": "Gujarat",
+              "unit_no": "3",
+              "start": "08/11/2026 08:20",
+              "station_texts": [
+                "GANDHI NAGAR TPS",
+                "UKAI TPS"
+              ]
+            }
+          ]
+        },
+        "part_of_a_longer_text": {
+          "keys": 1,
+          "events_in_excess": 1,
+          "examples": [
+            {
+              "state": "Tamil Nadu",
+              "unit_no": "2",
+              "start": "11/11/2025 03:43",
+              "station_texts": [
+                "NORTH CHENNAI TPS",
+                "NORTH CHENNAI TPS STAGE 1"
+              ]
+            }
+          ]
+        },
+        "spelling_or_punctuation": {
+          "keys": 1,
+          "events_in_excess": 1,
+          "examples": [
+            {
+              "state": "Tamil Nadu",
+              "unit_no": "1",
+              "start": "01/12/2025 01:42",
+              "station_texts": [
+                "METTUR TPS - II",
+                "METTUR TPS-II"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "not_repaired": [
+      "two spellings of one station (for example different punctuation) that are not a page-break cut",
+      "a station whose name changed over time",
+      "rows that never straddled a page break but still carry a short station text: counted as residual, not changed"
+    ],
+    "map_rows": 34
+  }
+}

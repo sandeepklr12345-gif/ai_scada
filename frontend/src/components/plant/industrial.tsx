@@ -1,34 +1,38 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Edges } from '@react-three/drei'
+import { PlantPaletteContext } from './palette'
 
 export type Vec3 = [number, number, number]
 
-const standard = (color: string, metalness = 0.45, roughness = 0.48) =>
+const standard = (color: string, metalness = 0.06, roughness = 0.72) =>
   new THREE.MeshStandardMaterial({ color, metalness, roughness })
 
+/* Neutral, slightly green-grey steel in the drawing-sheet ramp: grey by default, colour only where a line carries a
+   fluid. The scene has no environment map (that would be a download from another site), so metalness stays low.
+   The four fluid materials are retinted from the design tokens by tintFlows when the theme changes. */
 export const metal = {
-  frame: standard('#737d7d', 0.3, 0.62),
-  frameDark: standard('#394345', 0.32, 0.68),
-  boilerFrame: standard('#984435', 0.28, 0.66),
-  boilerFrameDark: standard('#653831', 0.28, 0.72),
-  platform: standard('#5d6665', 0.12, 0.82),
-  casing: standard('#747e80', 0.38, 0.56),
-  casingLight: standard('#a0a9a8', 0.28, 0.54),
-  casingDark: standard('#414c4f', 0.42, 0.62),
-  furnace: standard('#514d48', 0.12, 0.84),
-  furnaceDoor: standard('#8d4134', 0.24, 0.68),
-  coal: standard('#202425', 0.06, 0.96),
-  belt: standard('#2b3031', 0.08, 0.94),
-  generator: standard('#28648a', 0.34, 0.54),
-  concrete: standard('#666e6d', 0.02, 0.98),
-  water: standard('#159bc1', 0.3, 0.46),
-  waterReturn: standard('#3298b2', 0.26, 0.48),
-  steam: standard('#d64732', 0.26, 0.48),
-  feedwater: standard('#c8872c', 0.24, 0.56),
-  gas: standard('#535e61', 0.24, 0.68),
-  tower: standard('#85867f', 0.04, 0.97),
-  rail: standard('#929c9a', 0.16, 0.62),
+  frame: standard('#7F8580', 0.1, 0.7),
+  frameDark: standard('#474C48', 0.1, 0.74),
+  boilerFrame: standard('#6B716C', 0.1, 0.72),
+  boilerFrameDark: standard('#4F544F', 0.1, 0.76),
+  platform: standard('#626863', 0.04, 0.84),
+  casing: standard('#8F958F', 0.12, 0.62),
+  casingLight: standard('#BABFBA', 0.1, 0.6),
+  casingDark: standard('#474C48', 0.14, 0.68),
+  furnace: standard('#3B403C', 0.04, 0.86),
+  furnaceDoor: standard('#626863', 0.08, 0.74),
+  coal: standard('#191D1A', 0.04, 0.96),
+  belt: standard('#242824', 0.04, 0.94),
+  generator: standard('#A6ACA7', 0.12, 0.58),
+  concrete: standard('#59605B', 0.02, 0.98),
+  water: standard('#318BB3', 0.1, 0.55),
+  waterReturn: standard('#318BB3', 0.1, 0.55),
+  steam: standard('#C8533E', 0.1, 0.55),
+  feedwater: standard('#B89358', 0.1, 0.6),
+  gas: standard('#6C7670', 0.08, 0.74),
+  tower: standard('#9DA39E', 0.02, 0.97),
+  rail: standard('#929892', 0.1, 0.66),
 }
 
 export type BoxPlacement = { position: Vec3; size: Vec3; rotation?: Vec3 }
@@ -309,12 +313,13 @@ export function SelectionBounds({
   position?: Vec3
   visible: boolean
 }) {
+  const palette = useContext(PlantPaletteContext)
   if (!visible) return null
   return (
     <mesh position={position} raycast={() => {}}>
       <boxGeometry args={size} />
       <meshBasicMaterial color="#000000" transparent opacity={0} depthWrite={false} />
-      <Edges color="#61d6f3" linewidth={1.5} />
+      <Edges color={palette?.selection ?? '#ffffff'} linewidth={1.5} />
     </mesh>
   )
 }

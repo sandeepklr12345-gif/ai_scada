@@ -1,29 +1,22 @@
-:root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-  color: #243746;
-  background: #edf2f6;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
+@import '@fontsource/geist/400.css';
+@import '@fontsource/geist/500.css';
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/geist-mono/500.css';
+/* Reset only. Colours, type and spacing come from design/tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  background: #edf2f6;
-  scroll-behavior: smooth;
-}
+html { background: var(--color-surface-page); }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--color-surface-page);
+  color: var(--color-text-primary);
+  font: 400 15px/22px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-button,
-input,
-select {
-  font: inherit;
-}
+button, input, select { font: inherit; }

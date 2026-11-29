@@ -1,0 +1,117 @@
+/* Simulated plant views. Tokens only. */
+.sim-view { padding: var(--space-xl) var(--space-2xl) var(--space-3xl); }
+/* The unit line under the top bar: label, value, note, one group per fact. */
+.sim-unit { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-2xl); min-width: 0; }
+.sim-unit-item { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 20px; }
+.sim-unit-key { color: var(--color-text-muted); }
+.sim-unit-item strong { color: var(--color-text-primary); font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+.sim-unit-item--trip { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-severity-l3-bg); }
+.sim-unit-item--trip, .sim-unit-item--trip :is(.sim-unit-key, strong) { color: var(--color-severity-l3-fg); }
+.app-sub .sim-desk { padding: var(--space-xs) 0 0; margin-top: var(--space-xs); border-top: 1px solid var(--color-border-subtle); border-bottom: 0; }
+
+.sim-desk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-xl); padding: var(--space-lg) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-label { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-text-secondary); }
+.sim-desk-last { flex: 1 1 320px; margin: 0; }
+.sim-result { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
+.sim-result--no { background: var(--color-severity-l2-bg); color: var(--color-severity-l2-fg); }
+.sim-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-2xl); padding: var(--space-md) 0 var(--space-sm); }
+.sim-choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+.sim-choice > .t-chip { color: var(--color-text-muted); }
+.sim-buttons, .sim-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+
+/* Faceplates: one per loop, a ruled panel with the value, its setpoint mark and the valve */
+.sim-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: var(--space-lg); }
+.sim-face { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; padding: var(--space-lg); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-surface-panel); }
+.sim-face > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.sim-face h3, .sim-face p { margin: 0; }
+.sim-face-values { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: var(--space-md); min-height: 66px; margin: 0; }
+.sim-face-values dt, .sim-face-values .t-caption { color: var(--color-text-muted); }
+.sim-face-values dd { margin: 0; }
+.sim-bar { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: var(--space-sm); color: var(--color-text-muted); }
+.sim-bar > :first-child { text-align: right; }
+.sim-bar-track { position: relative; display: block; height: 6px; border-radius: var(--radius-full); background: var(--color-border-default); }
+.sim-bar-track i { display: block; width: var(--at); height: 100%; border-radius: inherit; background: var(--color-series-measured); }
+.sim-bar--output .sim-bar-track i { background: var(--color-text-secondary); }
+.sim-bar-track b { position: absolute; top: -5px; left: var(--at); height: 16px; border-left: 2px solid var(--color-accent-fill); transform: translateX(-1px); }
+.sim-face-set { display: grid; gap: var(--space-2xs); }
+.sim-face-set > .t-chip { color: var(--color-text-muted); }
+.sim-face-set > .ds-button { justify-self: start; }
+.sim-entry { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.sim-entry .ds-field { flex: 1 1 90px; min-width: 80px; max-width: 130px; }
+.sim-step { min-width: 44px; padding-inline: var(--space-xs); font-variant-numeric: tabular-nums; }
+.sim-face-note { color: var(--color-text-muted); }
+
+.sim-picker { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; padding: var(--space-sm) 0; border: 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-picker legend { padding: 0; color: var(--color-text-muted); }
+.sim-picker label { display: inline-flex; align-items: center; gap: var(--space-xs); white-space: nowrap; }
+.sim-picker input { accent-color: var(--color-accent-fill); }
+.sim-table thead th { position: sticky; top: 0; background: var(--color-surface-panel); }
+.sim-view .vw-scroll--log { max-height: 420px; }
+.sim-view .vw-scroll:focus-visible, .sim-picker input:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+
+/* Machine Health: one ruled row per machine on a shared time scale */
+.sim-read { margin: var(--space-sm) 0; color: var(--color-text-secondary); }
+.sim-health th[scope='row'] { padding-left: 0; white-space: nowrap; }
+.sim-health tbody :is(td, th) { vertical-align: middle; }
+.sim-rowbutton { min-height: 28px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-full); background: none; color: inherit; text-align: left; cursor: pointer; }
+.sim-rowbutton:hover { background: var(--color-surface-raised); }
+.sim-row--on .sim-rowbutton { background: var(--color-surface-panel); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-border-default); }
+.sim-row--on > * { background: var(--color-surface-raised); }
+.sim-life-head { width: 30%; min-width: 260px; }
+.sim-life-ticks, .sim-life { position: relative; display: block; margin-inline: 14px; }
+.sim-life-ticks { height: 16px; color: var(--color-text-muted); }
+.sim-life-ticks span { position: absolute; transform: translateX(-50%); }
+.sim-life { height: 14px; margin-block: var(--space-2xs); border-bottom: 1px solid var(--color-border-strong); }
+.sim-life i { position: absolute; top: 3px; bottom: 3px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-series-measured) 22%, transparent); box-shadow: inset 0 0 0 1px var(--color-series-measured); }
+.sim-life b { position: absolute; top: 0; bottom: 0; border-left: 3px solid var(--color-accent-fill); transform: translateX(-1px); }
+.sim-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-md) var(--space-2xl); padding-top: var(--space-sm); }
+.sim-detail h4 { margin: var(--space-md) 0 var(--space-2xs); }
+.sim-detail > div > h4:first-child { margin-top: 0; }
+.sim-detail p { margin: var(--space-2xs) 0 var(--space-sm); }
+.sim-facts { margin: 0; }
+.sim-facts > div { display: grid; grid-template-columns: 180px 1fr; gap: var(--space-md); padding: var(--space-xs) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-facts dt, .sim-facts small { color: var(--color-text-secondary); }
+.sim-facts dd { margin: 0; }
+.sim-facts small { display: block; }
+.sim-advice { margin: 0; padding: 0; list-style: none; }
+.sim-advice > li { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sim-advice header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+.sim-advice p { margin: var(--space-2xs) 0; }
+
+@media (max-width: 1500px) {
+  .sim-faces { grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr)); gap: var(--space-xl); }
+}
+@media (max-width: 767px) {
+  .sim-view { padding-inline: var(--space-lg); }
+  .sim-face { padding: var(--space-lg); }
+}
+.sim-signin, .sim-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); margin: 0; }
+.sim-who .t-chip:first-child { color: var(--color-text-secondary); }
+.sim-role { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
+.sim-id { width: 11rem; }
+.sim-signin, .sim-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); margin: 0; }
+.sim-who .t-chip:first-child { color: var(--color-text-secondary); }
+.sim-role { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
+.sim-id { width: 11rem; }
+
+/* AI layers: the plant at the base, layers 1 to 3 stacked on it */
+.sim-layers { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.sim-layer { display: grid; grid-template-columns: 76px minmax(140px, 200px) 96px 1fr; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-lg); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); }
+.sim-layer--base { border-style: dashed; background: transparent; }
+.sim-layer--here { border-color: var(--color-accent-fill); }
+.sim-layer-no { color: var(--color-text-muted); }
+.sim-layer-state { justify-self: start; padding: 2px var(--space-sm); border-radius: var(--radius-full); background: var(--color-quality-bg); color: var(--color-quality-fg); }
+.sim-layer-state--wait { background: var(--color-surface-raised); color: var(--color-text-secondary); }
+.sim-layer-detail { color: var(--color-text-secondary); }
+@media (max-width: 760px) { .sim-layer { grid-template-columns: auto 1fr; } .sim-layer-detail { grid-column: 1 / -1; } }
+
+/* Forecasts */
+.sfc-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
+.sfc-band { fill: var(--color-series-forecast); opacity: 0.16; }
+.sfc-dot { fill: var(--color-series-forecast); }
+.sfc-source { margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-sm); background: var(--color-quality-bg); color: var(--color-quality-fg); }
+.sfc-source--base { background: var(--color-surface-raised); color: var(--color-text-secondary); }
+.sfc-warnings { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.sfc-notes { margin: var(--space-xl) 0 0; padding-left: var(--space-lg); color: var(--color-text-muted); }
+.sfc-irow-head { padding-top: var(--space-sm); }
+.sfc-irow-head dt { color: var(--color-text-primary); }

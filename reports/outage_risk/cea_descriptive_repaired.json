@@ -1,0 +1,2624 @@
+{
+  "run_id": "20261121T202339Z-87588d9b",
+  "created_utc": "2026-11-21T20:23:39.351158+00:00",
+  "scope": "Descriptive study of the CEA daily outage report for Indian thermal units, 2025-11-11 to 2026-11-10, on the repaired events, adopted post hoc by the project owner. Research only. No rates, no model.",
+  "origin": "DERIVED",
+  "label": "post hoc adoption after the repair failed one declared acceptance count; not independent of the repair numbers",
+  "protocol": {
+    "file": "cea_adoption_protocol.json",
+    "sha256": "bcc29775efc03936869ff1132d65f4886e7bbd63271414e8282d883029075733",
+    "declared_utc": "2026-11-19T19:22:38Z",
+    "content": {
+      "version": 1,
+      "declared_utc": "2026-11-19T19:22:38Z",
+      "declaration": "Written before the descriptive study was run on the repaired rows and before any PDF check of a repaired event existed. Post hoc: the project owner adopted the repaired CEA events in chat on 2026-11-20 (reply 'Yes, adopt (post hoc)') after the repair had failed one declared acceptance count. Not a registered pre-registration: nothing is committed, so the timestamp and the hashes are the only evidence of order.",
+      "decision": {
+        "adopted": "the repaired daily rows and the events rebuilt from them become the working CEA set for descriptive reporting; the unrepaired run stays as the declared reference and is shown beside it",
+        "label": "post hoc, owner's decision, informed by the numbers below; not independent of them",
+        "declared_repair_verdict_unchanged": "repair failed: events sharing state, unit and start 55 against a declared limit of 29; 47 of the 55 are different stations listed on the same days (post hoc)"
+      },
+      "inputs_fixed_by_hash": {
+        "repair_protocol": {
+          "file": "config/cea_repair_protocol.json",
+          "sha256": "f2e9cb309136467f293b3c52b8df939aa6955df9cfcc649dedf2ac41cf18fef6"
+        },
+        "descriptive_protocol": {
+          "file": "config/cea_descriptive_protocol.json",
+          "sha256": "3965c88b30268f4ecd2108eead4db5b2a7f1bc800601a59edd7b5fdd22365578"
+        },
+        "rule": "the study stops if either file differs from these hashes or if the builder re-implementation does not reproduce every register event on the unrepaired rows"
+      },
+      "seen_before_declaring": [
+        "The repair report: 433 pairs; joined name equals the uncut listing for 400 of 400; 33 of 33 other names plausible; the builder re-implementation reproduces all 7,752 events; events sharing state, unit and start 289 to 55; residual 47 listed together, 6 name changes, 1 spelling, 1 suffix.",
+        "Headline recount of the repaired events: 7,518 events, 668 units, 221 stations; hand-off pairs 500; events in an overlap 268; events with a presence gap 156; events with more than one printed reason 341; median 30.8 h for all events and 48.5 h for forced events with an equipment cause; top 3 stations hold 15.4% (Shree Cement 853).",
+        "All results of the first descriptive study on the unrepaired events, including the 99 of 100 sample result."
+      ],
+      "not_seen": [
+        "Any PDF check of a repaired event, repaired class mix, cause tables, the survival tables other than the two medians above, the other treatments and sensitivities, the clock and observation checks on repaired events."
+      ],
+      "study": {
+        "settings": "exactly config/cea_descriptive_protocol.json: window, ten strata of ten with seed 20261119, grid, four treatments of rows without a return time, groups, sensitivities, cause rules, roster rule (no independent roster means no rates and no AUC)",
+        "events": "the repaired rows go through the builder rules re-implemented in scripts/outage_risk/cea_repair.py; station and reason cells of a pair are joined as declared in the repair protocol",
+        "sample_redrawn": "same seed and strata names, drawn from the repaired events, so the sample is a new one",
+        "listed_checks": "a day on which the event's row was cut at a page break is checked as the two printed halves: the top half (its station and reason text) on page p and the bottom half on page p+1, each by the same strict token match as before; both must be strict",
+        "absent_checks": "the day before the first listing and the day after the last listing: no row of the event's unit and start time with any station text the event was printed under (the joined name and each half)",
+        "recall_check": "date-time tokens in each PDF against the parsed start and return times of the unrepaired rows, because a cut row prints its dates twice"
+      },
+      "reporting": [
+        "Results are reported as they come; no pass mark is set for the sample. Every failing sample event is listed by key.",
+        "The report shows the unrepaired and the repaired headline numbers side by side and carries the repair's declared verdict unchanged.",
+        "Anything added after seeing the repaired sample is labelled post hoc."
+      ],
+      "outputs": {
+        "report": "reports/outage_risk/cea_descriptive_repaired.json and .md"
+      }
+    }
+  },
+  "inputs_fixed_by_hash": {
+    "repair_protocol": {
+      "file": "config/cea_repair_protocol.json",
+      "sha256": "f2e9cb309136467f293b3c52b8df939aa6955df9cfcc649dedf2ac41cf18fef6",
+      "declared_utc": "2026-11-19T17:06:13Z"
+    },
+    "descriptive_protocol": {
+      "file": "config/cea_descriptive_protocol.json",
+      "sha256": "3965c88b30268f4ecd2108eead4db5b2a7f1bc800601a59edd7b5fdd22365578",
+      "declared_utc": "2026-11-19T16:37:38Z"
+    }
+  },
+  "code": {
+    "git_head": "775bbba7713c28b5afdfd432fc848db9708363c6",
+    "git_branch": "backend/elia-outage-risk",
+    "module_sha256": "87588d9b3a95241f409a23c06f1a2f9217df424b6946612235865af5b375a502"
+  },
+  "results": {
+    "pairs": {
+      "candidate_pairs": 433,
+      "candidates_sharing_a_row": 0,
+      "daily_rows": 51952,
+      "pairs": 433,
+      "rows_in_pairs": 866,
+      "identical_halves": 0,
+      "station_differs": 159,
+      "reason_differs": 305,
+      "both_differ": 31,
+      "share_of_rows_in_pairs": 0.01666923313828149,
+      "diagnostic_not_gating": {
+        "label": "post hoc: how the two halves relate where they differ",
+        "station_texts_where_one_half_contains_the_other": 0,
+        "reason_texts_where_one_half_contains_the_other": 1
+      },
+      "pairs_per_state": {
+        "Tamil Nadu": 75,
+        "Gujarat": 61,
+        "Uttar Pradesh": 52,
+        "West Bengal": 49,
+        "Rajasthan": 49,
+        "Maharashtra": 44,
+        "Chhatisgarh": 20,
+        "Andhra Pradesh": 18,
+        "Karnataka": 15,
+        "Madhya Pradesh": 15
+      }
+    },
+    "rebuild": {
+      "rebuilt_events": 7752,
+      "register_events": 7752,
+      "matched_events": 7752,
+      "only_in_rebuilt": 0,
+      "only_in_register": 0,
+      "fields_compared": [
+        "station_name",
+        "unit_name",
+        "start_time_source",
+        "end_time_source",
+        "end_kind",
+        "start_utc",
+        "end_utc",
+        "duration_h",
+        "outage_class_source",
+        "outage_class_norm",
+        "unavailable_mw",
+        "cause_text_source",
+        "cause_group",
+        "mapping_version",
+        "first_seen_date",
+        "last_seen_date",
+        "snapshot_date",
+        "left_truncated",
+        "revision",
+        "source_file",
+        "source_sha256"
+      ],
+      "events_where_a_field_differs": {},
+      "reproduces_register": true
+    },
+    "declared_repair_verdict": {
+      "checks": {
+        "ground_truth_agreement": {
+          "value": 1.0,
+          "needs_at_least": 0.98,
+          "passes": true
+        },
+        "plausibility": {
+          "value": 1.0,
+          "needs_at_least": 0.9,
+          "passes": true
+        },
+        "rebuild_reproduces_register": {
+          "value": true,
+          "passes": true
+        },
+        "events_sharing_state_unit_start": {
+          "value": 55,
+          "needs_at_most": 29,
+          "passes": false
+        }
+      },
+      "accepted": false,
+      "decision": "repair failed: keep the unrepaired results; any change to the rule is post hoc"
+    },
+    "post_hoc_residual": {
+      "label": "post hoc: not part of the declared checks. The declared count treats every event that shares state, unit and start with another station text as a leftover cut.",
+      "keys_with_several_station_texts": 49,
+      "events_in_excess": 55,
+      "events_in_excess_listed_on_the_same_day_under_another_name": 47,
+      "events_in_excess_otherwise": 8,
+      "by_kind": {
+        "different_names_never_on_the_same_day": {
+          "keys": 6,
+          "events_in_excess": 6,
+          "examples": [
+            {
+              "state": "Andhra Pradesh",
+              "unit_no": "1",
+              "start": "01/09/2025 15:01",
+              "station_texts": [
+                "MEENAKSHI ENERGY LTD",
+                "THAMMINAPATNAM TPS"
+              ]
+            },
+            {
+              "state": "Andhra Pradesh",
+              "unit_no": "2",
+              "start": "07/07/2025 22:40",
+              "station_texts": [
+                "MEENAKSHI ENERGY LTD",
+                "THAMMINAPATNAM TPS"
+              ]
+            },
+            {
+              "state": "Chhatisgarh",
+              "unit_no": "3",
+              "start": "14/04/2026 09:24",
+              "station_texts": [
+                "KORBA STPS",
+                "KORBA-WEST TPS"
+              ]
+            },
+            {
+              "state": "Rajasthan",
+              "unit_no": "5",
+              "start": "26/02/2026 14:32",
+              "station_texts": [
+                "JALIPA KAPURDI TPP",
+                "SURATGARH TPS"
+              ]
+            }
+          ]
+        },
+        "listed_on_the_same_day": {
+          "keys": 41,
+          "events_in_excess": 47,
+          "examples": [
+            {
+              "state": "Andhra Pradesh",
+              "unit_no": "4",
+              "start": "18/07/2026 01:34",
+              "station_texts": [
+                "MEENAKSHI ENERGY LTD",
+                "RAYALASEEMA TPS"
+              ]
+            },
+            {
+              "state": "Bihar",
+              "unit_no": "1",
+              "start": "11/03/2026 23:29",
+              "station_texts": [
+                "NABINAGAR STPP",
+                "NABINAGAR TPP"
+              ]
+            },
+            {
+              "state": "Chhatisgarh",
+              "unit_no": "1",
+              "start": "26/09/2026 00:00",
+              "station_texts": [
+                "KORBA-WEST TPS",
+                "PATHADI TPP"
+              ]
+            },
+            {
+              "state": "Gujarat",
+              "unit_no": "3",
+              "start": "08/11/2026 08:20",
+              "station_texts": [
+                "GANDHI NAGAR TPS",
+                "UKAI TPS"
+              ]
+            }
+          ]
+        },
+        "part_of_a_longer_text": {
+          "keys": 1,
+          "events_in_excess": 1,
+          "examples": [
+            {
+              "state": "Tamil Nadu",
+              "unit_no": "2",
+              "start": "11/11/2025 03:43",
+              "station_texts": [
+                "NORTH CHENNAI TPS",
+                "NORTH CHENNAI TPS STAGE 1"
+              ]
+            }
+          ]
+        },
+        "spelling_or_punctuation": {
+          "keys": 1,
+          "events_in_excess": 1,
+          "examples": [
+            {
+              "state": "Tamil Nadu",
+              "unit_no": "1",
+              "start": "01/12/2025 01:42",
+              "station_texts": [
+                "METTUR TPS - II",
+                "METTUR TPS-II"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "comparison": {
+      "unrepaired": {
+        "events": 7752,
+        "units": 797,
+        "stations": 272,
+        "state_unit_start_keys": 7463,
+        "events_in_excess_of_state_unit_start_keys": 289,
+        "station_texts_part_of_a_longer_text_in_the_same_state": 65,
+        "events_with_such_a_station_text": 407,
+        "hand_off_pairs": 496,
+        "events_in_an_overlap": 273,
+        "events_with_more_than_one_printed_reason": 488,
+        "events_with_a_presence_gap": 248,
+        "events_that_merge_under_normalised_names": 1,
+        "all_events": {
+          "n": 7751,
+          "events": 7598,
+          "median_hours": 31.633333333333333,
+          "median_lo": 29.95,
+          "median_hi": 33.35,
+          "survival_at_7_days": 0.12906114885187353
+        },
+        "forced_equipment": {
+          "n": 4071,
+          "events": 4026,
+          "median_hours": 49.06666666666667,
+          "median_lo": 47.31666666666667,
+          "median_hi": 51.05,
+          "survival_at_7_days": 0.1085859373947431
+        },
+        "share_of_events_top_3_stations": 0.14718782249742002,
+        "top_3_stations": [
+          {
+            "station": "SHREE CEMENT LTD TPS",
+            "events": 834
+          },
+          {
+            "station": "WANAKBORI TPS",
+            "events": 158
+          },
+          {
+            "station": "OBRA TPS",
+            "events": 149
+          }
+        ]
+      },
+      "repaired": {
+        "events": 7518,
+        "units": 668,
+        "stations": 221,
+        "state_unit_start_keys": 7463,
+        "events_in_excess_of_state_unit_start_keys": 55,
+        "station_texts_part_of_a_longer_text_in_the_same_state": 3,
+        "events_with_such_a_station_text": 148,
+        "hand_off_pairs": 500,
+        "events_in_an_overlap": 268,
+        "events_with_more_than_one_printed_reason": 341,
+        "events_with_a_presence_gap": 156,
+        "events_that_merge_under_normalised_names": 1,
+        "all_events": {
+          "n": 7517,
+          "events": 7366,
+          "median_hours": 30.783333333333335,
+          "median_lo": 28.9,
+          "median_hi": 32.75,
+          "survival_at_7_days": 0.12125255369072742
+        },
+        "forced_equipment": {
+          "n": 3972,
+          "events": 3927,
+          "median_hours": 48.5,
+          "median_lo": 46.78333333333333,
+          "median_hi": 50.75,
+          "survival_at_7_days": 0.10266173341320446
+        },
+        "share_of_events_top_3_stations": 0.15429635541367384,
+        "top_3_stations": [
+          {
+            "station": "SHREE CEMENT LTD TPS",
+            "events": 853
+          },
+          {
+            "station": "WANAKBORI TPS",
+            "events": 158
+          },
+          {
+            "station": "OBRA TPS",
+            "events": 149
+          }
+        ]
+      }
+    },
+    "study": {
+      "reproduction": {
+        "register_events": 7518,
+        "groups_in_daily_rows": 7518,
+        "register_not_in_daily_rows": 0,
+        "daily_groups_not_in_register": 0,
+        "start_utc_not_clock_minus_ist": 0,
+        "first_seen_date_differs": 0,
+        "last_seen_date_differs": 0,
+        "duration_h_differs_over_0_01": 0
+      },
+      "inputs": {
+        "integrity": {
+          "checked": 366,
+          "problems": 0,
+          "skipped": false
+        },
+        "daily_rows": 51952,
+        "daily_rows_csv_sha256": "d2de018cb111976e0329bf2ab011d1b10695ac04675fbb3d38e1f6332323107f",
+        "register_csv_covers_register_checked": true,
+        "repaired_rows": 51519
+      },
+      "grouping": {
+        "events": 7518,
+        "events_under_normalised_key": 7517,
+        "events_that_merge_under_normalised_key": 1,
+        "events_with_presence_gap": 156,
+        "share_with_presence_gap": 0.020750199521149242,
+        "presence_gap_days": {
+          "median": 1.0,
+          "p90": 2.0,
+          "max": 61
+        },
+        "same_day_duplicate_unit_days": 0,
+        "events_in_same_day_duplicates": 0,
+        "hand_off_pairs": 500,
+        "not_published_events": 655,
+        "share_of_not_published_with_a_hand_off": 0.7633587786259542,
+        "events_in_an_overlap": 268,
+        "share_in_an_overlap": 0.03564777866453844,
+        "events_with_more_than_one_printed_reason": 341
+      },
+      "pdf_recall": {
+        "pdfs": 365,
+        "date_time_tokens_in_text": 58862,
+        "parsed_start_plus_return_times": 58862,
+        "pdfs_where_they_differ": 0,
+        "net_difference": 0,
+        "first_differences": []
+      },
+      "grouping_sample": {
+        "events": 100,
+        "events_passing": 100,
+        "listed_checks": {
+          "strict": 322
+        },
+        "absent_checks": {
+          "absent": 166
+        },
+        "cut_rows_checked_as_halves": 2,
+        "strata": {
+          "published_return, duration under 24 h": 10,
+          "published_return, 24 h to under 168 h": 10,
+          "published_return, 168 h or more": 10,
+          "not_published": 10,
+          "ongoing_at_window_end": 10,
+          "left_truncated": 10,
+          "reason printed differently on different days": 10,
+          "member of a hand-off pair": 10,
+          "listed on one report day only": 10,
+          "has a presence gap": 10
+        },
+        "failing_event_keys": [],
+        "sample": [
+          {
+            "event_key": "BINJKOTE TPP|1|26/08/2026 15:15",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-08-26.pdf",
+            "last_listing_file": "dgr10-2026-08-26.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "JSW Energy Utkal Limited|2|17/02/2026 10:59",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-02-17.pdf",
+            "last_listing_file": "dgr10-2026-02-17.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KAHALGAON TPS|2|10/12/2025 12:29",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2025-12-10.pdf",
+            "last_listing_file": "dgr10-2025-12-10.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KORBA STPS|1|04/09/2026 18:14",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-09-04.pdf",
+            "last_listing_file": "dgr10-2026-09-05.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KOTA TPS|2|04/08/2026 12:18",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-08-04.pdf",
+            "last_listing_file": "dgr10-2026-08-04.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KOTHAGUDEM TPS (NEW)|9|21/05/2026 00:35",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-05-21.pdf",
+            "last_listing_file": "dgr10-2026-05-21.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PARLI TPS|7|20/07/2026 18:12",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-07-20.pdf",
+            "last_listing_file": "dgr10-2026-07-20.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SASAN UMTPP|5|30/03/2026 12:02",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-03-30.pdf",
+            "last_listing_file": "dgr10-2026-03-30.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SIPAT STPS|3|13/04/2026 06:06",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-04-13.pdf",
+            "last_listing_file": "dgr10-2026-04-13.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "YERMARUS TPP|2|29/04/2026 20:32",
+            "stratum": "published_return, duration under 24 h",
+            "first_listing_file": "dgr10-2026-04-29.pdf",
+            "last_listing_file": "dgr10-2026-04-29.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "AKRIMOTA LIG TPS|1|09/01/2026 16:59",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-01-09.pdf",
+            "last_listing_file": "dgr10-2026-01-14.pdf",
+            "listing_days": 6,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "AKRIMOTA LIG TPS|2|19/11/2025 07:12",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2025-11-19.pdf",
+            "last_listing_file": "dgr10-2025-11-22.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "BHUSAWAL TPS|5|31/08/2026 10:02",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-08-31.pdf",
+            "last_listing_file": "dgr10-2026-09-03.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KHAPARKHEDA TPS|3|30/09/2026 20:28",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-10-02.pdf",
+            "last_listing_file": "dgr10-2026-10-03.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "NEYVELI ( EXT) TPS|1|07/03/2026 23:32",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-03-07.pdf",
+            "last_listing_file": "dgr10-2026-03-10.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PARLI TPS|7|10/05/2026 17:00",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-05-10.pdf",
+            "last_listing_file": "dgr10-2026-05-15.pdf",
+            "listing_days": 6,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PRAYAGRAJ TPP|1|21/12/2025 05:59",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2025-12-21.pdf",
+            "last_listing_file": "dgr10-2025-12-24.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SABARMATI (D-F STATIONS)|1|24/11/2025 12:49",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2025-11-24.pdf",
+            "last_listing_file": "dgr10-2025-11-27.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "UKAI TPS|5|20/07/2026 23:32",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-07-20.pdf",
+            "last_listing_file": "dgr10-2026-07-25.pdf",
+            "listing_days": 6,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "YADADRI TPS|4|06/03/2026 23:38",
+            "stratum": "published_return, 24 h to under 168 h",
+            "first_listing_file": "dgr10-2026-03-06.pdf",
+            "last_listing_file": "dgr10-2026-03-11.pdf",
+            "listing_days": 6,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "ADANI POWER LIMITED MUNDRA TPP - I & II|4|04/07/2026 08:30",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-07-04.pdf",
+            "last_listing_file": "dgr10-2026-07-14.pdf",
+            "listing_days": 11,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "BUTIBORI TPP|2|17/02/2026 00:02",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-02-17.pdf",
+            "last_listing_file": "dgr10-2026-03-08.pdf",
+            "listing_days": 20,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "HARDUAGANJ TPS|8|01/05/2026 00:33",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-05-01.pdf",
+            "last_listing_file": "dgr10-2026-05-11.pdf",
+            "listing_days": 11,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KAHALGAON TPS|4|15/02/2026 00:36",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-02-15.pdf",
+            "last_listing_file": "dgr10-2026-03-26.pdf",
+            "listing_days": 39,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "Nagai TPP|1|30/10/2026 05:54",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-10-30.pdf",
+            "last_listing_file": "dgr10-2026-11-06.pdf",
+            "listing_days": 8,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PANIPAT TPS|8|23/01/2026 10:05",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-01-23.pdf",
+            "last_listing_file": "dgr10-2026-01-30.pdf",
+            "listing_days": 8,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHIRPUR TPP|2|01/10/2026 23:58",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-10-01.pdf",
+            "last_listing_file": "dgr10-2026-10-10.pdf",
+            "listing_days": 10,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "WANAKBORI TPS|7|03/01/2026 13:18",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-01-03.pdf",
+            "last_listing_file": "dgr10-2026-01-27.pdf",
+            "listing_days": 25,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "YADADRI TPS|1|20/04/2026 08:15",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2026-04-20.pdf",
+            "last_listing_file": "dgr10-2026-05-02.pdf",
+            "listing_days": 13,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "YADADRI TPS|1|30/10/2025 13:00",
+            "stratum": "published_return, 168 h or more",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-28.pdf",
+            "listing_days": 18,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "DSPM TPS|2|19/06/2026 16:45",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-06-19.pdf",
+            "last_listing_file": "dgr10-2026-06-19.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KHAPARKHEDA TPS|3|11/10/2026 01:20",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-10-11.pdf",
+            "last_listing_file": "dgr10-2026-10-13.pdf",
+            "listing_days": 3,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KORBA-WEST TPS|5|21/10/2026 17:30",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-10-21.pdf",
+            "last_listing_file": "dgr10-2026-10-24.pdf",
+            "listing_days": 4,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "METTUR TPS - II|1|01/12/2025 01:42",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2025-12-01.pdf",
+            "last_listing_file": "dgr10-2025-12-01.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "MUNDRA UMTPP|5|02/07/2025 08:55",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-04-05.pdf",
+            "listing_days": 146,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "NEYVELI ( EXT) TPS|2|13/11/2025 08:02",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2025-11-13.pdf",
+            "last_listing_file": "dgr10-2025-11-18.pdf",
+            "listing_days": 6,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SEIONI TPP|1|01/05/2026 19:00",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-05-01.pdf",
+            "last_listing_file": "dgr10-2026-05-03.pdf",
+            "listing_days": 3,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHREE CEMENT LTD TPS|5|16/06/2026 20:17",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-06-16.pdf",
+            "last_listing_file": "dgr10-2026-06-16.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "TENUGHAT TPS|2|05/09/2026 13:34",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-09-05.pdf",
+            "last_listing_file": "dgr10-2026-09-06.pdf",
+            "listing_days": 2,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "TUTICORIN TPP ST-IV|1|23/06/2026 21:25",
+            "stratum": "not_published",
+            "first_listing_file": "dgr10-2026-06-23.pdf",
+            "last_listing_file": "dgr10-2026-06-23.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "ADANI POWER LIMITED MUNDRA TPP - I & II|4|07/11/2026 08:36",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-07.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 4,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "MADRAS A.P.S.|1|30/01/2018 16:30",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 364,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "MIHAN TPS|3|10/06/2013 18:00",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 364,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "NORTH CHENNAI TPS STAGE 1|3|08/11/2026 10:28",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-08.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 3,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "NORTH CHENNAI TPS STAGE 3|6|02/11/2026 01:44",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-02.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 9,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "RAMAGUNDEM STPS|3|07/11/2026 10:02",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-08.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 3,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "RAMAGUNDEM STPS|6|07/11/2026 09:44",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-09.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 2,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SOUTHERN REPL. TPS|2|26/10/2026 03:30",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-10-26.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 16,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "UKAI TPS|3|08/11/2026 08:20",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-08.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 3,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "WANAKBORI TPS|1|08/11/2026 20:50",
+            "stratum": "ongoing_at_window_end",
+            "first_listing_file": "dgr10-2026-11-08.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 3,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "ADANI POWER LIMITED MUNDRA TPP - I & II|1|01/08/2025 01:57",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-12.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "MUNDRA UMTPP|1|03/07/2025 11:54",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-04-01.pdf",
+            "listing_days": 142,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PARICHHA TPS|6|10/11/2025 00:16",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-11.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "RAICHUR TPS|1|15/03/2024 00:00",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 365,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SAGARDIGHI TPS|3|03/11/2025 00:31",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-12-05.pdf",
+            "listing_days": 25,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SALORA TPP|1|19/10/2014 04:30",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 364,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "THAMMINAPATNAM TPS|4|01/11/2025 00:00",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-12-17.pdf",
+            "listing_days": 37,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "VIZAG TPP|2|19/10/2025 00:00",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-17.pdf",
+            "listing_days": 7,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "WANAKBORI TPS|4|15/08/2025 17:17",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-13.pdf",
+            "listing_days": 3,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "WANAKBORI TPS|6|23/09/2025 16:50",
+            "stratum": "left_truncated",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-13.pdf",
+            "listing_days": 3,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "BARH STPS|2|26/06/2026 01:34",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2026-06-26.pdf",
+            "last_listing_file": "dgr10-2026-08-29.pdf",
+            "listing_days": 65,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "GOINDWAL SAHIB TPP|2|24/09/2026 22:37",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2026-09-24.pdf",
+            "last_listing_file": "dgr10-2026-09-29.pdf",
+            "listing_days": 6,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "JALIPA KAPURDI TPP|8|26/04/2026 02:11",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2026-04-26.pdf",
+            "last_listing_file": "dgr10-2026-06-22.pdf",
+            "listing_days": 58,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "JSW Mahanadi Power Company Limited|4|13/05/2026 16:16",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2026-05-13.pdf",
+            "last_listing_file": "dgr10-2026-05-31.pdf",
+            "listing_days": 19,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KHARGONE STPP|1|24/09/2026 00:03",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2026-09-24.pdf",
+            "last_listing_file": "dgr10-2026-09-26.pdf",
+            "listing_days": 3,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KORADI TPS|6|19/09/2026 15:02",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2026-09-19.pdf",
+            "last_listing_file": "dgr10-2026-09-22.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "NASIK (P) TPS|5|30/05/2017 15:24",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 364,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "RAYALASEEMA TPS|2|27/11/2025 21:21",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2025-11-27.pdf",
+            "last_listing_file": "dgr10-2025-11-29.pdf",
+            "listing_days": 3,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHREE SINGAJI TPP|2|16/12/2025 16:41",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2025-12-16.pdf",
+            "last_listing_file": "dgr10-2025-12-20.pdf",
+            "listing_days": 5,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "YADADRI TPS|2|21/10/2025 21:15",
+            "stratum": "reason printed differently on different days",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-23.pdf",
+            "listing_days": 13,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "AKRIMOTA LIG TPS|2|27/03/2026 12:50",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-03-27.pdf",
+            "last_listing_file": "dgr10-2026-03-27.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "BHADRADRI TPP|4|14/03/2026 13:12",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-03-14.pdf",
+            "last_listing_file": "dgr10-2026-03-14.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "BUDGE BUDGE TPS|1|06/04/2026 20:38",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-04-06.pdf",
+            "last_listing_file": "dgr10-2026-04-06.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "HARDUAGANJ TPS|10|08/11/2026 18:43",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-11-08.pdf",
+            "last_listing_file": "dgr10-2026-11-08.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KAHALGAON TPS|3|26/03/2026 04:45",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-03-26.pdf",
+            "last_listing_file": "dgr10-2026-03-26.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "RAICHUR TPS|5|24/10/2025 02:05",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2025-11-22.pdf",
+            "last_listing_file": "dgr10-2025-11-22.pdf",
+            "listing_days": 1,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SALAYA TPP|2|27/01/2026 04:00",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-01-27.pdf",
+            "last_listing_file": "dgr10-2026-01-29.pdf",
+            "listing_days": 3,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "UKAI TPS|4|30/07/2026 04:02",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-07-30.pdf",
+            "last_listing_file": "dgr10-2026-08-01.pdf",
+            "listing_days": 3,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "UKAI TPS|5|09/07/2026 15:15",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-07-09.pdf",
+            "last_listing_file": "dgr10-2026-07-13.pdf",
+            "listing_days": 5,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "WANAKBORI TPS|6|13/09/2026 12:00",
+            "stratum": "member of a hand-off pair",
+            "first_listing_file": "dgr10-2026-09-13.pdf",
+            "last_listing_file": "dgr10-2026-09-14.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "JAWAHARPUR STPP|2|04/04/2026 12:40",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-04-04.pdf",
+            "last_listing_file": "dgr10-2026-04-04.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "KORBA STPS|3|06/09/2026 00:00",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-09-06.pdf",
+            "last_listing_file": "dgr10-2026-09-06.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "MEJIA TPS|2|06/08/2026 16:28",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-08-06.pdf",
+            "last_listing_file": "dgr10-2026-08-06.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "NIGRI TPP|2|23/09/2026 06:31",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-09-23.pdf",
+            "last_listing_file": "dgr10-2026-09-23.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PANIPAT TPS|7|20/10/2025 11:18",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2025-11-11.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHREE CEMENT LTD TPS|3|04/04/2026 05:10",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-04-04.pdf",
+            "last_listing_file": "dgr10-2026-04-04.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHREE CEMENT LTD TPS|4|07/04/2026 05:00",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-04-07.pdf",
+            "last_listing_file": "dgr10-2026-04-07.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHREE CEMENT LTD TPS|5|05/02/2026 00:00",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-02-05.pdf",
+            "last_listing_file": "dgr10-2026-02-05.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "SHREE CEMENT LTD TPS|5|23/06/2026 05:52",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-06-23.pdf",
+            "last_listing_file": "dgr10-2026-06-23.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "UKAI TPS|4|13/06/2026 10:11",
+            "stratum": "listed on one report day only",
+            "first_listing_file": "dgr10-2026-06-13.pdf",
+            "last_listing_file": "dgr10-2026-06-13.pdf",
+            "listing_days": 1,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "AKRIMOTA LIG TPS|1|20/08/2026 23:45",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2026-08-28.pdf",
+            "last_listing_file": "dgr10-2026-08-30.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "HARDUAGANJ TPS|7|03/10/2025 23:17",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-03-11.pdf",
+            "listing_days": 120,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "ITPCL TPP|2|14/01/2026 23:45",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2026-01-14.pdf",
+            "last_listing_file": "dgr10-2026-01-18.pdf",
+            "listing_days": 4,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "JSW RATNAGIRI TPP|1|17/02/2026 21:41",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2026-02-17.pdf",
+            "last_listing_file": "dgr10-2026-04-06.pdf",
+            "listing_days": 48,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "MIHAN TPS|1|10/01/2013 15:50",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-11-10.pdf",
+            "listing_days": 364,
+            "end_kind": "ongoing_at_window_end",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "PARICHHA TPS|6|28/01/2026 00:00",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2026-01-28.pdf",
+            "last_listing_file": "dgr10-2026-03-15.pdf",
+            "listing_days": 46,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "RAMAGUNDEM STPS|1|24/03/2026 20:00",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2026-03-24.pdf",
+            "last_listing_file": "dgr10-2026-03-26.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "TANDA TPS|3|31/08/2025 23:58",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2025-11-11.pdf",
+            "last_listing_file": "dgr10-2026-08-29.pdf",
+            "listing_days": 291,
+            "end_kind": "not_published",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "VALLUR TPP|1|20/10/2026 00:00",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2026-10-20.pdf",
+            "last_listing_file": "dgr10-2026-10-22.pdf",
+            "listing_days": 2,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          },
+          {
+            "event_key": "VIZAG TPP|1|31/12/2025 06:28",
+            "stratum": "has a presence gap",
+            "first_listing_file": "dgr10-2025-12-31.pdf",
+            "last_listing_file": "dgr10-2026-01-06.pdf",
+            "listing_days": 6,
+            "end_kind": "published_return",
+            "all_checks_pass": true
+          }
+        ]
+      },
+      "post_hoc": {
+        "label": "post hoc: added after the first look at the durations and after one sample event failed, not in the declared settings",
+        "class_mix": {
+          "class_other_events": 1720,
+          "class_other_not_stated": 1718,
+          "class_other_mixed_classes": 2,
+          "closed_events_under_24h": 3176,
+          "share_of_those_with_no_class_stated": 0.5097607052896725,
+          "share_of_those_forced": 0.4892947103274559
+        },
+        "station_text": {
+          "events": 7518,
+          "state_unit_start_keys": 7463,
+          "events_in_excess_of_those_keys": 55,
+          "share_in_excess": 0.007315775472200053,
+          "station_texts_that_are_part_of_a_longer_text_in_the_same_state": 3,
+          "events_with_such_a_station_text": 148,
+          "keys_spanning_several_states": 0
+        }
+      },
+      "clock": {
+        "assumed_clock": "IST (UTC+05:30); the report does not state a time zone",
+        "daily_rows": 51519,
+        "rows_with_start_after_end_of_report_day": 0,
+        "rows_with_return_after_end_of_report_day": 0,
+        "events": 7518,
+        "share_start_at_00_00": 0.04602287842511306,
+        "share_start_minute_00": 0.1040170258047353,
+        "uniform_expectation": {
+          "at_00_00": 0.0006944444444444445,
+          "minute_00": 0.016666666666666666
+        },
+        "share_return_minute_00": 0.02368891537544696,
+        "start_hour_shares": [
+          0.10947060388401171,
+          0.03657887736100027,
+          0.02527267890396382,
+          0.02567172120244746,
+          0.026735833998403832,
+          0.04575685022612397,
+          0.037376961957967546,
+          0.044825751529662144,
+          0.04668794892258579,
+          0.047619047619047616,
+          0.05533386538973131,
+          0.047353019420058526,
+          0.0426975259377494,
+          0.03218941207768023,
+          0.03564777866453844,
+          0.03232242617717478,
+          0.0335195530726257,
+          0.03644586326150572,
+          0.03112529928172386,
+          0.03312051077414206,
+          0.03910614525139665,
+          0.037642990156956636,
+          0.0429635541367385,
+          0.054535780792764034
+        ],
+        "return_hour_shares": [
+          0.027264600715137068,
+          0.030840286054827176,
+          0.03292610250297974,
+          0.029350417163289632,
+          0.030393325387365912,
+          0.032032181168057214,
+          0.03322407628128725,
+          0.028456495828367102,
+          0.02666865315852205,
+          0.026519666269368296,
+          0.029499404052443386,
+          0.032777115613825986,
+          0.036501787842669844,
+          0.044845053635280095,
+          0.05154946364719905,
+          0.06510727056019071,
+          0.08000595947556614,
+          0.07881406436233611,
+          0.06883194278903457,
+          0.043504171632896306,
+          0.041120381406436236,
+          0.03843861740166865,
+          0.03188319427890346,
+          0.059445768772348036
+        ],
+        "share_whose_date_changes_if_clock_were_utc": 0.256318169725991,
+        "last_listing_day_minus_return_date_days": {
+          "published_returns": 6711,
+          "counts_clipped_to_minus2_to_3": {
+            "-2": 0,
+            "-1": 0,
+            "0": 6702,
+            "1": 1,
+            "2": 1,
+            "3": 7
+          },
+          "share_zero": 0.9986589181940099
+        },
+        "note": "Durations and counts do not depend on the zone. Only alignment with other series (weather, demand, other countries) does. The files cannot identify the zone."
+      },
+      "observation": {
+        "events_starting_inside_window": 7331,
+        "first_listed_days_after_start_date": {
+          "-1": 0,
+          "0": 7158,
+          "1": 103,
+          "2": 21,
+          "3": 49
+        },
+        "share_first_listed_on_start_date": 0.9764015823216478,
+        "closed_events_shorter_than_24h": 3174,
+        "share_of_closed_events_shorter_than_24h": 0.472954850245865,
+        "short_events_first_listed_days_after_start_date": {
+          "-1": 0,
+          "0": 3144,
+          "1": 30,
+          "2": 0,
+          "3": 0
+        },
+        "note_on_negative_lag": "-1 would mean listed before the stated start date"
+      },
+      "survival": {
+        "treatments": {
+          "primary": {
+            "all events": {
+              "n": 7517,
+              "events": 7366,
+              "censored": 151,
+              "median_hours": {
+                "estimate": 30.783333333333335,
+                "lo": 28.9,
+                "hi": 32.75
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.7688230377199475,
+                  "lo": 0.75899913687984,
+                  "hi": 0.7783071605562677,
+                  "at_risk": 5635
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.5335567505016309,
+                  "lo": 0.5220627418317051,
+                  "hi": 0.5449060665721298,
+                  "at_risk": 3934
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.12125255369072742,
+                  "lo": 0.11384178810425673,
+                  "hi": 0.12890956902686276,
+                  "at_risk": 866
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.03703734327651109,
+                  "lo": 0.032872033198144975,
+                  "hi": 0.04155689007395262,
+                  "at_risk": 278
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0021245245574315766,
+                  "lo": 0.0013490232976098794,
+                  "hi": 0.0032430107235595002,
+                  "at_risk": 22
+                }
+              ],
+              "left_truncated": 187
+            },
+            "class: planned": {
+              "n": 300,
+              "events": 283,
+              "censored": 17,
+              "median_hours": {
+                "estimate": 782.6166666666667,
+                "lo": 684.15,
+                "hi": 839.25
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.996078431372549,
+                  "lo": 0.9724902144354434,
+                  "hi": 0.9994466819206516,
+                  "at_risk": 254
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.9764705882352942,
+                  "lo": 0.9483786783155181,
+                  "hi": 0.9893601785140766,
+                  "at_risk": 249
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.8607936320868733,
+                  "lo": 0.812326230646159,
+                  "hi": 0.8975325746534047,
+                  "at_risk": 227
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.5472919275230531,
+                  "lo": 0.4861423178747751,
+                  "hi": 0.6042574361242798,
+                  "at_risk": 152
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.010437407425987238,
+                  "lo": 0.0029000982862942173,
+                  "hi": 0.02837075517422497,
+                  "at_risk": 3
+                }
+              ],
+              "left_truncated": 45
+            },
+            "class: forced": {
+              "n": 5498,
+              "events": 5379,
+              "censored": 119,
+              "median_hours": {
+                "estimate": 47.733333333333334,
+                "lo": 45.983333333333334,
+                "hi": 49.75
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.886089405290939,
+                  "lo": 0.8772995490046729,
+                  "hi": 0.8942881024864449,
+                  "at_risk": 4770
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.6772047940379153,
+                  "lo": 0.6645318347588035,
+                  "hi": 0.6895170585653785,
+                  "at_risk": 3666
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.12264264421843075,
+                  "lo": 0.11393751808277604,
+                  "hi": 0.13168383197586597,
+                  "at_risk": 636
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.022333299924495467,
+                  "lo": 0.018603076371300403,
+                  "hi": 0.02658769496383134,
+                  "at_risk": 123
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0021575880721768866,
+                  "lo": 0.0013047826052805256,
+                  "hi": 0.003434455754764656,
+                  "at_risk": 19
+                }
+              ],
+              "left_truncated": 116
+            },
+            "class: other": {
+              "n": 1719,
+              "events": 1704,
+              "censored": 15,
+              "median_hours": {
+                "estimate": 4.383333333333334,
+                "lo": 4.166666666666667,
+                "hi": 4.616666666666666
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.3613958127485795,
+                  "lo": 0.33852575256734396,
+                  "hi": 0.38429166287070554,
+                  "at_risk": 611
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.009525981454136046,
+                  "lo": 0.005715486001505401,
+                  "hi": 0.015094606737044084,
+                  "at_risk": 19
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.0011653685445740599,
+                  "lo": 0.0003199151866218851,
+                  "hi": 0.003449088251260863,
+                  "at_risk": 3
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.0008740264084305449,
+                  "lo": 0.00020682952145041655,
+                  "hi": 0.002891380449356124,
+                  "at_risk": 3
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0,
+                  "lo": null,
+                  "hi": null,
+                  "at_risk": 0
+                }
+              ],
+              "left_truncated": 26
+            },
+            "forced, equipment cause": {
+              "n": 3972,
+              "events": 3927,
+              "censored": 45,
+              "median_hours": {
+                "estimate": 48.5,
+                "lo": 46.78333333333333,
+                "hi": 50.75
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.8740901022886988,
+                  "lo": 0.8633158111524118,
+                  "hi": 0.8840730545069238,
+                  "at_risk": 3438
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.7164827211219924,
+                  "lo": 0.7021189257004566,
+                  "hi": 0.7302929855246637,
+                  "at_risk": 2832
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.10266173341320446,
+                  "lo": 0.09341260196103732,
+                  "hi": 0.1124032286998405,
+                  "at_risk": 402
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.019900274486360624,
+                  "lo": 0.015832892295813417,
+                  "hi": 0.02469910948659825,
+                  "at_risk": 75
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.002758727405654524,
+                  "lo": 0.0014475096435906203,
+                  "hi": 0.0049336372179046946,
+                  "at_risk": 10
+                }
+              ],
+              "left_truncated": 40
+            },
+            "forced, non_equipment cause": {
+              "n": 1429,
+              "events": 1358,
+              "censored": 71,
+              "median_hours": {
+                "estimate": 41.666666666666664,
+                "lo": 34.0,
+                "hi": 50.483333333333334
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.9204126750184228,
+                  "lo": 0.904699805501233,
+                  "hi": 0.9336304141944306,
+                  "at_risk": 1249
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.5653357992398006,
+                  "lo": 0.5384843910404614,
+                  "hi": 0.5912599906852628,
+                  "at_risk": 774
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.18470625922233952,
+                  "lo": 0.1637776574226533,
+                  "hi": 0.20665082662896064,
+                  "at_risk": 222
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.029997176126302785,
+                  "lo": 0.021753253015208304,
+                  "hi": 0.040264427065408656,
+                  "at_risk": 45
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0021308952018779842,
+                  "lo": 0.0009439599497860448,
+                  "hi": 0.0043735696430537525,
+                  "at_risk": 9
+                }
+              ],
+              "left_truncated": 72
+            },
+            "forced, other cause (unknown, planned_work)": {
+              "n": 97,
+              "events": 94,
+              "censored": 3,
+              "median_hours": {
+                "estimate": 43.15,
+                "lo": 33.61666666666667,
+                "hi": 61.833333333333336
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.8924731182795698,
+                  "lo": 0.80936981997693,
+                  "hi": 0.9406469920980223,
+                  "at_risk": 83
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.6425420457678522,
+                  "lo": 0.5357629300894708,
+                  "hi": 0.730877648797603,
+                  "at_risk": 60
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.13794687988236368,
+                  "lo": 0.07644177767144071,
+                  "hi": 0.21738486116248595,
+                  "at_risk": 12
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.025865039977943184,
+                  "lo": 0.005876672665366431,
+                  "hi": 0.07423836484408297,
+                  "at_risk": 3
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0,
+                  "lo": null,
+                  "hi": null,
+                  "at_risk": 0
+                }
+              ],
+              "left_truncated": 4
+            },
+            "forced equipment: boiler": {
+              "n": 2450,
+              "events": 2435,
+              "censored": 15,
+              "median_hours": {
+                "estimate": 55.166666666666664,
+                "lo": 53.46666666666667,
+                "hi": 57.06666666666667
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.923002623535132,
+                  "lo": 0.9116723976504278,
+                  "hi": 0.9329333214821967,
+                  "at_risk": 2243
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.828829242191526,
+                  "lo": 0.8132583685263185,
+                  "hi": 0.8432296887589038,
+                  "at_risk": 2025
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.07592582072355371,
+                  "lo": 0.0658486454669107,
+                  "hi": 0.08689504611490725,
+                  "at_risk": 185
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.010058053878616975,
+                  "lo": 0.006677796379664515,
+                  "hi": 0.014650395405863582,
+                  "at_risk": 26
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0009015622524250513,
+                  "lo": 0.00020630909422050906,
+                  "hi": 0.0030490771979174514,
+                  "at_risk": 2
+                }
+              ],
+              "left_truncated": 21
+            },
+            "forced equipment: turbine": {
+              "n": 413,
+              "events": 408,
+              "censored": 5,
+              "median_hours": {
+                "estimate": 31.016666666666666,
+                "lo": 23.766666666666666,
+                "hi": 41.96666666666667
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.79064039408867,
+                  "lo": 0.7477398954722507,
+                  "hi": 0.8270995414986293,
+                  "at_risk": 321
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.5467980295566506,
+                  "lo": 0.49705305907902253,
+                  "hi": 0.5937437154789028,
+                  "at_risk": 223
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.16047880496865188,
+                  "lo": 0.12649384420680446,
+                  "hi": 0.19809384845849876,
+                  "at_risk": 63
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.0301755017889773,
+                  "lo": 0.01637883965014469,
+                  "hi": 0.05076795006742039,
+                  "at_risk": 11
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0010668106693072783,
+                  "lo": 5.8585473937818775e-05,
+                  "hi": 0.008186240337826736,
+                  "at_risk": 1
+                }
+              ],
+              "left_truncated": 7
+            },
+            "forced equipment: generator_electrical": {
+              "n": 569,
+              "events": 558,
+              "censored": 11,
+              "median_hours": {
+                "estimate": 14.083333333333334,
+                "lo": 12.933333333333334,
+                "hi": 17.55
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.748981591494745,
+                  "lo": 0.7111198191621759,
+                  "hi": 0.7826572148885508,
+                  "at_risk": 424
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.4001651056213066,
+                  "lo": 0.35965447859587474,
+                  "hi": 0.44030626054918526,
+                  "at_risk": 226
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.127078503448358,
+                  "lo": 0.10118191245868356,
+                  "hi": 0.15602570614531788,
+                  "at_risk": 72
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.039864997192873806,
+                  "lo": 0.025637480291643654,
+                  "hi": 0.05877708068310002,
+                  "at_risk": 21
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.011249381923915006,
+                  "lo": 0.004491215836803098,
+                  "hi": 0.02410793555405322,
+                  "at_risk": 5
+                }
+              ],
+              "left_truncated": 3
+            },
+            "forced equipment: auxiliaries": {
+              "n": 474,
+              "events": 462,
+              "censored": 12,
+              "median_hours": {
+                "estimate": 50.25,
+                "lo": 41.81666666666667,
+                "hi": 56.916666666666664
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.8798283261802575,
+                  "lo": 0.8467140908971659,
+                  "hi": 0.9061866579159196,
+                  "at_risk": 410
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.7103004291845489,
+                  "lo": 0.6668055479711623,
+                  "hi": 0.7492140752192525,
+                  "at_risk": 332
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.16860567166628432,
+                  "lo": 0.1361307855087289,
+                  "hi": 0.20408885226530982,
+                  "at_risk": 78
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.04004109520063555,
+                  "lo": 0.024426640511285166,
+                  "hi": 0.06145686090714054,
+                  "at_risk": 16
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.005630779012589375,
+                  "lo": 0.001195053918454497,
+                  "hi": 0.018564877443960442,
+                  "at_risk": 2
+                }
+              ],
+              "left_truncated": 8
+            },
+            "forced equipment: control_instrumentation": {
+              "n": 59,
+              "events": 58,
+              "censored": 1,
+              "median_hours": {
+                "estimate": 8.716666666666667,
+                "lo": 5.233333333333333,
+                "hi": 11.833333333333334
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.5762711864406779,
+                  "lo": 0.440528302995708,
+                  "hi": 0.6903323828791098,
+                  "at_risk": 34
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.3220338983050848,
+                  "lo": 0.20783935198380304,
+                  "hi": 0.44163869460122057,
+                  "at_risk": 20
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.05720338983050849,
+                  "lo": 0.015447457935893263,
+                  "hi": 0.14044273991288395,
+                  "at_risk": 3
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.0190677966101695,
+                  "lo": 0.0015867491120198519,
+                  "hi": 0.08782253695203268,
+                  "at_risk": 1
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": null,
+                  "lo": null,
+                  "hi": null,
+                  "at_risk": 0
+                }
+              ],
+              "left_truncated": 0
+            },
+            "forced equipment: nuclear_island": {
+              "n": 7,
+              "events": 6,
+              "censored": 1,
+              "median_hours": {
+                "estimate": 53.43333333333333,
+                "lo": 24.0,
+                "hi": 177.0
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 1.0,
+                  "lo": 1.0,
+                  "hi": 1.0,
+                  "at_risk": 6
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.8333333333333334,
+                  "lo": 0.27311006597936593,
+                  "hi": 0.9747133270509547,
+                  "at_risk": 6
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.16666666666666669,
+                  "lo": 0.00772241483659856,
+                  "hi": 0.5168080414697211,
+                  "at_risk": 1
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.0,
+                  "lo": null,
+                  "hi": null,
+                  "at_risk": 0
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0,
+                  "lo": null,
+                  "hi": null,
+                  "at_risk": 0
+                }
+              ],
+              "left_truncated": 1
+            }
+          },
+          "lower": {
+            "all events": {
+              "n": 7517,
+              "events": 7366,
+              "censored": 151,
+              "median_hours": {
+                "estimate": 28.633333333333333,
+                "lo": 26.316666666666666,
+                "hi": 30.716666666666665
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.7460400029966068,
+                  "lo": 0.7359123299498525,
+                  "hi": 0.7558464203845874,
+                  "at_risk": 5468
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.5196436332771472,
+                  "lo": 0.5081386864524666,
+                  "hi": 0.5310157511314665,
+                  "at_risk": 3816
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.12019261348970957,
+                  "lo": 0.11281027937441292,
+                  "hi": 0.12782245866292663,
+                  "at_risk": 859
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.03663761397408978,
+                  "lo": 0.03249477132605312,
+                  "hi": 0.041135421245588895,
+                  "at_risk": 275
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.002021269506517054,
+                  "lo": 0.001270528968647572,
+                  "hi": 0.003113324555907194,
+                  "at_risk": 21
+                }
+              ],
+              "left_truncated": 187
+            },
+            "forced, equipment cause": {
+              "n": 3972,
+              "events": 3927,
+              "censored": 45,
+              "median_hours": {
+                "estimate": 47.2,
+                "lo": 45.5,
+                "hi": 48.916666666666664
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.8417913067944708,
+                  "lo": 0.8300060955768378,
+                  "hi": 0.8528334957524202,
+                  "at_risk": 3311
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.6963891801067091,
+                  "lo": 0.681756411491141,
+                  "hi": 0.7104991006906014,
+                  "at_risk": 2744
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.101392124854333,
+                  "lo": 0.09219645585765114,
+                  "hi": 0.1110829656156464,
+                  "at_risk": 397
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.019639035339687715,
+                  "lo": 0.015599628205547719,
+                  "hi": 0.024411306175404088,
+                  "at_risk": 74
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.002757070515432106,
+                  "lo": 0.0014464142648319225,
+                  "hi": 0.004931328820836814,
+                  "at_risk": 10
+                }
+              ],
+              "left_truncated": 40
+            }
+          },
+          "upper": {
+            "all events": {
+              "n": 7517,
+              "events": 7366,
+              "censored": 151,
+              "median_hours": {
+                "estimate": 34.11666666666667,
+                "lo": 32.38333333333333,
+                "hi": 36.266666666666666
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.7823328894909487,
+                  "lo": 0.772707672575396,
+                  "hi": 0.7916073799666783,
+                  "at_risk": 5734
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.5657664711896427,
+                  "lo": 0.5543323970059463,
+                  "hi": 0.5770285576800922,
+                  "at_risk": 4151
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.12283861454878638,
+                  "lo": 0.1153855586430808,
+                  "hi": 0.1305360455941676,
+                  "at_risk": 879
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.03728952771867884,
+                  "lo": 0.033110814198189384,
+                  "hi": 0.041821897001464735,
+                  "at_risk": 280
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.00212887518225806,
+                  "lo": 0.0013519203489953408,
+                  "hi": 0.0032493399929090865,
+                  "at_risk": 22
+                }
+              ],
+              "left_truncated": 187
+            },
+            "forced, equipment cause": {
+              "n": 3972,
+              "events": 3927,
+              "censored": 45,
+              "median_hours": {
+                "estimate": 50.93333333333333,
+                "lo": 49.06666666666667,
+                "hi": 52.71666666666667
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.8847735035188682,
+                  "lo": 0.8743796280652175,
+                  "hi": 0.894360098688299,
+                  "at_risk": 3480
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.7523323684593096,
+                  "lo": 0.7385353766516496,
+                  "hi": 0.7655213209862003,
+                  "at_risk": 2964
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.10520054312805625,
+                  "lo": 0.09584587615289605,
+                  "hi": 0.1150419850136653,
+                  "at_risk": 413
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.019882988276194107,
+                  "lo": 0.015818084314169045,
+                  "hi": 0.024679189208180602,
+                  "at_risk": 75
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0027501793289140507,
+                  "lo": 0.0014417992018321802,
+                  "hi": 0.004921893975596361,
+                  "at_risk": 10
+                }
+              ],
+              "left_truncated": 40
+            }
+          },
+          "censored": {
+            "all events": {
+              "n": 7517,
+              "events": 6711,
+              "censored": 806,
+              "median_hours": {
+                "estimate": 33.68333333333333,
+                "lo": 31.783333333333335,
+                "hi": 36.016666666666666
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.7745918830051325,
+                  "lo": 0.7646751065338059,
+                  "hi": 0.7841518748029632,
+                  "at_risk": 5468
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.5483878173248078,
+                  "lo": 0.5366749277669336,
+                  "hi": 0.5599368028587477,
+                  "at_risk": 3816
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.13712792434133816,
+                  "lo": 0.1289368642166187,
+                  "hi": 0.14556951310264338,
+                  "at_risk": 859
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.04976743293517948,
+                  "lo": 0.04450416827297607,
+                  "hi": 0.05543017456787066,
+                  "at_risk": 275
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.005016428357677863,
+                  "lo": 0.00331976044598164,
+                  "hi": 0.0073572472085042745,
+                  "at_risk": 21
+                }
+              ],
+              "left_truncated": 187
+            },
+            "forced, equipment cause": {
+              "n": 3972,
+              "events": 3521,
+              "censored": 451,
+              "median_hours": {
+                "estimate": 52.11666666666667,
+                "lo": 50.46666666666667,
+                "hi": 53.95
+              },
+              "grid": [
+                {
+                  "hours": 6.0,
+                  "survival": 0.8799925762290134,
+                  "lo": 0.8691987326555819,
+                  "hi": 0.8899529509286019,
+                  "at_risk": 3311
+                },
+                {
+                  "hours": 24.0,
+                  "survival": 0.7405202683138677,
+                  "lo": 0.7261773561685807,
+                  "hi": 0.7542441610100271,
+                  "at_risk": 2744
+                },
+                {
+                  "hours": 168.0,
+                  "survival": 0.11992106872373269,
+                  "lo": 0.1093744217760076,
+                  "hi": 0.13098214902299252,
+                  "at_risk": 397
+                },
+                {
+                  "hours": 720.0,
+                  "survival": 0.029116128658503493,
+                  "lo": 0.023484817095683737,
+                  "hi": 0.035655928697951894,
+                  "at_risk": 74
+                },
+                {
+                  "hours": 2160.0,
+                  "survival": 0.0057200364177291164,
+                  "lo": 0.0031290526371013446,
+                  "hi": 0.009817035279993926,
+                  "at_risk": 10
+                }
+              ],
+              "left_truncated": 40
+            }
+          }
+        },
+        "dropped": {
+          "primary": {
+            "no_usable_end": 1,
+            "exit_not_after_entry": 0,
+            "floored_to_minimum": 17
+          },
+          "lower": {
+            "no_usable_end": 1,
+            "exit_not_after_entry": 0,
+            "floored_to_minimum": 248
+          },
+          "upper": {
+            "no_usable_end": 1,
+            "exit_not_after_entry": 0,
+            "floored_to_minimum": 11
+          },
+          "censored": {
+            "no_usable_end": 1,
+            "exit_not_after_entry": 0,
+            "floored_to_minimum": 248
+          }
+        },
+        "sensitivities_forced_equipment": {
+          "as_primary": {
+            "n": 3972,
+            "events": 3927,
+            "censored": 45,
+            "median_hours": {
+              "estimate": 48.5,
+              "lo": 46.78333333333333,
+              "hi": 50.75
+            },
+            "survival_at_7_days": 0.10266173341320446
+          },
+          "hand_off_pairs_merged": {
+            "n": 3675,
+            "events": 3629,
+            "censored": 46,
+            "median_hours": {
+              "estimate": 53.4,
+              "lo": 51.483333333333334,
+              "hi": 55.083333333333336
+            },
+            "survival_at_7_days": 0.11404264891930388
+          },
+          "events_in_an_overlap_dropped": {
+            "n": 3833,
+            "events": 3789,
+            "censored": 44,
+            "median_hours": {
+              "estimate": 48.15,
+              "lo": 46.266666666666666,
+              "hi": 50.166666666666664
+            },
+            "survival_at_7_days": 0.09821568563186008
+          },
+          "left_truncated_dropped": {
+            "n": 3932,
+            "events": 3890,
+            "censored": 42,
+            "median_hours": {
+              "estimate": 48.483333333333334,
+              "lo": 46.733333333333334,
+              "hi": 50.7
+            },
+            "survival_at_7_days": 0.10288576625694026
+          },
+          "cause_from_latest_printed_reason": {
+            "n": 3972,
+            "events": 3927,
+            "censored": 45,
+            "median_hours": {
+              "estimate": 48.5,
+              "lo": 46.78333333333333,
+              "hi": 50.75
+            },
+            "survival_at_7_days": 0.10266173341320446
+          },
+          "cause_from_longest_printed_reason": {
+            "n": 3994,
+            "events": 3949,
+            "censored": 45,
+            "median_hours": {
+              "estimate": 48.766666666666666,
+              "lo": 47.0,
+              "hi": 50.88333333333333
+            },
+            "survival_at_7_days": 0.1035832729429576
+          },
+          "post hoc: fragments merged by state, unit and start": {
+            "n": 3965,
+            "events": 3920,
+            "censored": 45,
+            "median_hours": {
+              "estimate": 48.516666666666666,
+              "lo": 46.916666666666664,
+              "hi": 50.766666666666666
+            },
+            "survival_at_7_days": 0.10279244587806259
+          }
+        }
+      },
+      "causes": {
+        "mapping_reproduces_register": {
+          "events": 7518,
+          "differ": 0
+        },
+        "events_by_cause_group_and_class": {
+          "auxiliaries": {
+            "forced": 474,
+            "other": 157,
+            "planned": 0
+          },
+          "boiler": {
+            "forced": 2450,
+            "other": 525,
+            "planned": 0
+          },
+          "control_instrumentation": {
+            "forced": 59,
+            "other": 50,
+            "planned": 0
+          },
+          "generator_electrical": {
+            "forced": 569,
+            "other": 344,
+            "planned": 0
+          },
+          "non_equipment": {
+            "forced": 1429,
+            "other": 433,
+            "planned": 3
+          },
+          "nuclear_island": {
+            "forced": 7,
+            "other": 0,
+            "planned": 0
+          },
+          "planned_work": {
+            "forced": 22,
+            "other": 12,
+            "planned": 287
+          },
+          "turbine": {
+            "forced": 413,
+            "other": 175,
+            "planned": 0
+          },
+          "unknown": {
+            "forced": 75,
+            "other": 24,
+            "planned": 10
+          }
+        },
+        "forced_events": {
+          "all": 5498,
+          "equipment_cause": 3972,
+          "non_equipment_cause": 1429,
+          "other_cause_unknown_or_planned_work": 97,
+          "share_equipment_cause": 0.7224445252819207
+        },
+        "non_equipment_split": {
+          "reserve_or_low_schedule": 1654,
+          "grid_or_commercial": 142,
+          "fuel_or_water_supply": 60,
+          "other_non_equipment": 9
+        },
+        "leading_word_boundary_variant": {
+          "events_whose_group_changes": 0,
+          "share": 0.0,
+          "largest_changes": []
+        },
+        "page_break_variants": {
+          "events_with_more_than_one_printed_reason": 341,
+          "group_changes_if_latest_reason_only": 0,
+          "group_changes_if_longest_reason": 72
+        }
+      },
+      "events_by_class_and_end_kind": {
+        "forced": {
+          "not_published": 535,
+          "ongoing_at_window_end": 119,
+          "published_return": 4844,
+          "published_return_before_start": 0
+        },
+        "other": {
+          "not_published": 60,
+          "ongoing_at_window_end": 15,
+          "published_return": 1644,
+          "published_return_before_start": 1
+        },
+        "planned": {
+          "not_published": 60,
+          "ongoing_at_window_end": 17,
+          "published_return": 223,
+          "published_return_before_start": 0
+        }
+      },
+      "concentration": {
+        "units": 668,
+        "stations": 221,
+        "share_of_events_top_3_stations": 0.15429635541367384,
+        "share_of_events_top_10_stations": 0.25458898643256184,
+        "top_3_stations": [
+          {
+            "station": "SHREE CEMENT LTD TPS",
+            "events": 853
+          },
+          {
+            "station": "WANAKBORI TPS",
+            "events": 158
+          },
+          {
+            "station": "OBRA TPS",
+            "events": 149
+          }
+        ]
+      },
+      "roster": {
+        "units_with_an_event": 667,
+        "min_coverage": 0.9,
+        "roster_available": false,
+        "passes": false,
+        "note": "No independent unit list was supplied. Units seen in the outage rows are not independent: they are the units that had an event, so they cannot supply units at risk with none."
+      },
+      "decision": "descriptive_only: no rates, no AUC"
+    }
+  }
+}

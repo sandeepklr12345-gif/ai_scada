@@ -1,0 +1,130 @@
+{
+  "name": "Simulated plant process-value forecasting, research recipe: data, baseline, measures and pass rules",
+  "version": 2,
+  "declared": "2026-11-28, before any data for this version was made or any model was trained",
+  "replaces": "Version 1 (gradient-boosted trees at 5, 15 and 30 min, commit 5c2900c; 20 of 24 pairs passed). At the user's request the forecaster now follows the research page's 600 MW recipe (scripts/modeling/freeze_600mw_models.py, scripts/dataset_creation/600mw/). Version 1's data and test set are not reused.",
+  "status": "Simulated plant only. A result here shows that the AI can read this simulator; it says nothing about a real plant.",
+  "layer": "AI layer 1 of 3 on top of the simulated plant: 1 forecasting (this protocol), 2 outage analysis (config/simulated_lives_protocol.json), 3 decision support (scripts/simulator/advice.py).",
+  "data": {
+    "seed": 2026112802,
+    "episodes": {
+      "train": 300,
+      "validation": 60,
+      "test": 80
+    },
+    "split": "by whole episode; no episode is in two sets",
+    "engine": "scripts/simulator/engine.py itself, stepped one second at a time, as in the live service",
+    "episode_hours": 12,
+    "start_clock_s": "uniform 0 to 86400, so every time of day and weather phase is seen",
+    "start_load_mw": [
+      300,
+      580
+    ],
+    "sample_every_s": 10,
+    "sample": "Every tag of the engine and the six loop setpoints, as the live service records them (one-second values with their noise, no averaging).",
+    "operator": {
+      "load_setpoint": {
+        "mean_gap_minutes": 45,
+        "range_mw": [
+          280,
+          600
+        ]
+      },
+      "steam_temperature_setpoint": {
+        "mean_gap_minutes": 240,
+        "range_c": [
+          530,
+          544
+        ]
+      },
+      "condenser_pressure_setpoint": {
+        "mean_gap_minutes": 360,
+        "range_kpa": [
+          6.2,
+          7.5
+        ]
+      },
+      "gaps": "exponential; pressure and oxygen setpoints follow the load curve as in the live default"
+    },
+    "fault": {
+      "chance_per_episode": 0.3,
+      "one_of": [
+        "tube_leak",
+        "bearing_wear",
+        "condenser_fouling",
+        "mill_blockage",
+        "sensor_drift",
+        "stuck_governor"
+      ],
+      "on_at_hours": [
+        1,
+        11
+      ],
+      "stays_on": true
+    },
+    "end": "An episode ends at its first sample with the unit not RUNNING (a trip) or at 12 hours."
+  },
+  "step": "2 minutes, as the research data. Each value is the mean of the 12 ten-second samples of its 2 minutes.",
+  "origins": "One forecast origin every 2 minutes of simulation time, from 22 minutes into the episode on, while the unit has been RUNNING for the 22 minutes before it and stays RUNNING up to the forecast time.",
+  "inputs": {
+    "recipe": "Research feature set D, mapped to the simulator: every current reading, the time of day, and lags of the key readings.",
+    "current": "The 2-minute mean of every engine tag (scripts/simulator/engine.py TAGS). Loop setpoints are not inputs, as the research data had none.",
+    "time": "hour and minute of the simulation clock at the origin. Research's day_of_week and day_of_month are left out: the simulator has no calendar.",
+    "lags": {
+      "steps": [
+        1,
+        2,
+        5,
+        10
+      ],
+      "minutes": [
+        2,
+        4,
+        10,
+        20
+      ],
+      "tags": [
+        "power",
+        "feedwater_flow",
+        "steam_pressure",
+        "steam_temperature",
+        "steam_flow",
+        "oxygen",
+        "drum_level",
+        "condenser_pressure",
+        "turbine_bearing_temperature",
+        "generator_winding_temperature"
+      ],
+      "why": "The research lagged power, feedwater, steam pressure, steam temperature, steam flow and oxygen; the four other forecast tags are added so that every target has its own lags, as power did in the research."
+    },
+    "never": "Wear, damage, fault and machine hours are never inputs."
+  },
+  "targets": {
+    "tags": [
+      "power",
+      "steam_pressure",
+      "steam_temperature",
+      "drum_level",
+      "oxygen",
+      "condenser_pressure",
+      "turbine_bearing_temperature",
+      "generator_winding_temperature"
+    ],
+    "horizons_minutes": [
+      2,
+      10,
+      30
+    ],
+    "value": "The absolute 2-minute mean ending at origin plus the horizon (research: the power value 1, 5 and 15 two-minute rows ahead)."
+  },
+  "model": "One scikit-learn LinearRegression per tag and horizon with default settings, as the research's frozen models; predicting the absolute value. No scaling, no tuning. Validation is used only to set the 80 % interval: the 10th and 90th percentile of the validation errors are added to the point forecast (the research had no interval; it is kept for the screen).",
+  "baseline": "Persistence: the origin's 2-minute mean, with its own 80 % interval set the same way on validation.",
+  "measures": [
+    "mean absolute error in the tag's unit",
+    "share of test targets inside the 80 % interval",
+    "RMSE and R^2, reported as in the research, not used to pass"
+  ],
+  "pass_per_tag_and_horizon": "PASSED when, on the test episodes, the AI's mean absolute error is at most 0.9 times persistence's and its 80 % interval holds between 0.75 and 0.85 of the targets. Otherwise FAILED, and the live screen shows persistence for that tag and horizon and says so.",
+  "test_once": "The test episodes are read once, after the model file and its hash are fixed. The report records both hashes.",
+  "live": "In the running simulator each forecast is scored when its time comes; the rolling error of the AI and of persistence is shown next to the forecast. Decision support may warn that a forecast crosses an alarm limit, only for tag-horizon pairs that PASSED; a warning never sends a command."
+}

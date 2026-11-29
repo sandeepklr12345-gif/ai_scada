@@ -22,3 +22,15 @@ pydantic
 # MQTT replay integration and subscriber HTTP requests
 paho-mqtt>=2.0
 requests
+
+# Declared explicitly because scripts import them directly
+threadpoolctl
+
+# Tests: pytest, and httpx because fastapi.testclient needs it
+pytest
+httpx
+
+# Optional, not installed by default: only scripts/performance/benchmark_600mw_runtime.py imports torch
+# torch
+#
+# System tool, not a Python package: the CEA and outage-register audits call poppler's `pdftotext` on PATH

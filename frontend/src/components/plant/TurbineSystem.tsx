@@ -10,7 +10,7 @@ import {
   metal,
   type CylinderPlacement,
 } from './industrial'
-import { VISUAL_ONLY_DRIVE } from './motion'
+import { rotorRate } from './drive'
 
 const turbineStages = [
   { x: -2.3, radius: 0.88, length: 2.1 },
@@ -143,7 +143,7 @@ function TurbineStageShell({
 function TurbineRotor() {
   const rotor = useRef<THREE.Group>(null)
   useFrame((_, delta) => {
-    if (rotor.current) rotor.current.rotation.x += delta * (1.6 + VISUAL_ONLY_DRIVE.turbineSpeed * 2.2)
+    if (rotor.current) rotor.current.rotation.x += delta * rotorRate()
   })
 
   return (
@@ -193,9 +193,9 @@ function AxialRotorBladeRow({ outerRadius, chord, count }: (typeof rotorBladeRow
       name="CurvedAxialTurbineBlades"
     >
       <meshStandardMaterial
-        color="#bac3c2"
-        metalness={0.82}
-        roughness={0.31}
+        color="#BABFBA"
+        metalness={0.15}
+        roughness={0.5}
         side={THREE.DoubleSide}
       />
     </instancedMesh>

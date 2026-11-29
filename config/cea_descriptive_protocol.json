@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-19T16:37:38Z",
+  "declaration": "Written before any CEA duration, survival curve, grouping gap, hand-off, overlap or first-listing lag was computed. scripts/outage_risk/cea_descriptive.py reads every setting below from this file and records its SHA-256 in the report. Not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+  "seen_before_declaring": [
+    "The register's headline counts: 7,752 CEA events on 797 units; end kinds published_return 6,749, not_published 849, ongoing_at_window_end 153, published_return_before_start 1; 187 left-truncated; cause groups boiler 3,026, non_equipment 1,948, generator_electrical 920, auxiliaries 661, turbine 605, planned_work 342, unknown 132, control_instrumentation 111, nuclear_island 7.",
+    "The builder's code (grouping key, IST assumption, class and cause rules) and the cause mapping file.",
+    "The earlier audit: every parsed daily row matches its PDF text; all 365 report days are present.",
+    "Not seen: durations, survival curves, presence gaps, hand-offs, overlaps, listing lags, class split, cause texts."
+  ],
+  "window": {
+    "first_report_day": "2025-11-11",
+    "last_report_day": "2026-11-10",
+    "clock": "the report's own clock, assumed IST (UTC+05:30); the window ends at 00:00 of the day after the last report day"
+  },
+  "grouping": {
+    "key": [
+      "station",
+      "unit_no",
+      "start"
+    ],
+    "normalised_key": "station upper-cased with every non-alphanumeric removed, unit_no stripped and upper-cased, start unchanged",
+    "presence_gap": "report days between an event's first and last listing on which it is not listed",
+    "hand_off": "a not_published event A and another event B of the same station and unit_no, B first listed the day after A's last listing, B's start after A's start; sensitivity merges each pair (start of A, end of B)",
+    "same_day_duplicates": "report days on which one station and unit_no is listed with two or more distinct start times",
+    "overlap": "events of one unit whose intervals overlap, interval end = published return, else end of the last listing day, else the window end",
+    "pdf_recall": "per PDF, date-time tokens in the text against parsed start times plus parsed return times"
+  },
+  "sample": {
+    "n_per_stratum": 10,
+    "seed": 20261119,
+    "strata_in_order": [
+      "published_return, duration under 24 h",
+      "published_return, 24 h to under 168 h",
+      "published_return, 168 h or more",
+      "not_published",
+      "ongoing_at_window_end",
+      "left_truncated",
+      "reason printed differently on different days",
+      "member of a hand-off pair",
+      "listed on one report day only",
+      "has a presence gap"
+    ],
+    "rule": "each stratum draws up to n_per_stratum events not already drawn, at random with the seed; fewer if fewer qualify",
+    "checks_per_event": "the parsed row on the first and last listing day and on up to 3 interior listing days must match the PDF text strictly; the day before the first listing and the day after the last listing (where inside the window) must not hold a row of the same station, unit_no and start",
+    "pass": "all checks of the event pass; a window-only match is reported separately and does not count as pass"
+  },
+  "clock_checks": [
+    "rows whose start or return time is later than the end of their own report day",
+    "share of starts at 00:00 and at minute 00, against 1/1440 and 1/60 if times were spread evenly",
+    "hour-of-day shares of starts and returns",
+    "share of events whose calendar date would change if the clock were UTC instead of IST",
+    "for published returns, days between the return date and the last listing day"
+  ],
+  "observation": [
+    "hours from start to first listing for events that start inside the window",
+    "share of events first listed on their start date",
+    "closed events shorter than 24 h and their first-listing lag"
+  ],
+  "survival": {
+    "estimator": "Kaplan-Meier with delayed entry, log-log 95% interval",
+    "time_unit_hours": true,
+    "floor_hours": 0.016667,
+    "entry": "0 for events starting inside the window; window start minus event start for left_truncated events",
+    "dropped": [
+      "published_return_before_start",
+      "events whose exit time is before their entry time"
+    ],
+    "ongoing_at_window_end": "right-censored at the window end",
+    "published_return": "event at the published return",
+    "not_published_treatments": {
+      "primary": "event at the end of the last listing day (the row leaves the report the day after the unit returns)",
+      "lower": "event at the start of the last listing day",
+      "upper": "event at the end of the day after the last listing day",
+      "censored": "right-censored at the start of the last listing day"
+    },
+    "grid_hours": [
+      6,
+      24,
+      168,
+      720,
+      2160
+    ],
+    "groups": [
+      "all events",
+      "outage_class_norm: planned, forced, other",
+      "forced by cause: equipment (boiler, turbine, generator_electrical, auxiliaries, control_instrumentation, nuclear_island), non_equipment, other cause (unknown, planned_work)",
+      "forced equipment, each cause group separately"
+    ],
+    "alternative_treatments_for": [
+      "all events",
+      "forced equipment"
+    ],
+    "sensitivities_on_forced_equipment": [
+      "hand-off pairs merged",
+      "events in an overlap dropped",
+      "left_truncated events dropped",
+      "cause group from the latest printed reason only",
+      "cause group from the longest printed reason"
+    ]
+  },
+  "cause": {
+    "equipment_groups": [
+      "boiler",
+      "turbine",
+      "generator_electrical",
+      "auxiliaries",
+      "control_instrumentation",
+      "nuclear_island"
+    ],
+    "non_equipment_split_patterns": {
+      "reserve_or_low_schedule": "RSD|RESERVE SHUT|LOW SCHEDULE|STANDBY|CONSERVATION OF MAIN FUEL",
+      "fuel_or_water_supply": "COAL SHORTAGE|FUEL SUPPLY|NO FUEL|WET / POOR QUALITY COAL|LIGNITE SHORTAGE|WATER SHORTAGE",
+      "grid_or_commercial": "POWER PURCHASE|GRID|TRANSMISSION|COMMERCIAL",
+      "other_non_equipment": "everything else in non_equipment"
+    },
+    "mapping_checks": [
+      "the register's cause_group equals the mapping applied to cause_text_source",
+      "the mapping with a leading word boundary on every pattern: share of events whose group changes and the largest changes"
+    ]
+  },
+  "roster": {
+    "need": "an independent list of all thermal units (station, unit_no), not built from the outage rows, covering at least 90% of the units that have an event after name normalisation",
+    "min_coverage": 0.9,
+    "if_absent": "no rates and no AUC: events per unit-year and any risk model need units that had no event",
+    "units_seen_in_outage_rows_is_not_independent": true
+  },
+  "decision": "descriptive only unless the roster test passes. If it passes, rates may be considered in a separate declared step; this module computes none."
+}

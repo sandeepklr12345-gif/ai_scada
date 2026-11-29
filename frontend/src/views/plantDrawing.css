@@ -1,0 +1,29 @@
+/* The plant drawing. Tokens only. */
+.pd-eq { fill: var(--color-surface-panel); stroke: var(--color-border-strong); stroke-width: 1.6; }
+.pd-eq--static { fill: none; }
+.pd-eq--sel { fill: var(--color-surface-raised); stroke: var(--color-text-primary); stroke-width: 2.6; }
+.pd-hit { cursor: pointer; }
+.pd-hit:focus { outline: none; }
+.pd-hit:focus-visible .pd-eq { stroke: var(--color-border-focus); stroke-width: 3.4; }
+.pd-hit:focus-visible .pd-hit-line { stroke: var(--color-border-focus); stroke-opacity: 0.55; }
+.pd-hit-line { fill: none; stroke: transparent; stroke-width: 16; }
+.pd-line { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.pd-line--sel { stroke-width: 4; }
+.pd-line--steam { stroke: var(--color-flow-steam); }
+.pd-line--feed { stroke: var(--color-flow-feedwater); }
+.pd-line--cool { stroke: var(--color-flow-cooling); }
+.pd-line--coal { stroke: var(--color-flow-coal); }
+.pd-line--grid { stroke: var(--color-text-secondary); }
+.pd-line--flue { stroke: var(--color-border-strong); stroke-dasharray: 2 4; }
+.pd-stub { fill: none; stroke: var(--color-border-strong); stroke-width: 1.2; }
+.pd-stub--dash { stroke-dasharray: 3 2.4; }
+.pd-shaft { stroke: var(--color-text-secondary); stroke-width: 4; }
+.pd-lab { fill: var(--color-text-muted); font: 400 12px var(--font-sans); }
+.pd-name { fill: var(--color-text-secondary); font: 400 13px var(--font-sans); }
+.pd-val { fill: var(--color-text-primary); font: 600 15px var(--font-sans); font-variant-numeric: tabular-nums; }
+.pd-val--none { fill: var(--color-text-muted); font: 400 12px var(--font-sans); }
+.pd-bub { fill: var(--color-surface-panel); stroke: var(--color-text-primary); stroke-width: 1.6; }
+.pd-bub--derived { stroke: var(--color-series-forecast); }
+.pd-bub--none { stroke: var(--color-border-default); stroke-dasharray: 3 2.4; }
+.pd-bub-t { fill: var(--color-text-primary); font: 600 12px var(--font-sans); text-anchor: middle; dominant-baseline: central; }
+.pd-bub-t--none { fill: var(--color-text-muted); }

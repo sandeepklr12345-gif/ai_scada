@@ -1,6 +1,6 @@
 # AI_SCADA
 
-AI_SCADA is a research and integration project for power output forecasting and industrial control system (ICS) anomaly analysis. It includes a 600 MW unit forecasting path, HAI 23.05 security and anomaly analysis, a FastAPI service, MQTT replay integration, PostgreSQL persistence, decision support logic, and a React plant dashboard.
+AI_SCADA is a research and integration project for power output forecasting and decision support. It includes a 600 MW unit forecasting path, a FastAPI service, MQTT replay integration, PostgreSQL persistence, decision support logic, and a React plant dashboard.
 
 The current runtime validation uses historical data replay. This repository does not establish a connection to a live power plant or authorize control of plant equipment.
 
@@ -24,7 +24,7 @@ Historical 600 MW replay CSV
 
 The adapter reads the replay timestamp and the 71 exact raw source fields. It does not use the replay CSV's already engineered lag or time fields as builder inputs. The FastAPI `/forecast` route receives only the generated 119-feature dictionary. The MQTT subscriber writes the original power measurement and the three forecast outputs after a successful forecast response.
 
-The broader API exposes HAI anomaly analysis, decision support, and latest-record PostgreSQL reads. The React frontend polls `/health`, `/models`, `/runtime/latest`, `/predictions/latest`, `/decision/history`, and `/runtime/raw` approximately once per second. These endpoints provide API status and replay/runtime data; polling them does not establish live physical SCADA ingestion. The dashboard displays available runtime values and decision-support events, while MQTT and database status indicators and several SCADA time-series panels remain unavailable or incomplete.
+The broader API exposes decision support and latest-record PostgreSQL reads. The React frontend polls `/health`, `/models`, `/runtime/latest`, `/predictions/latest`, `/decision/history`, and `/runtime/raw` approximately once per second. These endpoints provide API status and replay/runtime data; polling them does not establish live physical SCADA ingestion. The dashboard displays available runtime values and decision-support events, while MQTT and database status indicators and several SCADA time-series panels remain unavailable or incomplete.
 
 ## 600 MW power forecasting
 
@@ -50,6 +50,8 @@ These metrics describe offline temporal and replay validation. They are not live
 | Historical replay | +2 min | 0.9993 | 2.34 MW |
 | Historical replay | +10 min | 0.9893 | 9.28 MW |
 | Historical replay | +30 min | 0.9413 | 21.75 MW |
+
+**Baseline caveat (added 2026-11-19).** The table has no baseline. Re-scoring the temporal-robustness folds with persistence (forecast = current power) gives RMSE 3.54, 11.68 and 27.92 MW at +2, +10 and +30 min, against 3.64, 12.60 and 34.49 MW for these frozen models, and R² of 0.9983, 0.9808 and 0.8921 for persistence alone. On this one-week file the frozen models therefore do not beat persistence, and the temporal-robustness R² values should not be read as forecast skill. The historical-replay rows were not re-scored. See `docs/MODEL_CARD_unit1_forecast.md` and `scripts/forecasting_eval/unit1_eval.py`.
 
 ## Runtime feature construction
 
@@ -88,27 +90,27 @@ These checks cover runtime feature construction, MQTT-shaped messages, direct fr
 
 ## FastAPI service
 
-The application is `scripts/api/main.py`. It loads the 600 MW forecast models, HAI Candidate C anomaly engine, HAI attack-classifier components, decision engine, and PostgreSQL storage helper.
+The application is `scripts/api/main.py`. It loads the 600 MW forecast models, decision engine, and PostgreSQL storage helper.
 
 | Method | Endpoint | Implemented behavior |
 |---|---|---|
 | GET | `/health` | Reports API service status. |
 | GET | `/models` | Reports model names, horizons, feature counts, and supported domains. |
 | POST | `/forecast` | Accepts `{"features": {name: number}}` and returns `power_2min`, `power_10min`, and `power_30min`. |
-| POST | `/anomaly` | Runs the HAI 23.05 Candidate C streaming anomaly inference. |
-| POST | `/decision` | Evaluates a supported 600 MW or HAI feature schema and returns a decision level and action. |
+| POST | `/decision` | Evaluates a 600 MW feature set and returns a decision level and action. Any other feature schema is refused with 422. |
 | GET | `/runtime/latest` | Reads the latest configured measurement from PostgreSQL. |
 | GET | `/predictions/latest` | Reads the latest three configured forecast predictions from PostgreSQL. |
+| GET | `/runtime/series` | Reads the newest replay's measured generator power from PostgreSQL with the forecast made for each moment and the signed residual (`tag=power`, `last=1..720`). Read-only. |
 
 The `/forecast` handler performs model inference in process and does not access PostgreSQL. PostgreSQL is used by the MQTT subscriber for persistence and by the latest-record API endpoints for reads.
 
 From the repository root, a local API process can be started with:
 
 ```powershell
-python -m uvicorn scripts.api.main:app --host 0.0.0.0 --port 8000
+python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-The repository's `start_api.ps1` starts the same app module through its configured WSL environment.
+`start_api.ps1` runs the same command with the Python on PATH and binds to loopback by default (`-BindHost 0.0.0.0` listens on every interface). The API no longer needs the GPU libraries or WSL.
 
 ## PostgreSQL integration
 
@@ -157,17 +159,17 @@ The root `.gitignore` excludes `.env` files. The Python code does not automatica
 - persistent anomaly count of 3 or more → Level 3 (`HUMAN_ONLY`)
 - `INSUFFICIENT_HISTORY` or `UNAVAILABLE` → Level 2 (`APPROVAL_REQUIRED`)
 
-Level 1 is an API decision result. No code path here sends control commands to plant equipment. For 600 MW features, the API reports anomaly assessment as unavailable because no compatible 600 MW anomaly detector is implemented. HAI Candidate C is used only with the HAI input schema.
+Level 1 is an API decision result. No code path here sends control commands to plant equipment. The API reports anomaly assessment as unavailable because no anomaly detector is bundled; the engine acts on an anomaly state supplied by the caller.
 
-## HAI 23.05 security and anomaly analysis
+## Removed: HAI 23.05 security work
 
-The HAI 23.05 work evaluates ICS anomaly and attack behavior in the HAI dataset. It is not a validated detector of physical plant faults. The frozen Candidate C Isolation Forest uses 118 selected features derived by the HAI inference pipeline. Its reported validation F1 scores are approximately 0.235 on Test 1 and 0.197 on Test 2. These are dataset evaluation results, not plant deployment metrics.
-
-The repository also contains attack-label, temporal classifier, calibration, scenario-mapping, and decision-support work. The experimental temporal attack classifier uses 408 features for 39 mechanisms. In the evaluated fixed 0.5 threshold setup, F1 was zero; other threshold sweeps produced only low scores. Its outputs are not validated as reliable operational probabilities or an operational attack classifier. These HAI research results should not be presented as a validated plant-fault detector.
+The HAI 22.04 and 23.05 datasets and everything built on them were removed from this repository on 2026-11-22 (owner's decision): the Candidate C Isolation Forest, the temporal attack classifier, their scripts, models and data, the `/anomaly` route and the HAI branch of `/decision`. HAI is a lab-scale ICS testbed with scripted attacks, which is not the plant-fault or outage question this project asks, and its results (validation F1 about 0.235 and 0.197 for the detector; zero at the fixed 0.5 threshold for the classifier) did not support a detector claim. The files are kept outside the repository; git history still holds the committed versions until it is rewritten.
 
 ## React frontend
 
 The `frontend/` directory contains the React dashboard and interactive plant view. It polls API health, model information, latest runtime records, predictions, decision history, and raw 600 MW telemetry approximately once per second. The displayed values depend on data available through the API and may come from historical replay; this is not proof of live physical SCADA ingestion. MQTT and database status indicators and several live time-series panels remain unavailable or incomplete.
+
+The dashboard still has wording and panels from before the data contract and the HAI removal (a green "LIVE" chip, an attack-classifier row for a model that no longer exists, forecasts with no origin label). `docs/FRONTEND_SPEC.md` lists each one with its file and line, the backend work that comes first, the changes needed, and a small pilot task test. Nothing under `frontend/` has been changed to match it yet.
 
 ## Validation and testing
 
@@ -179,32 +181,38 @@ The repository's validation work covers:
 - MQTT-to-FastAPI forecast validation
 - controlled MQTT replay to PostgreSQL persistence validation
 - 600 MW runtime source-contract validation
-- HAI Candidate C schema and inference validation
 
 The 600 MW MQTT checks use a local broker and the historical publisher. Start the broker if needed, start the selected subscriber or validation script, and run the replay publisher separately. The subscriber tests wait for MQTT messages; they do not launch the publisher. Database-backed validation additionally requires the PostgreSQL environment variables above.
+
+Results of the studies in `reports/` can be checked without the outside data:
+
+```powershell
+python -X utf8 -m scripts.provenance.repro_check --tests
+```
+
+It checks the raw-file hashes, the claims register, the settings-file hashes recorded in each report and the whole test suite. `docs/REPRODUCE.md` has the command for re-running each study and what each check does and does not prove.
 
 ## Repository structure
 
 ```text
 config/                              Project paths and forecasting configuration
 data/
-  raw/                               600 MW, HAI, Steam Generator, and UCI CCPP source data
-  features/                          Model feature data and HAI Candidate C artifacts
+  raw/                               600 MW, Steam Generator, and UCI CCPP source data
+  features/                          Model feature data
   integration/                       Runtime contracts, replay input, validation reports
 models/
   forecasting/600mw/                 Frozen forecast models and feature manifest
-  attack_classification/hai_2305/    HAI attack-classifier artifacts and evaluations
 frontend/                            React dashboard
 scripts/
   api/                               FastAPI application
   database/                          PostgreSQL storage and database checks
-  decision_support/                  Decision engine and HAI analysis
-  inference/                          Forecast and anomaly inference code
+  decision_support/                  Decision engine
+  inference/                          Forecast inference code
   integration/                        Runtime adapter, feature builder, and contracts
   mqtt/                              Replay publisher and MQTT subscribers/tests
   cleaning/                           Data cleaning
   dataset_creation/                   Dataset and target construction
-  inspection/                         HAI feature and evaluation workflows
+  inspection/                         Raw-data inspection
   modeling/                            Forecast model validation and freezing
   processing/                          Dataset and artifact utilities
   validation/                          Validation report generation
@@ -225,6 +233,8 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
+`requirements-lock.txt` pins the exact versions the checks in `docs/REPRODUCE.md` ran with (Python 3.11.9, Windows); use it instead of `requirements.txt` to match them.
+
 The requirements cover the implemented Python API, frozen model inference, data preparation and validation, PostgreSQL access, and MQTT replay integration. The MQTT subscriber uses the Paho MQTT 2.x callback API. CUDA, PyTorch, CuPy, and cuDF are not required by the documented runtime path; GPU experiments are separate from the supported runtime dependencies.
 
 ## Limitations and current status
@@ -232,6 +242,12 @@ The requirements cover the implemented Python API, frozen model inference, data 
 - The MQTT publisher is a historical replay/test source, not live plant SCADA.
 - PostgreSQL holds replay or reference integration data; this does not demonstrate live SCADA ingestion or a complete 71-variable PostgreSQL source.
 - The 600 MW forecasting models are frozen and infer from exactly 119 runtime-built features; runtime retraining is not implemented.
-- HAI Candidate C and attack-classifier results are research and dataset validation. They are not a validated plant-fault detector or an operationally validated attack-probability service.
+- No anomaly or fault detector is bundled. The decision engine acts on an anomaly state supplied by the caller.
 - Decision support returns a level and action label. It does not autonomously control plant equipment.
 - The React frontend polls the API for runtime records, forecasts, raw 600 MW telemetry, and decision history approximately once per second. This supports replay-backed dashboard updates, not verified live physical SCADA ingestion; MQTT/database status indicators and several live time-series panels remain incomplete.
+
+## Licence
+
+The code in this repository is released under the MIT licence (see `LICENSE`). The licence covers the code only. Data files under `data/raw/` keep their own terms, which are listed in `docs/DATASHEET.md`; the 600 MW workbook has no recorded licence, so do not redistribute it on the strength of the MIT licence.
+
+Results under `reports/outage_risk/` are calculated from third-party data and carry its attribution. Elia open data (Elia Transmission Belgium SA, ODS202 and ODS039) is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); the figures here are modified from it. Contains BMRS data © Elexon Limited copyright and database right 2025-2026 (https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/). The licence notes, and what is still unconfirmed, are in `docs/DATASHEET.md`.

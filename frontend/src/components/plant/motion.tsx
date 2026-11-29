@@ -1,18 +1,11 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { current, running } from './drive'
+import type { DriveName } from './drive'
 import type { Vec3 } from './industrial'
 
-// Unitless visual-only drives. They are animation multipliers, not plant readings.
-// Replace these defaults with normalized live values when an approved data mapping exists.
-export const VISUAL_ONLY_DRIVE = {
-  boilerLoad: 0.55,
-  steamFlow: 0.52,
-  turbineSpeed: 0.7,
-  feedwaterFlow: 0.48,
-  coalFlow: 0.42,
-  coolingFlow: 0.4,
-}
+const MAX_DELTA = 0.1 // a hidden tab or a still scene must not make the parts jump
 
 type FlowingParticlesProps = {
   points: Vec3[]
@@ -20,7 +13,7 @@ type FlowingParticlesProps = {
   count?: number
   radius?: number
   speed?: number
-  drive?: number
+  drive?: DriveName
   offset?: Vec3
   faceted?: boolean
 }
@@ -31,7 +24,7 @@ export function FlowingParticles({
   count = 9,
   radius = 0.055,
   speed = 0.07,
-  drive = 0.5,
+  drive = 'steamFlow',
   offset = [0, 0, 0],
   faceted = false,
 }: FlowingParticlesProps) {
@@ -46,12 +39,15 @@ export function FlowingParticles({
   const offsetVector = useMemo(() => new THREE.Vector3(...offset), [offset])
   const travelAxis = useMemo(() => new THREE.Vector3(0, 1, 0), [])
 
-  useFrame(({ clock }) => {
+  const phase = useRef(0)
+  useFrame((_, delta) => {
     const mesh = instances.current
     if (!mesh) return
     // The route speed remains a visual parameter. Keep a visible, steady transit
     // rate at the offline fallback so flow does not look frozen at low drive.
-    const time = clock.elapsedTime * speed * (0.85 + Math.max(0, drive) * 0.55)
+    const amount = Math.max(0, current[drive])
+    phase.current += Math.min(delta, MAX_DELTA) * speed * running(amount) * (0.85 + amount * 0.55)
+    const time = phase.current
     for (let i = 0; i < count; i += 1) {
       const progress = (i / count + time) % 1
       const point = curve.getPointAt(progress, sample).add(offsetVector)
@@ -82,14 +78,14 @@ export function RisingVapor({
   height = 2,
   radius = 0.26,
   speed = 0.55,
-  drive = 0.5,
+  drive = 'boilerLoad',
   drift = [0.3, 0, 0.25],
 }: {
   count?: number
   height?: number
   radius?: number
   speed?: number
-  drive?: number
+  drive?: DriveName
   drift?: Vec3
 }) {
   const instances = useRef<THREE.InstancedMesh>(null)
@@ -97,10 +93,13 @@ export function RisingVapor({
   const puffColor = useMemo(() => new THREE.Color(), [])
   const texture = useMemo(() => createVaporTexture(), [])
 
-  useFrame(({ clock, camera }) => {
+  const age = useRef(0)
+  useFrame(({ camera }, delta) => {
     const mesh = instances.current
     if (!mesh) return
-    const elapsed = clock.elapsedTime * speed * Math.max(0.4, drive)
+    const on = running(current[drive])
+    age.current += Math.min(delta, MAX_DELTA) * speed * Math.max(0.4, current[drive])
+    const elapsed = age.current
     for (let i = 0; i < count; i += 1) {
       const phase = (i / count + elapsed * 0.36) % 1
       const turbulence = Math.sin(elapsed * 2.2 + i * 1.73)
@@ -115,8 +114,8 @@ export function RisingVapor({
       dummy.rotation.z += sway * 0.055
       const irregular = 1 + turbulence * 0.08
       dummy.scale.set(
-        radius * (0.92 + phase * 1.9) * irregular,
-        radius * (1.5 + phase * 2.25) * (1 - turbulence * 0.035),
+        on * radius * (0.92 + phase * 1.9) * irregular,
+        on * radius * (1.5 + phase * 2.25) * (1 - turbulence * 0.035),
         1,
       )
       dummy.updateMatrix()
@@ -375,7 +374,9 @@ function createFireboxTexture(seed = 8017) {
   return texture
 }
 
-export function FireboxGlow({ drive = 0.55 }: { drive?: number }) {
+export function FireboxGlow() {
+  const group = useRef<THREE.Group>(null)
+  const age = useRef(0)
   const flameTextures = useMemo(
     () => [createFireboxTexture(8017), createFireboxTexture(12931), createFireboxTexture(25403)],
     [],
@@ -388,8 +389,11 @@ export function FireboxGlow({ drive = 0.55 }: { drive?: number }) {
   const hotCores = useRef<Array<THREE.Mesh | null>>([])
   const flameLicks = useRef<Array<THREE.Mesh | null>>([])
 
-  useFrame(({ clock }) => {
-    const time = clock.elapsedTime * (0.9 + drive * 0.22)
+  useFrame((_, delta) => {
+    const drive = current.boilerLoad
+    if (group.current) group.current.visible = drive > 0.02
+    age.current += Math.min(delta, MAX_DELTA) * (0.9 + drive * 0.22)
+    const time = age.current
     for (let index = 0; index < 3; index += 1) {
       const flicker =
         Math.sin(time * 5.1 + index * 1.7) * 0.5 +
@@ -436,7 +440,7 @@ export function FireboxGlow({ drive = 0.55 }: { drive?: number }) {
   })
 
   return (
-    <group name="VisualOnlyFireboxGlow">
+    <group ref={group} name="VisualOnlyFireboxGlow">
       {[-1.12, 0, 1.12].map((x, index) => (
         <group key={x} position={[x, 5.1, 2.69]}>
           <mesh ref={(flame) => { flames.current[index] = flame }} position={[0, 0, 0.005]}>
@@ -517,22 +521,22 @@ export function FireboxGlow({ drive = 0.55 }: { drive?: number }) {
   )
 }
 
-export function RotatingPumpCoupling({ drive = 0.48 }: { drive?: number }) {
+export function RotatingPumpCoupling({ drive = 'feedwaterFlow' }: { drive?: DriveName }) {
   const rotor = useRef<THREE.Group>(null)
   useFrame((_, delta) => {
-    if (rotor.current) rotor.current.rotation.x += delta * (1.8 + drive * 1.5)
+    if (rotor.current) rotor.current.rotation.x += delta * running(current[drive]) * (1.8 + current[drive] * 1.5)
   })
 
   return (
     <group ref={rotor} position={[1.22, 0.72, 0]} name="VisualOnlyPumpCoupling">
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.2, 0.2, 0.08, 16]} />
-        <meshStandardMaterial color="#74838a" metalness={0.7} roughness={0.4} />
+        <meshStandardMaterial color="#7F8580" metalness={0.1} roughness={0.6} />
       </mesh>
       {[0, 1, 2, 3].map((blade) => (
         <mesh key={blade} position={[0, Math.cos((blade * Math.PI) / 2) * 0.12, Math.sin((blade * Math.PI) / 2) * 0.12]} rotation={[(blade * Math.PI) / 2, 0, 0]}>
           <boxGeometry args={[0.045, 0.25, 0.045]} />
-          <meshStandardMaterial color="#aab2b5" metalness={0.6} roughness={0.42} />
+          <meshStandardMaterial color="#BABFBA" metalness={0.1} roughness={0.6} />
         </mesh>
       ))}
     </group>

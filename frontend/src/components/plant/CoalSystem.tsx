@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { Box, Cylinder, Foundation, InstancedBoxes, Member, Pipe, SelectionBounds, metal, type BoxPlacement, type Vec3 } from './industrial'
-import { FlowingParticles, VISUAL_ONLY_DRIVE } from './motion'
+import { FlowingParticles } from './motion'
 
 const coalTransferRoute: Vec3[] = [
   [-11.5, 4.02, 0],
@@ -213,7 +213,7 @@ export default function CoalHandlingSystem({
           material={metal.coal}
           segments={18}
         />
-        <FlowingParticles points={coalTransferRoute} color="#242729" count={8} radius={0.085} speed={0.055} drive={VISUAL_ONLY_DRIVE.coalFlow} offset={[0, 0.15, 0.12]} faceted />
+        <FlowingParticles points={coalTransferRoute} color="#242729" count={8} radius={0.085} speed={0.055} drive="coalFlow" offset={[0, 0.15, 0.12]} faceted />
         {[-0.68, 0, 0.68].map((z) => (
           <Pipe
             key={z}
@@ -231,7 +231,7 @@ export default function CoalHandlingSystem({
             count={4}
             radius={0.07}
             speed={0.045}
-            drive={VISUAL_ONLY_DRIVE.coalFlow}
+            drive="coalFlow"
             offset={[0, 0.13, 0]}
             faceted
           />
@@ -261,7 +261,7 @@ export default function CoalHandlingSystem({
           return (
             <group key={z}>
               <Pipe points={route} radius={0.15} material={metal.coal} segments={26} />
-              <FlowingParticles points={route} color="#343638" count={5} radius={0.066} speed={0.05} drive={VISUAL_ONLY_DRIVE.coalFlow} offset={[0, 0.15, 0.13]} faceted />
+              <FlowingParticles points={route} color="#343638" count={5} radius={0.066} speed={0.05} drive="coalFlow" offset={[0, 0.15, 0.13]} faceted />
             </group>
           )
         })}

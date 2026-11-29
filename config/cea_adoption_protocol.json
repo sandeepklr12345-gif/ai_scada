@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-19T19:22:38Z",
+  "declaration": "Written before the descriptive study was run on the repaired rows and before any PDF check of a repaired event existed. Post hoc: the project owner adopted the repaired CEA events in chat on 2026-11-20 (reply 'Yes, adopt (post hoc)') after the repair had failed one declared acceptance count. Not a registered pre-registration: nothing is committed, so the timestamp and the hashes are the only evidence of order.",
+  "decision": {
+    "adopted": "the repaired daily rows and the events rebuilt from them become the working CEA set for descriptive reporting; the unrepaired run stays as the declared reference and is shown beside it",
+    "label": "post hoc, owner's decision, informed by the numbers below; not independent of them",
+    "declared_repair_verdict_unchanged": "repair failed: events sharing state, unit and start 55 against a declared limit of 29; 47 of the 55 are different stations listed on the same days (post hoc)"
+  },
+  "inputs_fixed_by_hash": {
+    "repair_protocol": {
+      "file": "config/cea_repair_protocol.json",
+      "sha256": "f2e9cb309136467f293b3c52b8df939aa6955df9cfcc649dedf2ac41cf18fef6"
+    },
+    "descriptive_protocol": {
+      "file": "config/cea_descriptive_protocol.json",
+      "sha256": "3965c88b30268f4ecd2108eead4db5b2a7f1bc800601a59edd7b5fdd22365578"
+    },
+    "rule": "the study stops if either file differs from these hashes or if the builder re-implementation does not reproduce every register event on the unrepaired rows"
+  },
+  "seen_before_declaring": [
+    "The repair report: 433 pairs; joined name equals the uncut listing for 400 of 400; 33 of 33 other names plausible; the builder re-implementation reproduces all 7,752 events; events sharing state, unit and start 289 to 55; residual 47 listed together, 6 name changes, 1 spelling, 1 suffix.",
+    "Headline recount of the repaired events: 7,518 events, 668 units, 221 stations; hand-off pairs 500; events in an overlap 268; events with a presence gap 156; events with more than one printed reason 341; median 30.8 h for all events and 48.5 h for forced events with an equipment cause; top 3 stations hold 15.4% (Shree Cement 853).",
+    "All results of the first descriptive study on the unrepaired events, including the 99 of 100 sample result."
+  ],
+  "not_seen": [
+    "Any PDF check of a repaired event, repaired class mix, cause tables, the survival tables other than the two medians above, the other treatments and sensitivities, the clock and observation checks on repaired events."
+  ],
+  "study": {
+    "settings": "exactly config/cea_descriptive_protocol.json: window, ten strata of ten with seed 20261119, grid, four treatments of rows without a return time, groups, sensitivities, cause rules, roster rule (no independent roster means no rates and no AUC)",
+    "events": "the repaired rows go through the builder rules re-implemented in scripts/outage_risk/cea_repair.py; station and reason cells of a pair are joined as declared in the repair protocol",
+    "sample_redrawn": "same seed and strata names, drawn from the repaired events, so the sample is a new one",
+    "listed_checks": "a day on which the event's row was cut at a page break is checked as the two printed halves: the top half (its station and reason text) on page p and the bottom half on page p+1, each by the same strict token match as before; both must be strict",
+    "absent_checks": "the day before the first listing and the day after the last listing: no row of the event's unit and start time with any station text the event was printed under (the joined name and each half)",
+    "recall_check": "date-time tokens in each PDF against the parsed start and return times of the unrepaired rows, because a cut row prints its dates twice"
+  },
+  "reporting": [
+    "Results are reported as they come; no pass mark is set for the sample. Every failing sample event is listed by key.",
+    "The report shows the unrepaired and the repaired headline numbers side by side and carries the repair's declared verdict unchanged.",
+    "Anything added after seeing the repaired sample is labelled post hoc."
+  ],
+  "outputs": {
+    "report": "reports/outage_risk/cea_descriptive_repaired.json and .md"
+  }
+}

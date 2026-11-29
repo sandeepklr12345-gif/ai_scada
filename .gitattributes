@@ -1,2 +1,14 @@
 data/raw/**/*.csv filter=lfs diff=lfs merge=lfs -text
 data/raw/**/*.xlsx filter=lfs diff=lfs merge=lfs -text
+SHA256SUMS text eol=lf
+# Files whose raw bytes are hashed (SHA256SUMS, protocol hashes inside reports, run ids) are stored byte for byte:
+# no line-ending conversion on commit or checkout, so a clone has the bytes the hashes were computed on.
+config/** -text
+reports/** -text
+models/simulated_lives/** -text
+docs/claims_register.csv -text
+scripts/outage_risk/*.py -text
+scripts/data_audit/*.py -text
+scripts/fault_detection/*.py -text
+scripts/forecasting_eval/*.py -text
+scripts/virtual_sensors/*.py -text

@@ -1,0 +1,192 @@
+{
+  "run_id": "20261119T105748Z-6cb3329a",
+  "created_utc": "2026-11-19T10:57:48.875490+00:00",
+  "integrity": {
+    "cea_pdfs": {
+      "checked": 365,
+      "problems": []
+    },
+    "elexon_json": {
+      "checked": 457,
+      "problems": []
+    },
+    "register_csv": {
+      "checked": 1,
+      "problems": []
+    },
+    "merged_repo_manifest": {
+      "checked": 16,
+      "problems": []
+    }
+  },
+  "register_checks": [
+    {
+      "check": "events_CEA_NPP_DGR10",
+      "stated": 7752,
+      "actual": 7752,
+      "ok": true
+    },
+    {
+      "check": "events_ELEXON_REMIT",
+      "stated": 7383,
+      "actual": 7383,
+      "ok": true
+    },
+    {
+      "check": "events_ELIA_ODS202",
+      "stated": 1177,
+      "actual": 1177,
+      "ok": true
+    },
+    {
+      "check": "stations_CEA",
+      "stated": 272,
+      "actual": 272,
+      "ok": true
+    },
+    {
+      "check": "units_CEA",
+      "stated": 797,
+      "actual": 797,
+      "ok": true
+    },
+    {
+      "check": "units_ELEXON",
+      "stated": 104,
+      "actual": 104,
+      "ok": true
+    },
+    {
+      "check": "units_ELIA",
+      "stated": 18,
+      "actual": 18,
+      "ok": true
+    },
+    {
+      "check": "cea_not_stated_class",
+      "stated": 1736,
+      "actual": 1736,
+      "ok": true
+    },
+    {
+      "check": "cea_not_published_end",
+      "stated": 849,
+      "actual": 849,
+      "ok": true
+    },
+    {
+      "check": "cea_ongoing_at_window_end",
+      "stated": 153,
+      "actual": 153,
+      "ok": true
+    },
+    {
+      "check": "cea_left_truncated",
+      "stated": 187,
+      "actual": 187,
+      "ok": true
+    },
+    {
+      "check": "elexon_active",
+      "stated": 2629,
+      "actual": 2629,
+      "ok": true
+    },
+    {
+      "check": "elexon_dismissed",
+      "stated": 2433,
+      "actual": 2433,
+      "ok": true
+    },
+    {
+      "check": "elexon_inactive",
+      "stated": 2321,
+      "actual": 2321,
+      "ok": true
+    },
+    {
+      "check": "cea_daily_rows",
+      "stated": 51952,
+      "actual": 51952,
+      "ok": true
+    },
+    {
+      "check": "unknown_cause_share_CEA_NPP_DGR10",
+      "stated": 0.017,
+      "actual": 0.017,
+      "ok": true
+    },
+    {
+      "check": "unknown_cause_share_ELEXON_REMIT",
+      "stated": 0.22,
+      "actual": 0.22,
+      "ok": true
+    },
+    {
+      "check": "unknown_cause_share_ELIA_ODS202",
+      "stated": 0.55,
+      "actual": 0.55,
+      "ok": true
+    }
+  ],
+  "cea_census": {
+    "rows": 51952,
+    "pdfs": 365,
+    "strict": 51952,
+    "window_only": 0,
+    "fail": 0,
+    "no_anchor": 0,
+    "strict_rate": 1.0,
+    "negative_control": {
+      "rows": 2000,
+      "wrongly_strict": 0,
+      "detected_rate": 1.0
+    },
+    "unconfirmed_rate_ci95": [
+      0.0,
+      7.393971268093171e-05
+    ],
+    "by_month": {
+      "2025-11": {
+        "strict": 3919
+      },
+      "2025-12": {
+        "strict": 5226
+      },
+      "2026-01": {
+        "strict": 4729
+      },
+      "2026-02": {
+        "strict": 4346
+      },
+      "2026-03": {
+        "strict": 4739
+      },
+      "2026-04": {
+        "strict": 3970
+      },
+      "2026-05": {
+        "strict": 3830
+      },
+      "2026-06": {
+        "strict": 3328
+      },
+      "2026-07": {
+        "strict": 4404
+      },
+      "2026-08": {
+        "strict": 4520
+      },
+      "2026-09": {
+        "strict": 3951
+      },
+      "2026-10": {
+        "strict": 3575
+      },
+      "2026-11": {
+        "strict": 1415
+      }
+    },
+    "unconfirmed_rows": []
+  }
+}

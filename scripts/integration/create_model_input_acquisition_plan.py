@@ -21,17 +21,6 @@ FORECAST_MANIFEST = (
     / "600mw_forecasting_feature_manifest.json"
 )
 
-HAI_MANIFEST = (
-    PROJECT_ROOT
-    / "data"
-    / "features"
-    / "hai"
-    / "hai-23.05"
-    / "temporal_representation"
-    / "final_candidate"
-    / "hai_2305_candidate_C_feature_manifest.csv"
-)
-
 OUTPUT_DIR = (
     PROJECT_ROOT
     / "data"
@@ -161,68 +150,6 @@ def load_forecasting_features():
 
 
 # ============================================================
-# LOAD HAI ORIGINAL FEATURES
-# ============================================================
-
-def load_hai_original_features():
-
-    df = pd.read_csv(HAI_MANIFEST)
-
-    print("\nHAI MANIFEST COLUMNS")
-
-    for column in df.columns:
-        print(f"  {column}")
-
-    possible_columns = [
-        "feature",
-        "feature_name",
-        "Feature",
-        "Feature_Name",
-    ]
-
-    feature_column = None
-
-    for column in possible_columns:
-
-        if column in df.columns:
-            feature_column = column
-            break
-
-    if feature_column is None:
-
-        if len(df.columns) == 1:
-            feature_column = df.columns[0]
-
-        else:
-            raise ValueError(
-                "Could not determine HAI feature column."
-            )
-
-    all_features = (
-        df[feature_column]
-        .dropna()
-        .astype(str)
-        .tolist()
-    )
-
-    # Candidate C contains:
-    # 58 original + 30 abs_diff + 30 rolling_std.
-    #
-    # For acquisition planning, we only need the
-    # original SCADA inputs.
-
-    original_features = [
-        feature
-        for feature in all_features
-        if "__abs_diff_1s" not in feature
-        and "__rolling_std_5s" not in feature
-        and "__diff_1s" not in feature
-    ]
-
-    return original_features
-
-
-# ============================================================
 # NORMALIZATION
 # ============================================================
 
@@ -244,7 +171,6 @@ def normalize(name):
 def build_plan():
 
     forecasting_features = load_forecasting_features()
-    hai_features = load_hai_original_features()
 
     postgres_names = set(
         normalize(name)
@@ -284,48 +210,6 @@ def build_plan():
 
             rows.append({
                 "model": "600MW_FORECASTING",
-                "feature": feature,
-                "source_type": "NOT_YET_MAPPED",
-                "source_name": "",
-                "mapping_status": "REQUIRES_REVIEW",
-                "engineering_basis":
-                    "No exact PostgreSQL parameter-name match.",
-                "runtime_available": False,
-                "notes":
-                    "Do not fabricate a mapping."
-            })
-
-    # --------------------------------------------------------
-    # HAI
-    # --------------------------------------------------------
-
-    for feature in hai_features:
-
-        normalized_feature = normalize(feature)
-
-        if normalized_feature in postgres_names:
-
-            info = POSTGRES_PARAMETERS[
-                normalized_feature
-            ]
-
-            rows.append({
-                "model": "HAI_CANDIDATE_C",
-                "feature": feature,
-                "source_type": info["source_type"],
-                "source_name": info["source_name"],
-                "mapping_status": "DIRECT_MATCH",
-                "engineering_basis":
-                    "Exact parameter-name match.",
-                "runtime_available":
-                    info["runtime_available"],
-                "notes": info["notes"],
-            })
-
-        else:
-
-            rows.append({
-                "model": "HAI_CANDIDATE_C",
                 "feature": feature,
                 "source_type": "NOT_YET_MAPPED",
                 "source_name": "",
@@ -384,28 +268,6 @@ def main():
     print(
         "Requires review       : "
         f"{(forecast['mapping_status'] == 'REQUIRES_REVIEW').sum()}"
-    )
-
-    print(
-        "\nHAI CANDIDATE C"
-    )
-
-    hai = plan[
-        plan["model"] == "HAI_CANDIDATE_C"
-    ]
-
-    print(
-        f"Original inputs       : {len(hai)}"
-    )
-
-    print(
-        "Direct matches        : "
-        f"{(hai['mapping_status'] == 'DIRECT_MATCH').sum()}"
-    )
-
-    print(
-        "Requires review       : "
-        f"{(hai['mapping_status'] == 'REQUIRES_REVIEW').sum()}"
     )
 
     print(

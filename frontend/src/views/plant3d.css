@@ -1,0 +1,17 @@
+/* The 3D plant view and its labels. Tokens only. */
+.p3 { margin-top: var(--space-md); border: 1px solid var(--color-border-default); background: var(--color-surface-inset); }
+.p3-stage { position: relative; height: clamp(320px, 56vh, 760px); overflow: hidden; }
+.p3-stage canvas { display: block; }
+.p3-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--color-text-muted); }
+.p3-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); padding: var(--space-xs) var(--space-md); border-top: 1px solid var(--color-border-subtle); color: var(--color-text-secondary); }
+.p3-legend strong { color: var(--color-text-primary); }
+.p3-key { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.p3-swatch { display: inline-block; width: 22px; height: 4px; }
+.p3-swatch--steam { background: var(--color-flow-steam); }
+.p3-swatch--feedwater { background: var(--color-flow-feedwater); }
+.p3-swatch--cooling { background: var(--color-flow-cooling); }
+
+/* System names pinned over the scene: square, ruled, same family as the drawing's labels. They never carry a value.
+   The scene moves them each frame; they stay hidden until it has placed them. */
+.p3-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.p3-label { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; padding: 2px var(--space-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); font-size: 13px; background: var(--color-surface-panel); color: var(--color-text-primary); white-space: nowrap; user-select: none; }

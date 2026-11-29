@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "declared_utc": "2026-11-19T12:00:38Z",
+  "declaration": "Written before the first robustness run. scripts/outage_risk/robustness.py reads every setting below from this file and records its SHA-256 in the report. This is not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+  "primary": {
+    "mode": "strict",
+    "subset": "all units",
+    "horizon_days": 30,
+    "merge_gap_hours": 24,
+    "windows": {
+      "first_test_start": "2024-10-01",
+      "step": "calendar quarter",
+      "min_window_days": 30,
+      "embargo_days": 7,
+      "training": "expanding; rows whose label window ends within horizon + embargo days of the test start are purged"
+    },
+    "headline": "Pooled delta AUC (M1 minus B1) over every rolling test row, with a 95% unit-clustered bootstrap interval, and the number of windows in which AUC(M1) > AUC(B1).",
+    "evidence_of_gain_rule": "M1 is said to improve on the per-unit rate B1 only if the pooled delta-AUC interval excludes zero. Otherwise the result is reported as no demonstrated gain."
+  },
+  "secondary": [
+    "pooled delta AUC M1 vs B2",
+    "pooled Brier skill M1 vs B1",
+    "pooled calibration of M1 (slope, ECE)",
+    "recall and lift of unit-days flagged in the top 10% of units each day (no interval)"
+  ],
+  "descriptive_only": [
+    "the sensitivity grid",
+    "the split by unit type",
+    "within-unit AUC",
+    "feature-group ablation",
+    "M2 gradient boosting"
+  ],
+  "grid": {
+    "horizon_days": [7, 14, 30],
+    "merge_gap_hours": [12, 24, 48],
+    "exclude_test_messages": [false, true],
+    "exclude_uninformative_reasons": [false, true],
+    "folds": ["test_2025", "test_2026"],
+    "note": "All 36 settings x 2 folds are reported; no cell is selected."
+  },
+  "reason_filters": {
+    "test_pattern": "(?:^|[^a-z])test",
+    "uninformative_reasons": ["awaiting information", "no complementary information", "none", "outage", ""],
+    "applies_to": "forced message versions only, judged on each version's own reason"
+  },
+  "capture": {
+    "top_fraction": 0.10,
+    "unit": "unit-days: share of positive unit-days that fall in the top 10% of units by score that day, plus lift over the base rate"
+  },
+  "unit_types": {
+    "source": "ODS039 fuel_classification by exact unit name; units with no match are UNMAPPED",
+    "min_units_with_events_for_interval": 3
+  },
+  "ablation_groups": {
+    "recency": ["log_days_since_forced", "no_prior_forced"],
+    "counts": ["n_forced_7d", "n_forced_30d", "n_forced_90d", "in_forced_now", "past_forced_rate"],
+    "planned": ["planned_start_in_h", "planned_ended_7d"],
+    "size": ["log_pmax"]
+  },
+  "bootstrap": {
+    "n_boot_pooled": 1000,
+    "n_boot_window": 300,
+    "n_boot_grid": 200,
+    "n_boot_fuel": 500,
+    "seed": 20261119
+  },
+  "no_multiplicity_correction": true
+}

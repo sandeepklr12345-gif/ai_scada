@@ -1,0 +1,928 @@
+{
+  "shape": {
+    "train_rows": 698280,
+    "test_rows": 614820,
+    "tags": 21
+  },
+  "time": {
+    "train": {
+      "rows": 698280,
+      "first": "2018-01-01 00:00:00",
+      "last": "2019-04-30 23:59:00",
+      "monotonic": true,
+      "duplicates": 0,
+      "step_seconds": {
+        "60": 698277,
+        "3660": 2
+      },
+      "gaps_over_one_step": 2,
+      "gaps": [
+        {
+          "after": "2018-03-11 01:59:00",
+          "minutes": 61.0
+        },
+        {
+          "after": "2019-03-10 01:59:00",
+          "minutes": 61.0
+        }
+      ]
+    },
+    "test": {
+      "rows": 614820,
+      "first": "2019-05-01 00:00:00",
+      "last": "2020-06-30 23:59:00",
+      "monotonic": true,
+      "duplicates": 0,
+      "step_seconds": {
+        "60": 614818,
+        "3660": 1
+      },
+      "gaps_over_one_step": 1,
+      "gaps": [
+        {
+          "after": "2020-03-08 01:59:00",
+          "minutes": 61.0
+        }
+      ]
+    },
+    "join_gap_minutes": 1.0,
+    "test_continues_train": true
+  },
+  "blank": {
+    "train": {
+      "blank_rows": 11520,
+      "rows_with_some_but_not_all_tags_missing": 0,
+      "missing_cells": 241920,
+      "whole_blank_days": [
+        "2018-02-01",
+        "2018-03-01",
+        "2018-05-01",
+        "2018-06-01",
+        "2018-07-01",
+        "2018-08-01",
+        "2018-10-01",
+        "2019-01-01"
+      ],
+      "whole_blank_days_on_first_of_month": 8,
+      "partly_blank_days": []
+    },
+    "test": {
+      "blank_rows": 12960,
+      "rows_with_some_but_not_all_tags_missing": 0,
+      "missing_cells": 272160,
+      "whole_blank_days": [
+        "2019-06-01",
+        "2019-08-01",
+        "2019-10-01",
+        "2019-12-01",
+        "2020-01-01",
+        "2020-02-01",
+        "2020-03-01",
+        "2020-05-01",
+        "2020-06-01"
+      ],
+      "whole_blank_days_on_first_of_month": 9,
+      "partly_blank_days": []
+    }
+  },
+  "flat_together": {
+    "train": {
+      "0.25": {
+        "flagged_minutes": 181348,
+        "share_of_non_blank_minutes": 0.2640631370493331,
+        "longest_stretch": {
+          "start": "2018-04-02 13:29:00",
+          "end": "2018-04-30 23:59:00",
+          "minutes": 40951
+        }
+      },
+      "0.5": {
+        "flagged_minutes": 61848,
+        "share_of_non_blank_minutes": 0.09005766206535035,
+        "longest_stretch": {
+          "start": "2018-11-16 12:01:00",
+          "end": "2018-11-28 07:27:00",
+          "minutes": 17007
+        }
+      },
+      "0.75": {
+        "flagged_minutes": 7683,
+        "share_of_non_blank_minutes": 0.011187314345622925,
+        "longest_stretch": {
+          "start": "2018-11-10 03:32:00",
+          "end": "2018-11-10 12:43:00",
+          "minutes": 552
+        }
+      },
+      "0.9": {
+        "flagged_minutes": 24,
+        "share_of_non_blank_minutes": 3.4946706272933774e-05,
+        "longest_stretch": {
+          "start": "2018-11-01 18:23:00",
+          "end": "2018-11-01 18:37:00",
+          "minutes": 15
+        }
+      }
+    },
+    "test": {
+      "0.25": {
+        "flagged_minutes": 65410,
+        "share_of_non_blank_minutes": 0.10867975941248795,
+        "longest_stretch": {
+          "start": "2020-03-12 18:53:00",
+          "end": "2020-03-15 00:35:00",
+          "minutes": 3223
+        }
+      },
+      "0.5": {
+        "flagged_minutes": 6661,
+        "share_of_non_blank_minutes": 0.011067357857309008,
+        "longest_stretch": {
+          "start": "2019-08-20 09:11:00",
+          "end": "2019-08-21 14:38:00",
+          "minutes": 1768
+        }
+      },
+      "0.75": {
+        "flagged_minutes": 66,
+        "share_of_non_blank_minutes": 0.00010966005383311733,
+        "longest_stretch": {
+          "start": "2019-08-20 18:20:00",
+          "end": "2019-08-20 19:17:00",
+          "minutes": 58
+        }
+      },
+      "0.9": {
+        "flagged_minutes": 0,
+        "share_of_non_blank_minutes": 0.0,
+        "longest_stretch": null
+      }
+    }
+  },
+  "tags": [
+    {
+      "tag": "DEA-LVL",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 8919,
+      "share_exactly_0": 0.004248731200819481,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0123,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.0123,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.14152542372881355,
+      "share_in_flat_runs_test": 0.058616621805735555,
+      "train_mean": 0.5627912356572891,
+      "test_mean": 0.5902077601103246,
+      "train_std": 0.27313759778038604,
+      "test_std": 0.23682834118498539,
+      "mean_shift_in_train_sd": 0.10037623774914933,
+      "train_p05_p50_p95": [
+        0.0123,
+        0.6994,
+        0.7457
+      ],
+      "test_p05_p50_p95": [
+        0.1267,
+        0.7074,
+        0.7509
+      ],
+      "description": "DEAERATOR LEVEL"
+    },
+    {
+      "tag": "BRG-OIL-P",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 2489,
+      "share_exactly_0": 0.009652962083469137,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 40951,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.2811,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.2811,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.31518434387558975,
+      "share_in_flat_runs_test": 0.14548732263317052,
+      "train_mean": 0.47218650663987427,
+      "test_mean": 0.5359564051440536,
+      "train_std": 0.1403184103223478,
+      "test_std": 0.06643538057947071,
+      "mean_shift_in_train_sd": 0.45446565677079265,
+      "train_p05_p50_p95": [
+        0.2811,
+        0.5368,
+        0.6117
+      ],
+      "test_p05_p50_p95": [
+        0.3059,
+        0.5444,
+        0.6188
+      ],
+      "description": "BRG OIL"
+    },
+    {
+      "tag": "DISC-P",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6774,
+      "share_exactly_0": 3.880119818099983e-06,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 14386,
+      "longest_flat_train_value": 0.0013,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.0006,
+      "longest_flat_test_end": "2020-03-22 09:33:00",
+      "share_in_flat_runs_train": 0.23115935698060458,
+      "share_in_flat_runs_test": 0.194693118000864,
+      "train_mean": 0.5861991866154116,
+      "test_mean": 0.5901676320074437,
+      "train_std": 0.3513485602144604,
+      "test_std": 0.338031244835148,
+      "mean_shift_in_train_sd": 0.011294895842492731,
+      "train_p05_p50_p95": [
+        0.0008,
+        0.7693,
+        0.8788
+      ],
+      "test_p05_p50_p95": [
+        0.0006,
+        0.77,
+        0.8464
+      ],
+      "description": "DISCH PRESS"
+    },
+    {
+      "tag": "DMD",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 4151,
+      "share_exactly_0": 0.017806645869224442,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 65521,
+      "longest_flat_test": 40320,
+      "longest_flat_train_value": 0.2031,
+      "longest_flat_train_end": "2018-11-16 12:00:00",
+      "longest_flat_test_value": 0.2031,
+      "longest_flat_test_end": "2020-02-29 23:59:00",
+      "share_in_flat_runs_train": 0.2921471838779195,
+      "share_in_flat_runs_test": 0.2650217658591699,
+      "train_mean": 0.675327845098724,
+      "test_mean": 0.682407874921078,
+      "train_std": 0.3162103621265498,
+      "test_std": 0.2858872663383357,
+      "mean_shift_in_train_sd": 0.022390252408997665,
+      "train_p05_p50_p95": [
+        0.2031,
+        0.8342,
+        0.9693
+      ],
+      "test_p05_p50_p95": [
+        0.2031,
+        0.8302,
+        0.9212
+      ],
+      "description": "DEMAND"
+    },
+    {
+      "tag": "F",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 7451,
+      "share_exactly_0": 2.6384814763079883e-05,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 1874,
+      "longest_flat_train_value": 0.0058,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.0066,
+      "longest_flat_test_end": "2020-02-12 03:51:00",
+      "share_in_flat_runs_train": 0.21962403168501368,
+      "share_in_flat_runs_test": 0.16907752633502807,
+      "train_mean": 0.23816626099365143,
+      "test_mean": 0.17771080334297015,
+      "train_std": 0.20640118416618186,
+      "test_std": 0.14234597150708317,
+      "mean_shift_in_train_sd": -0.2929026686300703,
+      "train_p05_p50_p95": [
+        0.0059,
+        0.2062,
+        0.6512
+      ],
+      "test_p05_p50_p95": [
+        0.0063,
+        0.1576,
+        0.4758
+      ],
+      "description": "FLOW"
+    },
+    {
+      "tag": "IB-BRG",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 5278,
+      "share_exactly_0": 0.04379646443482175,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 33181,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-11 23:31:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.10635884442891258,
+      "share_in_flat_runs_test": 0.058187950686206094,
+      "train_mean": 0.3873253318480983,
+      "test_mean": 0.40540382647127227,
+      "train_std": 0.1314709253650676,
+      "test_std": 0.09940894607717048,
+      "mean_shift_in_train_sd": 0.1375094498876745,
+      "train_p05_p50_p95": [
+        0.0,
+        0.4389,
+        0.4999
+      ],
+      "test_p05_p50_p95": [
+        0.1933,
+        0.4413,
+        0.4932
+      ],
+      "description": "INBD BRG"
+    },
+    {
+      "tag": "KPPH-F",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 8730,
+      "share_exactly_0": 0.25824603063742607,
+      "share_exactly_1": 1.5520479272399933e-06,
+      "decimals": 4,
+      "longest_flat_train": 44087,
+      "longest_flat_test": 40320,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-01 14:46:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2020-02-29 23:59:00",
+      "share_in_flat_runs_train": 0.2738496709185159,
+      "share_in_flat_runs_test": 0.25055494633303427,
+      "train_mean": 0.4184020504979905,
+      "test_mean": 0.368291627787193,
+      "train_std": 0.2940573534301665,
+      "test_std": 0.24134463043610083,
+      "mean_shift_in_train_sd": -0.17041037105946027,
+      "train_p05_p50_p95": [
+        0.0,
+        0.4757,
+        0.8537
+      ],
+      "test_p05_p50_p95": [
+        0.0,
+        0.4141,
+        0.7285
+      ],
+      "description": "FLOW"
+    },
+    {
+      "tag": "OB-BRG",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 3510,
+      "share_exactly_0": 0.04438779469510019,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 33171,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-11 23:19:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.0951424078280622,
+      "share_in_flat_runs_test": 0.0317083707174426,
+      "train_mean": 0.24846581003552914,
+      "test_mean": 0.26585124430930784,
+      "train_std": 0.0946375152982216,
+      "test_std": 0.06651117872795119,
+      "mean_shift_in_train_sd": 0.18370552332226542,
+      "train_p05_p50_p95": [
+        0.0,
+        0.2996,
+        0.3015
+      ],
+      "test_p05_p50_p95": [
+        0.1249,
+        0.2997,
+        0.3016
+      ],
+      "description": "OTBD BRG"
+    },
+    {
+      "tag": "SEAL-WTR-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6399,
+      "share_exactly_0": 0.03702720740016452,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 21129,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-12-13 10:47:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.164246607257266,
+      "share_in_flat_runs_test": 0.1264264114578141,
+      "train_mean": 0.44535280651173625,
+      "test_mean": 0.49875501362443075,
+      "train_std": 0.152404719798763,
+      "test_std": 0.11118417866924199,
+      "mean_shift_in_train_sd": 0.350397331416031,
+      "train_p05_p50_p95": [
+        0.0,
+        0.5104,
+        0.5691
+      ],
+      "test_p05_p50_p95": [
+        0.2597,
+        0.5462,
+        0.5821
+      ],
+      "description": "SEAL H2O"
+    },
+    {
+      "tag": "SPD",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 5099,
+      "share_exactly_0": 7.760239636199966e-07,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 29164,
+      "longest_flat_test": 30741,
+      "longest_flat_train_value": 0.0105,
+      "longest_flat_train_end": "2018-11-01 14:47:00",
+      "longest_flat_test_value": 0.0105,
+      "longest_flat_test_end": "2020-03-23 09:20:00",
+      "share_in_flat_runs_train": 0.28108218300425186,
+      "share_in_flat_runs_test": 0.252032034027847,
+      "train_mean": 0.6342246758692994,
+      "test_mean": 0.6420391323563619,
+      "train_std": 0.39470287452337566,
+      "test_std": 0.37088167354133456,
+      "mean_shift_in_train_sd": 0.01979832677048232,
+      "train_p05_p50_p95": [
+        0.0104,
+        0.844,
+        0.9788
+      ],
+      "test_p05_p50_p95": [
+        0.0105,
+        0.8402,
+        0.9309
+      ],
+      "description": "SPEED"
+    },
+    {
+      "tag": "TBRG",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6086,
+      "share_exactly_0": 7.760239636199966e-07,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 42425,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.8011,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.8011,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.19031539402411324,
+      "share_in_flat_runs_test": 0.006774000598145748,
+      "train_mean": 0.9104037630322094,
+      "test_mean": 0.9487874027182399,
+      "train_std": 0.07306404579498532,
+      "test_std": 0.04356335090469333,
+      "mean_shift_in_train_sd": 0.5253423796669218,
+      "train_p05_p50_p95": [
+        0.8011,
+        0.9543,
+        0.9822
+      ],
+      "test_p05_p50_p95": [
+        0.9065,
+        0.9599,
+        0.9746
+      ],
+      "description": "THRST BRG"
+    },
+    {
+      "tag": "BRG-2-MTL-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 7653,
+      "share_exactly_0": 0.04470906861603886,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 40951,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.12347690605160463,
+      "share_in_flat_runs_test": 0.057425314857275776,
+      "train_mean": 0.5437300101927893,
+      "test_mean": 0.6247986521782474,
+      "train_std": 0.2458311314256126,
+      "test_std": 0.12699983304438306,
+      "mean_shift_in_train_sd": 0.32977370081375984,
+      "train_p05_p50_p95": [
+        0.0,
+        0.6534,
+        0.8261
+      ],
+      "test_p05_p50_p95": [
+        0.3755,
+        0.6596,
+        0.7692
+      ],
+      "description": "BEARING 2 METAL TEMP"
+    },
+    {
+      "tag": "BRG-3-MTL-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 2609,
+      "share_exactly_0": 0.04470906861603886,
+      "share_exactly_1": 0.019554251835296674,
+      "decimals": 4,
+      "longest_flat_train": 40951,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.22359485118527578,
+      "share_in_flat_runs_test": 0.12545608613298773,
+      "train_mean": 0.28843607461121784,
+      "test_mean": 0.28766538663476554,
+      "train_std": 0.1737866723313746,
+      "test_std": 0.06143778502767144,
+      "mean_shift_in_train_sd": -0.004434678253017931,
+      "train_p05_p50_p95": [
+        0.0,
+        0.321,
+        0.344
+      ],
+      "test_p05_p50_p95": [
+        0.1822,
+        0.32,
+        0.3325
+      ],
+      "description": "BEARING 3 METAL TEMP"
+    },
+    {
+      "tag": "BRG-4-MTL-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 2871,
+      "share_exactly_0": 0.04470906861603886,
+      "share_exactly_1": 0.019564340146823733,
+      "decimals": 4,
+      "longest_flat_train": 40951,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.20992632069427455,
+      "share_in_flat_runs_test": 0.13921676137307679,
+      "train_mean": 0.30145842390354705,
+      "test_mean": 0.30346626541056065,
+      "train_std": 0.17653066779259927,
+      "test_std": 0.06787763585156317,
+      "mean_shift_in_train_sd": 0.011373896287372358,
+      "train_p05_p50_p95": [
+        0.0,
+        0.339,
+        0.3719
+      ],
+      "test_p05_p50_p95": [
+        0.1846,
+        0.3386,
+        0.3531
+      ],
+      "description": "BEARING 4 METAL TEMP"
+    },
+    {
+      "tag": "CAS-N-DRN-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6681,
+      "share_exactly_0": 0.017807421893188062,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.03260818917816996,
+      "share_in_flat_runs_test": 0.008988801382381284,
+      "train_mean": 0.5401504468810063,
+      "test_mean": 0.6043420798856878,
+      "train_std": 0.13083052155469047,
+      "test_std": 0.12328215925009164,
+      "mean_shift_in_train_sd": 0.49064723003376337,
+      "train_p05_p50_p95": [
+        0.3463,
+        0.5502,
+        0.6986
+      ],
+      "test_p05_p50_p95": [
+        0.4126,
+        0.5918,
+        0.8113049999999931
+      ],
+      "description": "NORTH CASING DRAIN TEMP"
+    },
+    {
+      "tag": "CAS-S-DRN-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6592,
+      "share_exactly_0": 0.017807421893188062,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.03383278001048401,
+      "share_in_flat_runs_test": 0.009429103113680922,
+      "train_mean": 0.6062397390645932,
+      "test_mean": 0.6815035995081912,
+      "train_std": 0.14214512150497402,
+      "test_std": 0.1335449013354154,
+      "mean_shift_in_train_sd": 0.529486060771803,
+      "train_p05_p50_p95": [
+        0.3861,
+        0.6221,
+        0.7687
+      ],
+      "test_p05_p50_p95": [
+        0.4565,
+        0.6614,
+        0.8975
+      ],
+      "description": "SOUTH CASING DRAIN TEMP"
+    },
+    {
+      "tag": "EXH-HOOD-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 2260,
+      "share_exactly_0": 7.760239636199966e-07,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.6862,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.6862,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.3075834352612266,
+      "share_in_flat_runs_test": 0.33975176951450503,
+      "train_mean": 0.7964834311841108,
+      "test_mean": 0.8007039883029275,
+      "train_std": 0.030916176574555053,
+      "test_std": 0.02348340990186713,
+      "mean_shift_in_train_sd": 0.13651614094772618,
+      "train_p05_p50_p95": [
+        0.7454,
+        0.7968,
+        0.8319
+      ],
+      "test_p05_p50_p95": [
+        0.7603,
+        0.8019,
+        0.827
+      ],
+      "description": "EXH HOOD TEMP"
+    },
+    {
+      "tag": "HP-DRN-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6343,
+      "share_exactly_0": 0.06967531157362139,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 82952,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-28 14:31:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.1277957365018347,
+      "share_in_flat_runs_test": 0.0060877945037051805,
+      "train_mean": 0.5455562158541555,
+      "test_mean": 0.6019058703020634,
+      "train_std": 0.23106169157547748,
+      "test_std": 0.1229944668175127,
+      "mean_shift_in_train_sd": 0.24387276862595397,
+      "train_p05_p50_p95": [
+        0.0,
+        0.6365,
+        0.7466
+      ],
+      "test_p05_p50_p95": [
+        0.3624,
+        0.6344,
+        0.7561
+      ],
+      "description": "HP DRAIN TEMP"
+    },
+    {
+      "tag": "OIL-T",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 6611,
+      "share_exactly_0": 0.017806645869224442,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 17007,
+      "longest_flat_test": 1658,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-11-28 07:27:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-10-31 10:43:00",
+      "share_in_flat_runs_train": 0.1302711281961675,
+      "share_in_flat_runs_test": 0.11809723191439869,
+      "train_mean": 0.738870982002446,
+      "test_mean": 0.8046415518559132,
+      "train_std": 0.17704904723371323,
+      "test_std": 0.06399109192511723,
+      "mean_shift_in_train_sd": 0.37148220157687084,
+      "train_p05_p50_p95": [
+        0.4442,
+        0.8014,
+        0.8567
+      ],
+      "test_p05_p50_p95": [
+        0.7004,
+        0.8253,
+        0.8396
+      ],
+      "description": "TURBIN OIL TEMP"
+    },
+    {
+      "tag": "TURB-HP-BRG",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 7126,
+      "share_exactly_0": 0.04470906861603886,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 40951,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.07723804531422913,
+      "share_in_flat_runs_test": 0.006774000598145748,
+      "train_mean": 0.7227186842565089,
+      "test_mean": 0.8250675582361348,
+      "train_std": 0.2820052164103852,
+      "test_std": 0.14024262366815998,
+      "mean_shift_in_train_sd": 0.3629325559378439,
+      "train_p05_p50_p95": [
+        0.0,
+        0.8725,
+        0.9667
+      ],
+      "test_p05_p50_p95": [
+        0.5878,
+        0.8895,
+        0.9422
+      ],
+      "description": "TURB HP BRG"
+    },
+    {
+      "tag": "TURB-LP-BRG",
+      "min": 0.0,
+      "max": 1.0,
+      "n_unique": 7011,
+      "share_exactly_0": 0.04470906861603886,
+      "share_exactly_1": 7.760239636199966e-07,
+      "decimals": 4,
+      "longest_flat_train": 40951,
+      "longest_flat_test": 1813,
+      "longest_flat_train_value": 0.0,
+      "longest_flat_train_end": "2018-04-30 23:59:00",
+      "longest_flat_test_value": 0.0,
+      "longest_flat_test_end": "2019-08-21 15:23:00",
+      "share_in_flat_runs_train": 0.07723804531422913,
+      "share_in_flat_runs_test": 0.006774000598145748,
+      "train_mean": 0.7566024547148928,
+      "test_mean": 0.8616864549895324,
+      "train_std": 0.29293180378312084,
+      "test_std": 0.1376234727011549,
+      "mean_shift_in_train_sd": 0.3587319605365933,
+      "train_p05_p50_p95": [
+        0.0,
+        0.9211,
+        0.9753
+      ],
+      "test_p05_p50_p95": [
+        0.621395,
+        0.9265,
+        0.955
+      ],
+      "description": "TURB LP BRG"
+    }
+  ],
+  "tags_scaled_to_0_1": 21,
+  "duplicates": {
+    "exact_duplicate_groups": [],
+    "near_duplicate_pairs": []
+  },
+  "label_like_columns": [],
+  "tags_file": {
+    "tags_in_tags_file": 21,
+    "data_columns_without_description": [],
+    "described_but_not_in_data": [],
+    "descriptions_shared_by_several_tags": {
+      "FLOW": [
+        "F",
+        "KPPH-F"
+      ]
+    },
+    "descriptions": {
+      "DEA-LVL": "DEAERATOR LEVEL",
+      "BRG-OIL-P": "BRG OIL",
+      "DISC-P": "DISCH PRESS",
+      "DMD": "DEMAND",
+      "F": "FLOW",
+      "IB-BRG": "INBD BRG",
+      "KPPH-F": "FLOW",
+      "OB-BRG": "OTBD BRG",
+      "SEAL-WTR-T": "SEAL H2O",
+      "SPD": "SPEED",
+      "TBRG": "THRST BRG",
+      "BRG-2-MTL-T": "BEARING 2 METAL TEMP",
+      "BRG-3-MTL-T": "BEARING 3 METAL TEMP",
+      "BRG-4-MTL-T": "BEARING 4 METAL TEMP",
+      "CAS-N-DRN-T": "NORTH CASING DRAIN TEMP",
+      "CAS-S-DRN-T": "SOUTH CASING DRAIN TEMP",
+      "EXH-HOOD-T": "EXH HOOD TEMP",
+      "HP-DRN-T": "HP DRAIN TEMP",
+      "OIL-T": "TURBIN OIL TEMP",
+      "TURB-HP-BRG": "TURB HP BRG",
+      "TURB-LP-BRG": "TURB LP BRG"
+    }
+  },
+  "run_id": "20261121T213654Z-b1d6d6c4",
+  "created_utc": "2026-11-21T21:36:54.897626+00:00",
+  "inventory": {
+    "plant_files": [
+      {
+        "file": "plant_data/train_data_round.csv",
+        "bytes": 115161432,
+        "sha256": "51b258a2cabba48b85b940e15058c33d5f06be8112700dd1366cc4ef69c84f51"
+      },
+      {
+        "file": "plant_data/test_data_round.csv",
+        "bytes": 101042172,
+        "sha256": "304bc84c1ed99ea73b835bd8db4886e094b71830f043c6f2153ddfe3f541a9e0"
+      },
+      {
+        "file": "plant_data/tags.csv",
+        "bytes": 500,
+        "sha256": "57e54100860adfec994df20763b283ed1cda2bee9600b567d1460e3b865acb0c"
+      }
+    ],
+    "other_folders_counted_not_read": {
+      "__MACOSX": {
+        "files": 10,
+        "bytes": 2216
+      },
+      "simulation_data": {
+        "files": 31,
+        "bytes": 38057735
+      }
+    }
+  }
+}

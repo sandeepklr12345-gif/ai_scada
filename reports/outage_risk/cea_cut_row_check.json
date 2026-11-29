@@ -1,0 +1,143 @@
+{
+  "run_id": "20261121T202404Z-87588d9b",
+  "created_utc": "2026-11-21T20:24:04.316886+00:00",
+  "scope": "Every cut row of the CEA daily outage reports checked against its PDF as two printed halves. Research only.",
+  "origin": "DERIVED",
+  "label": "post hoc",
+  "protocol": {
+    "file": "cea_cut_row_check_protocol.json",
+    "sha256": "132c47be786b3cfc0db0f8cf438451b27f65bbd5c96eaaaedb10372896ccc49f",
+    "declared_utc": "2026-11-19T19:51:22Z",
+    "content": {
+      "version": 1,
+      "declared_utc": "2026-11-19T19:51:22Z",
+      "declaration": "Written before any of the 433 cut rows was checked against its PDF. Post hoc: added at the project owner's request ('Yes, check all', 2026-11-20) after the adoption study showed that its sample reached only 2 cut rows. Not a registered pre-registration: nothing is committed, so the timestamp and the hash are the only evidence of order.",
+      "label": "post hoc",
+      "inputs_fixed_by_hash": {
+        "repair_protocol": {
+          "file": "config/cea_repair_protocol.json",
+          "sha256": "f2e9cb309136467f293b3c52b8df939aa6955df9cfcc649dedf2ac41cf18fef6"
+        }
+      },
+      "seen_before_declaring": [
+        "The repair found 433 pairs (866 of 51,952 daily rows); 159 differ in station text and 305 in reason text; the joined name equals the uncut listing for 400 of 400 pairs that have one.",
+        "The adoption study's redrawn sample passed 100 of 100 but reached 2 cut rows, each checked as two printed halves.",
+        "Unit tests on synthetic page text, including a cut row whose second half is missing from the page."
+      ],
+      "not_seen": [
+        "Any PDF check of a cut row other than those two."
+      ],
+      "check": {
+        "rows": "every pair that the pair rule of config/cea_repair_protocol.json finds in interim/cea_daily_rows.csv; the top half is the parsed row i and the bottom half row i+1; all of them, no sampling",
+        "test": "each half, as parsed (station and reason text of that half), is matched token for token (state, station, MW columns, unit, start, return, reason) on its own page of its own PDF with the function the sample uses, scripts.data_audit.outage_register_audit.match_row: the top half on page p, the bottom half on page p+1",
+        "pair_passes": "both halves give 'strict'",
+        "also_counted": "the status of each half (strict, window, fail, no_anchor), pairs and passes by state, and the PDF files read",
+        "limits": "the check shows that each printed half is what was parsed and that the halves sit on consecutive pages; it does not show that a bottom half belongs to the top half beyond the equality of unit, MW, start and return, which the pair rule already requires"
+      },
+      "reporting": [
+        "No pass mark. Every failing pair is listed with file, pages, state, unit, start, both station halves and both statuses.",
+        "A failing pair is reported, not repaired by a changed rule; any change to the repair or to the adopted set is the owner's decision and post hoc."
+      ],
+      "outputs": {
+        "report": "reports/outage_risk/cea_cut_row_check.json and .md"
+      }
+    }
+  },
+  "inputs_fixed_by_hash": {
+    "repair_protocol": {
+      "file": "config/cea_repair_protocol.json",
+      "sha256": "f2e9cb309136467f293b3c52b8df939aa6955df9cfcc649dedf2ac41cf18fef6"
+    }
+  },
+  "code": {
+    "git_head": "775bbba7713c28b5afdfd432fc848db9708363c6",
+    "git_branch": "backend/elia-outage-risk",
+    "module_sha256": "87588d9b3a95241f409a23c06f1a2f9217df424b6946612235865af5b375a502"
+  },
+  "results": {
+    "inputs": {
+      "integrity": {
+        "checked": 366,
+        "problems": 0,
+        "skipped": false
+      },
+      "daily_rows": 51952,
+      "daily_rows_csv_sha256": "d2de018cb111976e0329bf2ab011d1b10695ac04675fbb3d38e1f6332323107f",
+      "register_csv_covers_register_checked": true
+    },
+    "pair_search": {
+      "candidate_pairs": 433,
+      "candidates_sharing_a_row": 0
+    },
+    "pairs": 433,
+    "pairs_passing": 433,
+    "pdf_files_read": 258,
+    "top_half_status": {
+      "strict": 433
+    },
+    "bottom_half_status": {
+      "strict": 433
+    },
+    "bottom_page_is_next_page": true,
+    "by_state": {
+      "Andhra Pradesh": {
+        "pairs": 18,
+        "passing": 18
+      },
+      "Bihar": {
+        "pairs": 2,
+        "passing": 2
+      },
+      "Chhatisgarh": {
+        "pairs": 20,
+        "passing": 20
+      },
+      "Gujarat": {
+        "pairs": 61,
+        "passing": 61
+      },
+      "Jharkhand": {
+        "pairs": 9,
+        "passing": 9
+      },
+      "Karnataka": {
+        "pairs": 15,
+        "passing": 15
+      },
+      "Madhya Pradesh": {
+        "pairs": 15,
+        "passing": 15
+      },
+      "Maharashtra": {
+        "pairs": 44,
+        "passing": 44
+      },
+      "Odisha": {
+        "pairs": 11,
+        "passing": 11
+      },
+      "Rajasthan": {
+        "pairs": 49,
+        "passing": 49
+      },
+      "Tamil Nadu": {
+        "pairs": 75,
+        "passing": 75
+      },
+      "Telangana": {
+        "pairs": 13,
+        "passing": 13
+      },
+      "Uttar Pradesh": {
+        "pairs": 52,
+        "passing": 52
+      },
+      "West Bengal": {
+        "pairs": 49,
+        "passing": 49
+      }
+    },
+    "failing_pairs": [],
+    "failing_pairs_listed": 0
+  }
+}

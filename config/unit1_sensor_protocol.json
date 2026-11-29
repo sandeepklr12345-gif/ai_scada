@@ -1,0 +1,135 @@
+{
+  "declared_utc": "2026-11-23T20:15:50+00:00",
+  "status": "Written before the first fit and read by scripts/virtual_sensors/unit1_sensor_eval.py; the report records this file's SHA-256. Only tag ranges and the existing data audit had been looked at when it was written, no model had been fitted. Settings were written before the run and first committed to git afterwards, so this is a declared protocol, not a registered pre-registration.",
+  "card": {
+    "purpose": "Three exploratory virtual-sensor checks on the 600 MW unit (Unit 1): each estimates one tag from other tags at the same instant. An estimate is DERIVED, shown with an interval, and is NOT_READY outside the input envelope. It is a consistency check on the target tag, never a forecast (steam pressures and flows move with power at lag 0) and never a diagnosis.",
+    "data": "data/raw/600mw/600 MW unit one-week operating data.xlsx, 5,674 rows at an exact two-minute step, one week, no year or time zone in the time label. Rows are used in file order, which is time order.",
+    "limits": "One week (189 hours) cannot support seasonal or degradation claims. The merged repository's earlier multi-tag Unit 1 soft sensor was found not ready on unseen days (R2 0.81 linear, 0.65 boosting), so this study is not a replication of it and is not expected to pass.",
+    "workbook_sha256": "5f03b0d08665bfa6777bdaa09a821c9e7bf8edb213d22783144c39cfe605c9a8"
+  },
+  "columns": {
+    "note": "Workbook columns by 0-based position (the audit's order). 'starts' is checked against the first line of the header, so a reordered file is refused.",
+    "1": {"name": "power", "starts": "Power output"},
+    "2": {"name": "feedwater_flow", "starts": "Feed water flow rate"},
+    "3": {"name": "aux_power", "starts": "Plant auxiliary power"},
+    "4": {"name": "net_power", "starts": "Net power output"},
+    "5": {"name": "feedwater_pressure", "starts": "Feedwater pressure"},
+    "6": {"name": "feedwater_temp", "starts": "Feedwater temperature"},
+    "7": {"name": "fresh_steam_pressure", "starts": "Fresh steam pressure"},
+    "8": {"name": "drum_pressure", "starts": "Drum pressure"},
+    "20": {"name": "reheat_steam_flow", "starts": "Reheat steam flow rate"},
+    "31": {"name": "fd_fan1_inlet_temp", "starts": "#1 FD fan inlet air temperature"},
+    "32": {"name": "fd_fan2_inlet_temp", "starts": "#2 FD fan inlet air temperature"},
+    "33": {"name": "a_aph_secondary_air_out_temp", "starts": "A-side air preheater outlet secondary air temperature"},
+    "37": {"name": "a_aph_primary_air_out_temp", "starts": "A-side air preheater outlet primary air temperature"},
+    "39": {"name": "a_flue_out_temp_1", "starts": "A-side air preheater outlet flue gas temperature 1"},
+    "40": {"name": "a_flue_out_temp_2", "starts": "A-side air preheater outlet flue gas temperature 2"},
+    "41": {"name": "a_flue_out_temp_3", "starts": "A-side air preheater outlet flue gas temperature 3"},
+    "45": {"name": "a_flue_out_temp", "starts": "A-side air preheater outlet flue gas temperature"},
+    "47": {"name": "a_secondary_flue_out_temp", "starts": "A-side secondary air preheater outlet flue gas temperature"},
+    "49": {"name": "o2_a", "starts": "A-side flue gas oxygen content"},
+    "50": {"name": "o2_b", "starts": "B-side flue gas oxygen content"},
+    "62": {"name": "mill1a", "starts": "#1 coal mill A-side output"},
+    "63": {"name": "mill1b", "starts": "#1 coal mill B-side output"},
+    "64": {"name": "mill2a", "starts": "#2 coal mill A-side output"},
+    "65": {"name": "mill2b", "starts": "#2 coal mill B-side output"},
+    "66": {"name": "mill3a", "starts": "#3 coal mill A-side output"},
+    "67": {"name": "mill3b", "starts": "#3 coal mill B-side output"},
+    "68": {"name": "mill4a", "starts": "#4 coal mill A-side output"},
+    "69": {"name": "mill4b", "starts": "#4 coal mill B-side output"},
+    "70": {"name": "mill5a", "starts": "#5 coal mill A-side output"},
+    "71": {"name": "mill5b", "starts": "#5 coal mill B-side output"},
+    "72": {"name": "mill6a", "starts": "#6 coal mill A-side output"},
+    "73": {"name": "mill6b", "starts": "#6 coal mill B-side output"},
+    "74": {"name": "boiler_efficiency", "starts": "Boiler efficiency"},
+    "75": {"name": "coal_rate", "starts": "Standard coal consumption rate"},
+    "76": {"name": "heat_rate", "starts": "turbine heat rate"},
+    "77": {"name": "unit_efficiency", "starts": "unit efficiency"}
+  },
+  "derived_columns": {
+    "coal_total": "sum of the twelve coal mill outputs (mill1a to mill6b)",
+    "o2_mean": "mean of o2_a and o2_b"
+  },
+  "forbidden_inputs": {
+    "note": "Tags computed from the target, or copies of it, are never inputs. The efficiencies, heat rate and coal rate are computed from power; the A-side flue gas temperature tags duplicate each other.",
+    "all_sensors": ["net_power", "aux_power", "boiler_efficiency", "coal_rate", "heat_rate", "unit_efficiency"],
+    "power": ["power"],
+    "oxygen": ["o2_a", "o2_b", "o2_mean"],
+    "flue_temperature": ["a_flue_out_temp_1", "a_flue_out_temp_2", "a_flue_out_temp_3", "a_flue_out_temp", "a_secondary_flue_out_temp"]
+  },
+  "sensors": {
+    "power": {
+      "title": "Steam side to generator power",
+      "target": "power",
+      "forbidden": ["all_sensors", "power"],
+      "tiers": {
+        "P0": ["feedwater_flow"],
+        "P1": ["feedwater_flow", "fresh_steam_pressure", "reheat_steam_flow"],
+        "P2": ["feedwater_flow", "fresh_steam_pressure", "reheat_steam_flow", "feedwater_temp", "feedwater_pressure", "drum_pressure"]
+      }
+    },
+    "oxygen": {
+      "title": "Flue gas oxygen, mean of both sides",
+      "target": "o2_mean",
+      "forbidden": ["all_sensors", "oxygen"],
+      "tiers": {
+        "O0": ["power"],
+        "O1": ["power", "coal_total"],
+        "O2": ["power", "coal_total", "fd_fan1_inlet_temp", "fd_fan2_inlet_temp", "feedwater_flow"]
+      }
+    },
+    "air_preheater": {
+      "title": "A-side air preheater outlet flue gas temperature",
+      "target": "a_flue_out_temp",
+      "forbidden": ["all_sensors", "flue_temperature"],
+      "tiers": {
+        "H0": ["power"],
+        "H1": ["power", "fd_fan1_inlet_temp", "fd_fan2_inlet_temp"],
+        "H2": ["power", "fd_fan1_inlet_temp", "fd_fan2_inlet_temp", "a_aph_secondary_air_out_temp", "a_aph_primary_air_out_temp"]
+      }
+    }
+  },
+  "split": {
+    "method": "chronological blocks of rows in file order",
+    "fit_fraction": 0.6,
+    "calibration_fraction": 0.2,
+    "gap_rows": 60,
+    "rule": "n_fit = floor(0.6 n); calibration starts gap_rows after the fit block and holds floor(0.2 n) rows; the test block starts gap_rows after the calibration block and runs to the last row. The gaps (two hours) keep neighbouring rows from sitting on both sides of a boundary.",
+    "test_halves": "the test block is cut into a first and a second half of equal size (the first gets the odd row), scored separately for criterion S1"
+  },
+  "models": {
+    "ridge": {"alpha": 1.0, "standardise": true},
+    "hgb": {"max_depth": 4, "learning_rate": 0.05, "max_iter": 300, "l2_regularization": 1.0, "early_stopping": false, "random_state": 0}
+  },
+  "baselines": {
+    "B0": "mean of the target in the fit rows",
+    "B1": "straight-line fit on the one input of the same tier most correlated with the target in the fit rows (chosen on fit rows only)"
+  },
+  "interval": {
+    "method": "split conformal, absolute residuals on the calibration block",
+    "nominal": 0.9,
+    "acceptable_coverage": [0.85, 0.95]
+  },
+  "envelope": {
+    "input_percentiles": [0.1, 99.9],
+    "mahalanobis_percentile": 99.9,
+    "rule": "NOT_READY when any tier input is outside its percentile range in the fit and calibration rows, or the squared Mahalanobis distance exceeds its 99.9th percentile there"
+  },
+  "regime": {
+    "variable": "power",
+    "cut": "terciles of the fit rows",
+    "note": "A label for where errors fall; defined from inputs of the card, not from the target (for the power sensor the label is the target itself, and is shown for orientation only)."
+  },
+  "bootstrap": {
+    "method": "circular block over rows in file order",
+    "block_rows": 90,
+    "n_boot": 2000,
+    "seed": 20261124
+  },
+  "success": {
+    "S1_accuracy": "Upper 95% bound of RMSE(model) / RMSE(B1) is below 1 in the first half and in the second half of the test block separately",
+    "S2_interval": "Coverage of the 90% interval over the whole test block lies in [0.85, 0.95]",
+    "pass": "S1 and S2. A sensor, tier and model that fails either is rejected with the numbers shown, not tuned. Three sensors, three tiers and two models make 18 candidates; none is selected and all are reported."
+  },
+  "amendments": [{"utc": "2026-11-23T20:19:52+00:00", "what": "declared_utc corrected, and this entry written. declared_utc had been typed as 2026-11-23T20:30:00, later than the first run (2026-11-23T20:18:14); it is now 2026-11-23T20:15:50, the time the file was first written. The study was run a second time at 20:19:32 with the same code and gave the same results in every field except the protocol hash. This entry first carried a wrong time (20:40:00, later than that second run), so it was rewritten now and the study was run a third time. No setting changed in any of the three runs."}]
+}

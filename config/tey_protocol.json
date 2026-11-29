@@ -1,0 +1,146 @@
+{
+  "declared_utc": "2026-11-19T12:19:31+00:00",
+  "status": "Written before the first run and read by scripts/virtual_sensors/tey_eval.py; the report records this file's SHA-256. Nothing is committed, so this is a declared protocol, not a registered pre-registration.",
+  "card": {
+    "sensor": "Unit 2 gas turbine, turbine energy yield (TEY) estimated from other tags",
+    "target": "TEY",
+    "purpose": "A consistency check on the TEY reading, not a replacement for it and not a forecast. An estimate is DERIVED and is shown with an interval; outside the input envelope it is NOT_READY.",
+    "data": "UCI Gas Turbine CO and NOx Emission set, gt_2011.csv to gt_2015.csv from the merged repository (read only), hashes checked against its data/manifest.json. Rows are in file order; the files hold no clock."
+  },
+  "tiers": {
+    "A0": [
+      "AT",
+      "AP",
+      "AH",
+      "AFDP"
+    ],
+    "A1": [
+      "AT",
+      "AP",
+      "AH",
+      "AFDP",
+      "TIT",
+      "TAT"
+    ],
+    "A2": [
+      "AT",
+      "AP",
+      "AH",
+      "AFDP",
+      "TIT",
+      "TAT",
+      "CDP",
+      "GTEP"
+    ]
+  },
+  "forbidden_inputs": [
+    "CO",
+    "NOX",
+    "TEY"
+  ],
+  "years": {
+    "primary": {
+      "fit": [
+        2011,
+        2012
+      ],
+      "calibration": [
+        2013
+      ],
+      "test": [
+        2014,
+        2015
+      ]
+    },
+    "paper_style": {
+      "fit": [
+        2011,
+        2012,
+        2013
+      ],
+      "calibration": [],
+      "test": [
+        2014,
+        2015
+      ]
+    },
+    "note": "The plan text says 'train 2011-13, calibrate 2012-13', which overlap. Read as: fit on 2011-12 and calibrate on 2013 (primary); the paper-style fit on 2011-13 is run as a second design for comparison with the paper's figures and has no interval."
+  },
+  "models": {
+    "ridge": {
+      "alpha": 1.0,
+      "standardise": true
+    },
+    "hgb": {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "max_iter": 300,
+      "l2_regularization": 1.0,
+      "early_stopping": false,
+      "random_state": 0
+    }
+  },
+  "baselines": {
+    "B0": "mean of TEY in the fit rows",
+    "B1": "straight-line fit on the one input of the same tier most correlated with TEY in the fit rows (chosen on fit rows only)"
+  },
+  "interval": {
+    "method": "split conformal, absolute residuals on the calibration year",
+    "nominal": 0.9,
+    "acceptable_coverage": [
+      0.85,
+      0.95
+    ]
+  },
+  "envelope": {
+    "input_percentiles": [
+      0.1,
+      99.9
+    ],
+    "mahalanobis_percentile": 99.9,
+    "rule": "NOT_READY when any tier input is outside its percentile range in the fit and calibration rows, or the squared Mahalanobis distance exceeds its 99.9th percentile there"
+  },
+  "regime": {
+    "variable": "CDP",
+    "cut": "terciles of the fit rows",
+    "note": "A label for where errors fall; defined from inputs, not from the target."
+  },
+  "bootstrap": {
+    "method": "circular block over rows in file order (block of 168 consecutive rows, wrapping at the end; a week only if the hours were complete, and about 16% are missing). Changed from a non-wrapping moving block after the first run, see amendments",
+    "block_rows": 168,
+    "n_boot": 2000,
+    "seed": 20261119
+  },
+  "success": {
+    "S1_accuracy": "Upper 95% bound of RMSE(model) / RMSE(B1) is below 1 in 2014 and in 2015 separately (primary design)",
+    "S2_interval": "Coverage of the 90% interval over 2014-15 lies in [0.85, 0.95] (primary design)",
+    "pass": "S1 and S2. A tier and model that fails either is rejected with the numbers shown, not tuned"
+  },
+  "drift": {
+    "documented_row": 359,
+    "documented_location": "row 359 of the 2014 file (0-based index; the paper does not say which convention)",
+    "documented_shift_mwh": 1.04,
+    "report": "Mean residual (TEY minus estimate) for: 2013 (primary only), 2014 rows before 359, 2014 rows from 359, 2015, each with a block-bootstrap 95% interval. A free single mean-shift search over the residual sequence is exploratory. No cause is assigned: no maintenance log exists."
+  },
+  "amendments": [
+    {
+      "utc": "2026-11-19T12:28:21+00:00",
+      "what": "Bootstrap changed from a moving block that does not wrap to a circular block, so rows near the ends of a short period are as likely to be drawn as the others.",
+      "why": "In the first run the interval for the 359-row period (2014 rows before the documented row) sat at the upper edge of its own point estimate, which is the end-effect of the non-wrapping version.",
+      "effect": "No pass or fail verdict changed; the interval for that period moved from [6.13, 6.24] to [6.15, 6.27] for A1 ridge. Intervals for periods of only a few blocks remain crude."
+    },
+    {
+      "utc": "2026-11-19T12:28:21+00:00",
+      "what": "Added diagnostics after seeing the first results: drift rows for B1 (the best single input), the split of NOT_READY rows into range and joint-distance flags, error inside and outside the envelope, and a table of input and TEY levels by year (labelled post-hoc in the report).",
+      "why": "The first run showed inputs of tier A2 outside the fit-year range for about a quarter of test rows and a 2014 residual shift whose size depends on the tier.",
+      "effect": "No existing number or criterion was changed; the extra bootstrap draws shift the random stream, so intervals differ in the last digit from the first run."
+    },
+    {
+      "utc": "2026-11-19T12:30:45+00:00",
+      "what": "Added a post-hoc check of whether TIT, TAT and GTEP still sit on their straight-line relation to CDP, by the same periods as the TEY residual.",
+      "why": "The TEY residual shift differed by tier and the CDP-only line showed none, so the question became whether the shift sits in the extra inputs.",
+      "effect": "Own random stream; no declared result or criterion changed."
+    }
+  ],
+  "amended_utc": "2026-11-19T12:28:21+00:00"
+}

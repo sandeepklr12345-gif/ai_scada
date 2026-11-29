@@ -1,6 +1,8 @@
-import { memo, useEffect, useRef } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
-import { Environment, Grid, Html, OrbitControls } from '@react-three/drei'
+import { memo, useEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Grid, OrbitControls } from '@react-three/drei'
+import { Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import CoalHandlingSystem from './CoalSystem'
 import BoilerSystem from './BoilerSystem'
@@ -12,44 +14,48 @@ import Generator from './Generator'
 import ProcessPipes from './ProcessPipes'
 import TurbineSystem from './TurbineSystem'
 import type { EquipmentId, EquipmentSelection } from './equipment'
+import { PLANT_LABELS } from './labels'
 import { Box, metal } from './industrial'
+import { tintFlows } from './materials'
+import { PlantPaletteContext, usePlantPalette } from './palette'
+import type { PlantPalette } from './palette'
 
-const plantLabels = [
-  { text: 'COAL', position: [-14.2, 4.35, 0] as [number, number, number] },
-  { text: 'COAL MILL', position: [-10, 4.55, 0] as [number, number, number] },
-  { text: 'BOILER', position: [-3.5, 17.35, 0] as [number, number, number] },
-  { text: 'TURBINE', position: [6.2, 5.15, 0] as [number, number, number] },
-  { text: 'CONDENSER', position: [4.8, 3.7, 3.9] as [number, number, number] },
-  { text: 'FEEDWATER PUMP', position: [0.25, 3.25, 8.2] as [number, number, number] },
-  { text: 'GENERATOR', position: [12.8, 5.1, 0] as [number, number, number] },
-  { text: 'COOLING SYSTEM', position: [11.2, 15.7, -9.5] as [number, number, number] },
-]
+/** Moves the page's label elements to where their points are on screen. The labels are ordinary page elements
+    (drawn by the view), so no second React root is needed inside the scene. */
+function LabelProjector({ targets }: { targets: RefObject<Array<HTMLElement | null>> }) {
+  const point = useMemo(() => new Vector3(), [])
+  useFrame(({ camera, size }) => {
+    PLANT_LABELS.forEach(({ position }, index) => {
+      const node = targets.current[index]
+      if (!node) return
+      point.set(position[0], position[1], position[2]).project(camera)
+      const inView = point.z < 1 && Math.abs(point.x) <= 1.02 && Math.abs(point.y) <= 1.02
+      node.style.visibility = inView ? 'visible' : 'hidden'
+      node.style.transform = `translate(-50%, -50%) translate(${((point.x + 1) / 2) * size.width}px, ${((1 - point.y) / 2) * size.height}px)`
+    })
+  })
+  return null
+}
 
-function PlantLabels() {
-  return (
-    <group name="PlantSystemLabels">
-      {plantLabels.map(({ text, position }) => (
-        <Html key={text} position={position} center pointerEvents="none" zIndexRange={[3, 0]}>
-          <div
-            style={{
-              padding: '4px 7px',
-              border: '1px solid rgba(168, 184, 183, 0.62)',
-              borderRadius: 3,
-              color: '#f0f4f4',
-              background: 'rgba(39, 47, 49, 0.92)',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.24)',
-              font: '600 9px/1.1 Inter, Arial, sans-serif',
-              letterSpacing: '0.08em',
-              whiteSpace: 'nowrap',
-              userSelect: 'none',
-            }}
-          >
-            {text}
-          </div>
-        </Html>
-      ))}
-    </group>
-  )
+/** Tells the page once that the first frame has been drawn, so it can drop its "loading" note. */
+function FirstFrame({ onFrame }: { onFrame: () => void }) {
+  const done = useRef(false)
+  useFrame(() => {
+    if (done.current) return
+    done.current = true
+    onFrame()
+  })
+  return null
+}
+
+/** Retints the shared fluid materials when the theme changes, and draws one frame (the scene may be on demand). */
+function PaletteSync({ palette }: { palette: PlantPalette }) {
+  const invalidate = useThree((state) => state.invalidate)
+  useEffect(() => {
+    tintFlows(palette)
+    invalidate()
+  }, [palette, invalidate])
+  return null
 }
 
 function PlantControls() {
@@ -133,10 +139,22 @@ function PlantModel({
 function ThermalPowerPlant({
   selection,
   onSelectionChange,
+  still = false,
+  onContextLost,
+  onFirstFrame,
+  labels,
 }: {
   selection: EquipmentSelection | null
   onSelectionChange: (selection: EquipmentSelection | null) => void
+  /** True when the person asked for reduced motion: the scene then draws only when something changes. */
+  still?: boolean
+  onContextLost?: () => void
+  onFirstFrame?: () => void
+  /** The page's label elements, in the order of PLANT_LABELS. */
+  labels: RefObject<Array<HTMLElement | null>>
 }) {
+  const palette = usePlantPalette()
+  const { dark } = palette
 
   return (
     <Canvas
@@ -147,49 +165,55 @@ function ThermalPowerPlant({
         far: 180,
       }}
       dpr={[1, 1.25]}
-      shadows
+      shadows="percentage"
+      frameloop={still ? 'demand' : 'always'}
       gl={{ antialias: true, alpha: false }}
+      onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => onContextLost?.())}
       onPointerMissed={() => onSelectionChange(null)}
     >
-      <color attach="background" args={['#252c2e']} />
-      <ambientLight intensity={0.5} />
-      <hemisphereLight args={['#dce6ec', '#423b34', 0.48]} />
-      <directionalLight
-        position={[16, 24, 18]}
-        intensity={3.3}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-near={0.5}
-        shadow-camera-far={90}
-        shadow-camera-left={-24}
-        shadow-camera-right={24}
-        shadow-camera-top={26}
-        shadow-camera-bottom={-24}
-        shadow-bias={-0.00015}
-        shadow-normalBias={0.02}
-      />
-      <directionalLight position={[-16, 12, -10]} intensity={0.72} />
-      <Environment preset="studio" />
-      <mesh position={[0, -0.265, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[58, 52]} />
-        <shadowMaterial transparent opacity={0.28} />
-      </mesh>
-      <Grid
-        args={[46, 42]}
-        position={[0, 0.14, 0]}
-        cellSize={1}
-        cellThickness={0.35}
-        cellColor="#20313a"
-        sectionSize={5}
-        sectionThickness={0.65}
-        sectionColor="#344650"
-        fadeDistance={48}
-        fadeStrength={1}
-        infiniteGrid
-      />
-      <PlantModel selected={selection} setSelected={onSelectionChange} />
-      <PlantLabels />
-      <PlantControls />
+      <PlantPaletteContext.Provider value={palette}>
+        <color attach="background" args={[palette.background]} />
+        {/* No environment map: the usual presets are fetched from another site, and nothing here may be. */}
+        <ambientLight intensity={dark ? 0.7 : 1.05} />
+        <hemisphereLight args={['#E3E8E3', '#474C48', dark ? 0.7 : 0.95]} />
+        <directionalLight
+          position={[16, 24, 18]}
+          intensity={dark ? 2.6 : 2.2}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-near={0.5}
+          shadow-camera-far={90}
+          shadow-camera-left={-24}
+          shadow-camera-right={24}
+          shadow-camera-top={26}
+          shadow-camera-bottom={-24}
+          shadow-bias={-0.00015}
+          shadow-normalBias={0.02}
+        />
+        <directionalLight position={[-16, 12, -10]} intensity={dark ? 0.8 : 0.9} />
+        <mesh position={[0, -0.265, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[58, 52]} />
+          <shadowMaterial transparent opacity={dark ? 0.4 : 0.22} />
+        </mesh>
+        <Grid
+          args={[46, 42]}
+          position={[0, 0.14, 0]}
+          cellSize={1}
+          cellThickness={0.35}
+          cellColor={palette.gridCell}
+          sectionSize={5}
+          sectionThickness={0.65}
+          sectionColor={palette.gridSection}
+          fadeDistance={48}
+          fadeStrength={1}
+          infiniteGrid
+        />
+        <PlantModel selected={selection} setSelected={onSelectionChange} />
+        <LabelProjector targets={labels} />
+        {onFirstFrame ? <FirstFrame onFrame={onFirstFrame} /> : null}
+        <PlantControls />
+        <PaletteSync palette={palette} />
+      </PlantPaletteContext.Provider>
     </Canvas>
   )
 }

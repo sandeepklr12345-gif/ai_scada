@@ -1,0 +1,73 @@
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { EquipmentSelection } from '../components/plant/equipment'
+import { PLANT_LABELS } from '../components/plant/labels'
+import { useReducedMotion } from './environment'
+import './plant3d.css'
+
+/* The scene and three.js load only when this view is opened: the rest of the dashboard does not pay for them. */
+const ThermalPowerPlant = lazy(() => import('../components/plant/ThermalPowerPlant'))
+
+/** A drawing error in the scene (no GPU, lost context, a failed chunk) must not blank the page: the parent falls back to the 2D drawing. */
+class SceneBoundary extends Component<{ onFail: (message: string) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error: unknown) {
+    this.props.onFail(error instanceof Error ? error.message : 'unknown error')
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+export function Plant3D({ selection, onSelect, onFail, caption = 'Animation is illustrative, not measured.' }: { caption?: string; selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
+  const still = useReducedMotion()
+  const labels = useRef<Array<HTMLElement | null>>([])
+  // Closing the view releases its graphics context on purpose, which also reports "lost": only a loss while open is a failure.
+  const [drawn, setDrawn] = useState(false)
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
+  return (
+    <div className="p3">
+      <div className="p3-stage" role="img" aria-label="Three-dimensional illustration of the plant. To pick equipment from the keyboard, switch to the List view.">
+        <SceneBoundary onFail={onFail}>
+          <Suspense fallback={null}>
+            <ThermalPowerPlant
+              selection={selection}
+              onSelectionChange={(next) => {
+                if (next) onSelect(next)
+              }}
+              still={still}
+              onContextLost={() => {
+                if (open.current) onFail('the graphics context was lost')
+              }}
+              onFirstFrame={() => setDrawn(true)}
+              labels={labels}
+            />
+          </Suspense>
+        </SceneBoundary>
+        {drawn ? null : <p className="p3-loading t-caption" role="status">Preparing the 3D plant…</p>}
+        <div className="p3-labels" aria-hidden="true">
+          {PLANT_LABELS.map(({ text }, index) => (
+            <span key={text} className="p3-label t-chip" ref={(node) => { labels.current[index] = node }}>{text}</span>
+          ))}
+        </div>
+      </div>
+      <div className="p3-legend t-caption">
+        <strong className="t-chip">{caption}</strong>
+        <span>No values are drawn in the scene; the readings are in the inspector.</span>
+        <span className="p3-key"><i className="p3-swatch p3-swatch--steam" />Steam</span>
+        <span className="p3-key"><i className="p3-swatch p3-swatch--feedwater" />Feedwater</span>
+        <span className="p3-key"><i className="p3-swatch p3-swatch--cooling" />Cooling water</span>
+        <span>Drag to turn, right-drag to move, Ctrl or ⌘ with the wheel to zoom, click equipment to inspect it.{still ? ' Motion is off because the system asks for less.' : ''}</span>
+      </div>
+    </div>
+  )
+}
