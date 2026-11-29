@@ -24,31 +24,17 @@ const IDLE: Resource<never> = { status: 'idle' }
 const LOADING: Resource<never> = { status: 'loading' }
 
 /* The Research passcode (scripts/api/research_lock.py). The API answers its data routes only with the token that the
-   passcode returned. The token is kept for this tab only (sessionStorage) and is dropped at the first refusal. */
+   passcode returned. The token lives in memory only, so a reload asks again; the shell locks again whenever the
+   visitor leaves the Research pages; the first refusal drops it too. */
 
-const TOKEN_KEY = 'ai-scada-research-token'
 export type ResearchLock = { token: string | null; reason: string | null }
 type Refusal = { status?: string; detail?: string; token?: string | null }
 
-function storedToken(): string | null {
-  try {
-    return window.sessionStorage.getItem(TOKEN_KEY)
-  } catch {
-    return null
-  }
-}
-
-let lock: ResearchLock = { token: storedToken(), reason: null }
+let lock: ResearchLock = { token: null, reason: null }
 const lockListeners = new Set<() => void>()
 
 function setLock(next: ResearchLock): void {
   lock = next
-  try {
-    if (next.token) window.sessionStorage.setItem(TOKEN_KEY, next.token)
-    else window.sessionStorage.removeItem(TOKEN_KEY)
-  } catch {
-    /* the unlock then lasts until the page reloads */
-  }
   lockListeners.forEach((listener) => listener())
 }
 
@@ -89,6 +75,7 @@ export async function unlockResearch(passcode: string): Promise<string | null> {
 
 /** Locks Research again: the API ends the unlock and the page forgets the token. */
 export async function lockResearch(): Promise<void> {
+  if (!lock.token) return
   const headers = researchHeader()
   setLock({ token: null, reason: null })
   await fetch(`${apiBase}/research/session/end`, { method: 'POST', headers }).catch(() => undefined)

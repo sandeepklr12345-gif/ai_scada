@@ -186,6 +186,11 @@ export default function Shell() {
   const locked = source !== 'simulation' && research.token === null
   const main = useRef<HTMLElement>(null)
 
+  // Leaving the Research pages locks them: coming back asks for the passcode again. Moving between Research tabs does not.
+  useEffect(() => {
+    if (source === 'simulation') void lockResearch()
+  }, [source])
+
   // The view changes the title and moves focus to the view; the first load leaves focus where the browser puts it, at the top.
   const shown = useRef<ViewId | null>(null)
   useEffect(() => {

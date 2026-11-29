@@ -28,8 +28,8 @@ export function ResearchLockScreen({ reason }: { reason: string | null }) {
     <section className="rl-lock" aria-labelledby="rl-title">
       <h2 id="rl-title" className="t-heading-md">Research is locked</h2>
       <p className="t-body-sm">
-        These pages show the project's confidential research results. Enter the Research passcode to open them in this tab.
-        They lock again after 8 hours, when you press Lock, or when the API restarts.
+        These pages show the project's confidential research results. Enter the Research passcode to open them.
+        They lock again as soon as you leave Research, reload the page or press Lock.
       </p>
       <form className="rl-form" onSubmit={(event) => void submit(event)} aria-label="Unlock Research">
         <label className="sim-label">
