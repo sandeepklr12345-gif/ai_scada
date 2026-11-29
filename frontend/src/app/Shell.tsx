@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { POLL_REPLAY_MS, useResource } from '../api/client'
+import { lockResearch, POLL_REPLAY_MS, useResearchLock, useResource } from '../api/client'
 import type { Health, RuntimeLatest, SystemStatus } from '../api/types'
 import type { Resource } from '../api/client'
 import { StatusMenu } from '../design/components'
@@ -24,6 +24,7 @@ import { OutageRisk } from '../views/OutageRisk'
 import { Overview } from '../views/Overview'
 import { SensorCards } from '../views/SensorCards'
 import { localClock, replayTime } from './format'
+import { ResearchLockScreen } from './ResearchLock'
 import { hrefOf, sourceOf, useRoute } from './route'
 import { TopBar } from './TopBar'
 import { ViewBoundary } from './ViewBoundary'
@@ -141,6 +142,7 @@ function ReplayStatus({ view }: { view: ViewId }) {
             { label: 'Replay feed', ...pills.feed },
           ]}
         />
+        <button type="button" className="ds-button" onClick={() => void lockResearch()} title="Lock the Research pages again in this tab">Lock</button>
       </div>
     </div>
   )
@@ -180,6 +182,8 @@ function SimulationStatus({ view }: { view: ViewId }) {
 export default function Shell() {
   const route = useRoute()
   const source = sourceOf(route.view)
+  const research = useResearchLock()
+  const locked = source !== 'simulation' && research.token === null
   const main = useRef<HTMLElement>(null)
 
   // The view changes the title and moves focus to the view; the first load leaves focus where the browser puts it, at the top.
@@ -193,12 +197,15 @@ export default function Shell() {
   return (
     <div className="dx app-root">
       <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()} />
-      {source === 'simulation' ? <SimulationStatus view={route.view} /> : <ReplayStatus view={route.view} />}
+      {source === 'simulation' ? <SimulationStatus view={route.view} /> : locked ? null : <ReplayStatus view={route.view} />}
       <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
         <h1 id="view-title" className="ds-visually-hidden">{TITLES[route.view]}</h1>
-        <ViewBoundary key={route.view}>
-          <View route={route} />
-        </ViewBoundary>
+        {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
+        {locked ? <ResearchLockScreen reason={research.reason} /> : (
+          <ViewBoundary key={route.view}>
+            <View route={route} />
+          </ViewBoundary>
+        )}
       </main>
     </div>
   )

@@ -9,6 +9,13 @@
 .app-sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-2xl); }
 .app-facts { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-2xl); margin: 0 0 0 auto; }
 .app-sub-push { margin-left: auto; }
+
+/* The Research passcode screen */
+.rl-lock { align-self: start; display: flex; flex-direction: column; gap: var(--space-md); width: min(100% - 2 * var(--space-lg), 34rem); margin: var(--space-4xl) auto; padding: var(--space-2xl); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); }
+.rl-lock > * { margin: 0; }
+.rl-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.rl-field { width: 14rem; }
+.rl-message { color: var(--color-severity-l2-fg); }
 .app-facts > div { display: flex; align-items: baseline; gap: var(--space-sm); }
 .app-facts dt { color: var(--color-text-muted); font-size: 13px; }
 .app-facts dd { margin: 0; color: var(--color-text-primary); }

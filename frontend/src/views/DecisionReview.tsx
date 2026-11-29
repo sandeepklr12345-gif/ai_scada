@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { apiBase, dataOf, refreshNow, useResource } from '../api/client'
+import { apiBase, dataOf, refreshNow, researchHeader, researchRefused, useResource } from '../api/client'
 import { localClock } from '../app/format'
 import { authHeader, signedOut, useCommandDesk } from '../sim/client'
 import { SignInForm, SignedIn } from '../sim/parts'
@@ -32,13 +32,15 @@ export function DecisionReview({ eventId, level }: { eventId: number | undefined
     setBusy(true)
     setMessage(null)
     try {
+      const unlock = researchHeader()
       const response = await fetch(`${apiBase}/decision/reviews`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeader() },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeader(), ...unlock },
         body: JSON.stringify({ event_id: eventId, answer, note: answer === 'OVERRIDE' ? note.trim() : '' }),
       })
-      const body = (await response.json().catch(() => ({}))) as { detail?: string }
-      if (response.status === 401) signedOut(body.detail ?? 'Your sign-in has ended. Sign in again.')
+      const body = (await response.json().catch(() => ({}))) as { status?: string; detail?: string }
+      if (response.status === 401 && body.status === 'locked') researchRefused(unlock['X-Research-Token'] ?? null, body.detail)
+      else if (response.status === 401) signedOut(body.detail ?? 'Your sign-in has ended. Sign in again.')
       else if (!response.ok) setMessage(body.detail ?? `Not recorded (HTTP ${response.status}).`)
       else { setOverriding(false); setNote('') }
     } catch {
