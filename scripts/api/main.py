@@ -85,6 +85,11 @@ app = FastAPI(
 
 )
 
+# The Research passcode: every data route answers only after it is given (scripts/api/research_lock.py).
+# Added before CORS, so CORS wraps it and a refusal still reaches the page as a readable 401.
+from scripts.api import research_lock
+research_lock.install(app)
+
 
 
 

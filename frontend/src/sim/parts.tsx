@@ -167,3 +167,44 @@ export function EmergencyStop({ blocked }: { blocked: string | null }) {
     </span>
   )
 }
+
+/** A large view over the page. Esc, Close or a click outside closes it; its content is drawn only while open. */
+export function LargeDialog({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: () => ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = dialog.current
+    if (open && d && !d.open) d.showModal()
+    else if (!open && d?.open) d.close()
+  }, [open])
+  return (
+    <dialog
+      ref={dialog}
+      className="sim-dialog"
+      aria-label={`${title}, enlarged`}
+      onClose={onClose}
+      onClick={(event) => {
+        event.stopPropagation()
+        if (event.target === dialog.current) dialog.current.close() // a click on the backdrop
+      }}
+      // Esc belongs to the dialog: the page around it must not take it as its own shortcut
+      onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation() }}
+    >
+      {open ? children() : null}
+      <form method="dialog" className="sim-dialog-close">
+        <button type="submit" className="ds-button ds-button--main" autoFocus>Close</button>
+      </form>
+    </dialog>
+  )
+}
+
+/** A chart that stays small where it is and opens large when clicked, or through its Enlarge button. */
+export function Enlargeable({ title, small, large }: { title: string; small: ReactNode; large: () => ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="sim-enlarge" onClick={() => setOpen(true)}>
+      {small}
+      <button type="button" className="ds-button sim-enlarge-button" onClick={(event) => { event.stopPropagation(); setOpen(true) }} aria-label={`Enlarge ${title}`}>Enlarge</button>
+      <LargeDialog title={title} open={open} onClose={() => setOpen(false)}>{large}</LargeDialog>
+    </div>
+  )
+}

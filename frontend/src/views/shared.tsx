@@ -1,9 +1,8 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { Resource } from '../api/client'
-import type { Contract, DecisionEventRow } from '../api/types'
+import type { DecisionEventRow } from '../api/types'
 import { NotConnected, QualityBadge, SeverityBadge } from '../design/components'
 import { flagText } from '../app/flags'
-import { lineageHref } from '../app/route'
 
 /** A row of data-quality badges, one per flag of `contract.quality`, in plain language. */
 export function QualityFlags({ quality, only }: { quality: readonly string[]; only?: (flag: string) => boolean }) {
@@ -16,13 +15,6 @@ export function QualityFlags({ quality, only }: { quality: readonly string[]; on
       ))}
     </ul>
   )
-}
-
-/** What a view shows in place of data that did not arrive: nothing invented, the reason from the request. */
-export function Unavailable({ resource, what }: { resource: Resource<unknown>; what: string }) {
-  if (resource.status === 'ok') return null
-  if (resource.status === 'error') return <NotConnected reason={`${what}: the API answered "${resource.message}"`} />
-  return <p className="t-caption vw-loading" role="status">{resource.status === 'loading' ? `Loading ${what}…` : `${what}: not requested`}</p>
 }
 
 /** One line per route that failed, so a missing value on the page can be traced to the request behind it. */
@@ -60,12 +52,6 @@ export function TagRow({ label, value, unit, tags, reason }: { label: string; va
       </dd>
     </div>
   )
-}
-
-export function DerivedLink({ contract }: { contract: Contract | undefined }) {
-  return contract?.run_id ? (
-    <a className="vw-link t-value-sm" href={lineageHref(contract.run_id)} title="Open this run in Lineage">{contract.run_id}</a>
-  ) : null
 }
 
 export function LevelCount({ rows }: { rows: readonly DecisionEventRow[] }) {

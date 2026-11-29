@@ -29,9 +29,6 @@
 .vw-strip > div { display: flex; flex-direction: column; gap: var(--space-2xs); }
 .vw-strip dt { color: var(--color-text-muted); }
 .vw-strip dd { margin: 0; }
-.vw-inline { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-2xl); margin: 0; }
-.vw-inline > div { display: flex; flex-direction: column; gap: var(--space-2xs); }
-.vw-inline dd { margin: 0; }
 .vw-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-xl); margin: var(--space-md) 0; }
 .vw-search { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-text-secondary); }
 .vw-search input, .vw-search select { padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); color: var(--color-text-primary); font: inherit; }
@@ -56,10 +53,8 @@
 .vw-panel h2 { margin: 0; }
 .vw-levels { display: flex; flex-direction: column; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
 .vw-levels p { margin: var(--space-xs) 0 0; color: var(--color-text-secondary); }
-.vw-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-sm); }
 .vw-crit { display: inline-block; padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); color: var(--color-text-primary); }
 .vw-crit--not { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-default); color: var(--color-text-muted); }
-.vw-charts-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-xl); margin-top: var(--space-lg); }
 
 /* Plant overview: the sheet and the inspector scroll on their own, the replay ruler stays at the bottom */
 .ovw { display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
@@ -90,7 +85,6 @@
 .vw-eqitem { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-lg); padding: var(--space-sm) var(--space-md); border: 0; border-bottom: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; }
 .vw-eqitem[aria-pressed='true'] { background: var(--color-surface-raised); box-shadow: inset 2px 0 0 var(--color-accent-fill), inset -2px 0 0 var(--color-accent-fill); }
 .vw-eqreading { display: flex; align-items: baseline; gap: var(--space-sm); color: var(--color-text-secondary); }
-.vw-system { margin: 0; }
 
 /* Alarms */
 .alm { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-2xl); align-items: start; }
@@ -123,9 +117,8 @@
 .fc-skill { padding: var(--space-xs) var(--space-md); border-radius: var(--radius-md); background: var(--color-quality-bg); color: var(--color-quality-fg); }
 
 /* Sensor cards */
-.sc-unit, .sc-scope, .sc-noestimate { margin: var(--space-md) 0 0; }
+.sc-unit, .sc-noestimate { margin: var(--space-md) 0 0; }
 .sc-noestimate span { margin-left: var(--space-sm); color: var(--color-text-secondary); }
-.sc-caveat { margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-quality-bg); color: var(--color-quality-fg); }
 .sc-table th[scope='row'] { white-space: nowrap; }
 .sc-pass { background: var(--color-surface-raised); }
 .sc-passmark { margin-left: var(--space-xs); padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-quality-bg); color: var(--color-quality-fg); }
@@ -134,8 +127,6 @@
 .out-verdict { display: inline-block; margin: var(--space-xs) 0 var(--space-md); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-md); background: var(--color-surface-raised); }
 .out-verdict--no { background: var(--color-quality-bg); color: var(--color-quality-fg); }
 .out-figures { max-width: 760px; margin: 0; }
-.out-foot { margin-top: var(--space-2xl); padding-top: var(--space-sm); border-top: 1px solid var(--color-border-default); color: var(--color-text-secondary); }
-.out-foot p { margin: var(--space-2xs) 0; }
 
 /* Lineage */
 .ln-current { background: var(--color-surface-raised); }
