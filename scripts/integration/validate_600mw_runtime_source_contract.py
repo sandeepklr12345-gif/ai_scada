@@ -12,7 +12,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 from openpyxl import load_workbook
 
@@ -343,7 +343,6 @@ def _replay_inventory(required_features: List[str]) -> dict:
         result["raw_features_present"] = len(set(headers) & set(required_features))
         result["row_count"] = sum(1 for _ in reader)
 
-    replay_frame = None
     # Read only the metadata column to identify this file as replay data.
     with REPLAY_PATH.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
@@ -397,7 +396,6 @@ def _build_report(
             "NOT_AVAILABLE",
         )
     }
-    parameter_names = [row["parameter_name"] for row in postgres["parameters"]]
     live_sources = [
         row for row in postgres["data_sources"] if row["is_real_time"] is True
     ]
@@ -413,7 +411,6 @@ def _build_report(
         and bool(row.get("postgresql_parameter"))
         for row in plan_raw
     )
-    replay_contains_all_raw = replay["raw_features_present"] == len(variables)
 
     lines = [
         "600 MW RUNTIME SOURCE CONTRACT VALIDATION",

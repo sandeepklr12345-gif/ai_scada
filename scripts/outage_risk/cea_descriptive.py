@@ -39,7 +39,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -400,7 +400,6 @@ def survival_tables(ev: pd.DataFrame, protocol: dict, window_start: pd.Timestamp
     grid, floor_h = spec["grid_hours"], spec["floor_hours"]
     equipment = set(protocol["cause"]["equipment_groups"])
     other_cause = {"unknown", "planned_work"}
-    forced = ev["outage_class_norm"] == "forced"
 
     def masks(frame: pd.DataFrame, group_col: str = "cause_group") -> Dict[str, pd.Series]:
         cls = frame["outage_class_norm"]
