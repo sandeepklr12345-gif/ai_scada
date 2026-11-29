@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { dataOf } from '../api/client'
 import { ChartFrame, NotConnected, Sheet } from '../design/components'
 import { linePath, niceScale } from '../views/chart'
@@ -14,22 +15,23 @@ import { SimulatorGate } from './parts'
    forecast is scored when its time comes, so the live error sits next to the test result. */
 
 const PAST_MIN = 30
-const W = 520
-const H = 150
-const L = 52
-const R = 12
-const T = 10
-const B = 22
+/** The small chart in the grid, and the large one opened by clicking it: the same data, drawn with more room and detail. */
+const SMALL = { w: 520, h: 150, l: 52, r: 12, t: 10, b: 22, ticks: 4 }
+const LARGE = { w: 1000, h: 380, l: 64, r: 24, t: 16, b: 28, ticks: 8 }
+type Size = typeof SMALL
 
-function Fan({ tag, rows, now, origin }: { tag: SimForecastTag; rows: SimSeries['rows']; now: number; origin: number | null }) {
+type FanProps = { tag: SimForecastTag; rows: SimSeries['rows']; now: number; origin: number | null }
+
+function FanPlot({ tag, rows, now, origin, size }: FanProps & { size: Size }) {
+  const { w: W, h: H, l: L, r: R, t: T, b: B } = size
+  const large = size === LARGE
   const values = rows.map((row) => row[tag.id] ?? null)
   const ahead = origin === null ? [] : tag.forecasts.map((f) => ({ ...f, at: origin + f.minutes * 60 }))
   const all = [...values.filter((v): v is number => v !== null), ...ahead.flatMap((f) => [f.low, f.high])]
-  if (all.length < 2) return <ChartFrame title={tag.title} unit={tag.unit} connected={false} reason="fewer than two samples yet" />
   const low = Math.min(...all)
   const high = Math.max(...all)
   const pad = Math.max((high - low) * 0.08, 2 * 10 ** -digitsOf(tag.unit))
-  const scale = niceScale(low - pad, high + pad, 4)
+  const scale = niceScale(low - pad, high + pad, size.ticks)
   const from = now - PAST_MIN * 60
   const to = now + 30 * 60
   const x = (clock: number) => L + ((clock - from) / (to - from)) * (W - L - R)
@@ -40,36 +42,114 @@ function Fan({ tag, rows, now, origin }: { tag: SimForecastTag; rows: SimSeries[
     ? `M${x(lastClock)},${y(last)} ${ahead.map((f) => `L${x(f.at)},${y(f.high)}`).join(' ')} ${[...ahead].reverse().map((f) => `L${x(f.at)},${y(f.low)}`).join(' ')} Z`
     : null
   const path = ahead.length > 0 && last !== null ? `M${x(lastClock)},${y(last)} ${ahead.map((f) => `L${x(f.at)},${y(f.point)}`).join(' ')}` : null
-  const source = ahead.length === 0 ? null : ahead.every((f) => f.source === 'AI') ? 'AI' : ahead.every((f) => f.source === 'PERSISTENCE') ? 'Persistence' : 'AI and persistence'
+  // the large chart marks every 10 minutes; the small one only its ends and now
+  const minuteMarks = large ? [-20, -10, 10, 20] : []
   return (
-    <ChartFrame
-      title={tag.title}
-      unit={tag.unit}
-      connected
-      legend={
-        <>
-          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Last {PAST_MIN} min</span>
-          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--forecast" x1="0" x2="28" y1="4" y2="4" /></svg>{source ?? 'No forecast'} with 80 % interval</span>
-        </>
-      }
-    >
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tag.title}: last ${PAST_MIN} minutes and the forecast for the next 30`}>
-        {scale.ticks.map((tick) => (
-          <g key={tick}>
-            <line className="fc-grid" x1={L} x2={W - R} y1={y(tick)} y2={y(tick)} />
-            <text className="fc-tick" x={L - 6} y={y(tick)} textAnchor="end" dominantBaseline="central">{tick}</text>
-          </g>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tag.title}: last ${PAST_MIN} minutes and the forecast for the next 30`}>
+      {scale.ticks.map((tick) => (
+        <g key={tick}>
+          <line className="fc-grid" x1={L} x2={W - R} y1={y(tick)} y2={y(tick)} />
+          <text className="fc-tick" x={L - 6} y={y(tick)} textAnchor="end" dominantBaseline="central">{tick}</text>
+        </g>
+      ))}
+      {minuteMarks.map((m) => (
+        <g key={m}>
+          <line className="fc-grid" x1={x(now + m * 60)} x2={x(now + m * 60)} y1={T} y2={H - B} />
+          <text className="fc-tick" x={x(now + m * 60)} y={H - 6} textAnchor="middle">{m > 0 ? `+${m}` : `−${-m}`} min</text>
+        </g>
+      ))}
+      <line className="fc-zero" x1={x(now)} x2={x(now)} y1={T} y2={H - B} />
+      <text className="fc-tick" x={x(now)} y={H - 6} textAnchor="middle">now</text>
+      <text className="fc-tick" x={L} y={H - 6} textAnchor="start">−{PAST_MIN} min</text>
+      <text className="fc-tick" x={W - R} y={H - 6} textAnchor="end">+30 min</text>
+      {band ? <path className="sfc-band" d={band} /> : null}
+      <path className="fc-line fc-line--measured" d={linePath(values, (i) => x(rows[i].clock_s), y)} />
+      {path ? <path className="fc-line fc-line--forecast" d={path} /> : null}
+      {ahead.map((f) => <circle key={f.minutes} className="sfc-dot" cx={x(f.at)} cy={y(f.point)} r={large ? 5 : 3.5} />)}
+    </svg>
+  )
+}
+
+/** The exact numbers behind the large chart: now, and each forecast with its 80 % interval and who made it. */
+function FanNumbers({ tag }: { tag: SimForecastTag }) {
+  return (
+    <table className="vw-table sfc-numbers">
+      <thead>
+        <tr>
+          <th scope="col" className="t-heading-md">When</th>
+          <th scope="col" className="t-heading-md vw-num">Value {tag.unit}</th>
+          <th scope="col" className="t-heading-md vw-num">80 % interval</th>
+          <th scope="col" className="t-heading-md">By</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" className="t-body-md">Now</th>
+          <td className="t-value-md vw-num">{simValue(tag.now, tag.unit) ?? '–'}</td>
+          <td className="t-caption vw-num">measured</td>
+          <td className="t-caption">plant</td>
+        </tr>
+        {tag.forecasts.map((f) => (
+          <tr key={f.minutes}>
+            <th scope="row" className="t-body-md">+{f.minutes} min</th>
+            <td className="t-value-md vw-num">{simValue(f.point, tag.unit)}</td>
+            <td className="t-value-md vw-num">{simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)}</td>
+            <td><span className={`sfc-source t-chip${f.source === 'AI' ? '' : ' sfc-source--base'}`}>{f.source === 'AI' ? 'AI' : 'PERSIST'}</span></td>
+          </tr>
         ))}
-        <line className="fc-zero" x1={x(now)} x2={x(now)} y1={T} y2={H - B} />
-        <text className="fc-tick" x={x(now)} y={H - 6} textAnchor="middle">now</text>
-        <text className="fc-tick" x={L} y={H - 6} textAnchor="start">−{PAST_MIN} min</text>
-        <text className="fc-tick" x={W - R} y={H - 6} textAnchor="end">+30 min</text>
-        {band ? <path className="sfc-band" d={band} /> : null}
-        <path className="fc-line fc-line--measured" d={linePath(values, (i) => x(rows[i].clock_s), y)} />
-        {path ? <path className="fc-line fc-line--forecast" d={path} /> : null}
-        {ahead.map((f) => <circle key={f.minutes} className="sfc-dot" cx={x(f.at)} cy={y(f.point)} r={3.5} />)}
-      </svg>
-    </ChartFrame>
+      </tbody>
+    </table>
+  )
+}
+
+function FanLegend({ tag }: { tag: SimForecastTag }) {
+  const source = tag.forecasts.length === 0 ? null : tag.forecasts.every((f) => f.source === 'AI') ? 'AI' : tag.forecasts.every((f) => f.source === 'PERSISTENCE') ? 'Persistence' : 'AI and persistence'
+  return (
+    <>
+      <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Last {PAST_MIN} min</span>
+      <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--forecast" x1="0" x2="28" y1="4" y2="4" /></svg>{source ?? 'No forecast'} with 80 % interval</span>
+    </>
+  )
+}
+
+/** A chart in the grid. Clicking it (or its Enlarge button) opens the same chart large; Esc, Close or a click outside closes it. */
+function Fan(props: FanProps) {
+  const { tag, rows } = props
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
+  const ready = rows.filter((row) => row[tag.id] != null).length + 2 * (props.origin === null ? 0 : tag.forecasts.length) >= 2
+  if (!ready) return <ChartFrame title={tag.title} unit={tag.unit} connected={false} reason="fewer than two samples yet" />
+  const show = () => {
+    setOpen(true)
+    dialog.current?.showModal()
+  }
+  return (
+    <div className="sfc-fan" onClick={show}>
+      <ChartFrame title={tag.title} unit={tag.unit} connected legend={<FanLegend tag={tag} />}>
+        <FanPlot {...props} size={SMALL} />
+      </ChartFrame>
+      <button type="button" className="ds-button sfc-enlarge" onClick={(event) => { event.stopPropagation(); show() }} aria-label={`Enlarge ${tag.title}`}>Enlarge</button>
+      <dialog
+        ref={dialog}
+        className="sfc-dialog"
+        aria-label={`${tag.title}, enlarged`}
+        onClose={() => setOpen(false)}
+        onClick={(event) => {
+          event.stopPropagation()
+          if (event.target === dialog.current) dialog.current.close() // a click on the backdrop
+        }}
+      >
+        {open ? (
+          <ChartFrame title={`${tag.title}`} unit={tag.unit} connected legend={<FanLegend tag={tag} />}>
+            <FanPlot {...props} size={LARGE} />
+            <FanNumbers tag={tag} />
+          </ChartFrame>
+        ) : null}
+        <form method="dialog" className="sfc-dialog-close">
+          <button type="submit" className="ds-button ds-button--main" autoFocus>Close</button>
+        </form>
+      </dialog>
+    </div>
   )
 }
 

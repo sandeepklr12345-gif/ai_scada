@@ -109,6 +109,23 @@
 .sfc-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
 .sfc-band { fill: var(--color-series-forecast); opacity: 0.16; }
 .sfc-dot { fill: var(--color-series-forecast); }
+
+/* A forecast chart opens large on a click: the grid keeps the small one */
+.sfc-fan { position: relative; display: grid; cursor: zoom-in; }
+.sfc-fan > .ds-chart { transition: border-color 150ms ease; }
+.sfc-fan:hover > .ds-chart { border-color: var(--color-border-strong); }
+.sfc-enlarge { position: absolute; right: var(--space-2xl); bottom: var(--space-xl); min-height: 28px; padding: 0 var(--space-md); font-size: 13px; }
+.sfc-enlarge:active, .sfc-dialog-close .ds-button:active { transform: scale(0.97); }
+.sfc-dialog { width: min(1180px, 100vw - 2 * var(--space-lg)); max-height: calc(100vh - 2 * var(--space-lg)); padding: 0; border: 0; border-radius: var(--radius-lg); background: transparent; color: inherit; cursor: default; overflow: auto; }
+.sfc-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.sfc-dialog[open] { animation: sfc-open 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sfc-dialog .ds-chart-plot { min-height: 0; }
+.sfc-dialog-close { position: absolute; top: var(--space-xl); right: var(--space-2xl); margin: 0; }
+.sfc-dialog .ds-chart header { padding-right: 96px; }
+.sfc-dialog .ds-chart-plot { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-lg); }
+.sfc-numbers { width: 100%; }
+@keyframes sfc-open { from { opacity: 0; transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .sfc-dialog[open] { animation: none; } }
 .sfc-source { margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-sm); background: var(--color-quality-bg); color: var(--color-quality-fg); }
 .sfc-source--base { background: var(--color-surface-raised); color: var(--color-text-secondary); }
 .sfc-warnings { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
