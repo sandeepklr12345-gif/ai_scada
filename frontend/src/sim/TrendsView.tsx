@@ -9,7 +9,8 @@ import type { SimSeries, SimTag, SimTags } from './client'
 import { Enlargeable, SimulatorGate } from './parts'
 
 const WINDOWS = [10, 30, 60, 240, 1440] as const
-const MAX_TAGS = 4
+/** Charts per row, and per history request: all the tags in one request would be longer than the route takes. */
+const PER_ROW = 3
 const POINTS = 400
 const POLL_TREND_MS = 2_000
 /** The chart in the grid (sized like the Forecasts charts), and the large one opened by clicking it: the same
@@ -22,7 +23,7 @@ const DEFAULT = ['power', 'steam_pressure', 'drum_level']
 function savedTags(): string[] {
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? 'null')
-    if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) return value.slice(0, MAX_TAGS)
+    if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) return value
   } catch {
     /* the default set is used */
   }
@@ -30,9 +31,9 @@ function savedTags(): string[] {
 }
 
 type Row = SimSeries['rows'][number]
-type ChartProps = { tag: SimTag; rows: readonly Row[]; from: number; to: number; hover: number | null; onHover: (index: number | null) => void }
+type ChartProps = { tag: SimTag; rows: readonly Row[]; from: number; to: number; hover: number | null; onHover: (index: number | null) => void; reason: string }
 
-function TrendFrame({ tag, rows, from, to, hover, onHover, size }: ChartProps & { size: typeof SMALL }) {
+function TrendFrame({ tag, rows, from, to, hover, onHover, reason, size }: ChartProps & { size: typeof SMALL }) {
   const { w: W, h: H, l: L, r: R, t: T, b: B } = size
   const values = rows.map((row) => row[tag.id] ?? null)
   const name = tag.setpoint
@@ -59,7 +60,7 @@ function TrendFrame({ tag, rows, from, to, hover, onHover, size }: ChartProps & 
       title={tag.title}
       unit={tag.unit}
       connected={rows.length > 1}
-      reason="fewer than two samples yet: one is kept every 10 simulated seconds"
+      reason={reason}
       legend={
         <>
           <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value <strong className="t-value-sm">{simValue(values[index], tag.unit) ?? 'none'}</strong></span>
@@ -91,10 +92,24 @@ function TrendFrame({ tag, rows, from, to, hover, onHover, size }: ChartProps & 
   )
 }
 
-/** A trend chart in the list; once it has samples, clicking it opens it large, with the same pointer in time. */
+/** A trend chart in the grid; once it has samples, clicking it opens it large, with the same pointer in time. */
 function TrendChart(props: ChartProps) {
   if (props.rows.length < 2) return <TrendFrame {...props} size={SMALL} />
   return <Enlargeable title={props.tag.title} small={<TrendFrame {...props} size={SMALL} />} large={() => <TrendFrame {...props} size={LARGE} />} />
+}
+
+type RowProps = { tags: SimTag[]; minutes: number; from: number; to: number; hoverClock: number | null; onHoverClock: (clock: number | null) => void }
+
+/** One row of the grid and its own history request. The pointer is kept as a time, so every row finds it in its samples. */
+function TrendRow({ tags, minutes, from, to, hoverClock, onHoverClock }: RowProps) {
+  const wanted = tags.flatMap((tag) => (tag.setpoint ? [tag.id, tag.setpoint] : [tag.id]))
+  const series = useSim<SimSeries>(`series?tags=${wanted.join(',')}&minutes=${minutes}&points=${POINTS}`, POLL_TREND_MS)
+  const rows = dataOf(series)?.rows ?? []
+  const found = hoverClock === null ? -1 : rows.findIndex((row) => row.clock_s >= hoverClock)
+  const hover = found < 0 ? null : found
+  const onHover = (index: number | null) => onHoverClock(index === null ? null : (rows[index]?.clock_s ?? null))
+  const reason = series.status === 'error' ? `the history route did not answer (${series.message})` : 'fewer than two samples yet: one is kept every 10 simulated seconds'
+  return <>{tags.map((tag) => <TrendChart key={tag.id} tag={tag} rows={rows} from={from} to={to} hover={hover} onHover={onHover} reason={reason} />)}</>
 }
 
 export function TrendsView() {
@@ -103,16 +118,12 @@ export function TrendsView() {
   const [chosen, setChosen] = useState<string[]>(savedTags)
   const [minutes, setMinutes] = useState<(typeof WINDOWS)[number]>(30)
   const [hoverClock, setHoverClock] = useState<number | null>(null)
+  // in the order they were ticked: a new chart joins the end, under the ones already there
   const shown = chosen.map((id) => all.find((tag) => tag.id === id)).filter((tag): tag is SimTag => tag !== undefined)
-  const wanted = shown.flatMap((tag) => (tag.setpoint ? [tag.id, tag.setpoint] : [tag.id]))
-  const series = useSim<SimSeries>(wanted.length > 0 ? `series?tags=${wanted.join(',')}&minutes=${minutes}&points=${POINTS}` : null, POLL_TREND_MS)
-  const rows = dataOf(series)?.rows ?? []
-  const found = hoverClock === null ? -1 : rows.findIndex((row) => row.clock_s >= hoverClock)
-  const hover = found < 0 ? null : found
-  const pointAt = (index: number | null) => setHoverClock(index === null ? null : (rows[Math.min(rows.length - 1, Math.max(0, index))]?.clock_s ?? null))
+  const groups = Array.from({ length: Math.ceil(shown.length / PER_ROW) }, (_, i) => shown.slice(i * PER_ROW, (i + 1) * PER_ROW))
 
   const toggle = (id: string) => {
-    const next = chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id].slice(0, MAX_TAGS)
+    const next = chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]
     if (next.length === 0) return
     setChosen(next)
     try {
@@ -121,12 +132,13 @@ export function TrendsView() {
       /* the choice then lasts until the page is closed */
     }
   }
-  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.shiftKey ? 10 : 1
-    const from = hover ?? rows.length - 1
-    if (event.key === 'ArrowLeft') pointAt(from - step)
-    else if (event.key === 'ArrowRight') pointAt(from + step)
-    else if (event.key === 'Escape') pointAt(null)
+  const onKey = (event: KeyboardEvent<HTMLDivElement>, now: number) => {
+    // one step is one drawn sample: a kept sample every 10 s, thinned to POINTS over the window
+    const step = Math.max(10, (minutes * 60) / POINTS) * (event.shiftKey ? 10 : 1)
+    const from = hoverClock ?? now
+    if (event.key === 'ArrowLeft') setHoverClock(Math.max(now - minutes * 60, from - step))
+    else if (event.key === 'ArrowRight') setHoverClock(Math.min(now, from + step))
+    else if (event.key === 'Escape') setHoverClock(null)
     else return
     event.preventDefault()
   }
@@ -145,22 +157,21 @@ export function TrendsView() {
               <span className="t-caption">Simulated time</span>
             </div>
             <fieldset className="sim-picker">
-              <legend className="t-chip">Tags, up to {MAX_TAGS}</legend>
+              <legend className="t-chip">Tags</legend>
               {all.map((tag) => {
                 const on = chosen.includes(tag.id)
                 return (
                   <label key={tag.id} className="t-body-sm">
-                    <input type="checkbox" checked={on} disabled={on ? chosen.length === 1 : chosen.length >= MAX_TAGS} onChange={() => toggle(tag.id)} /> {tag.title}
+                    <input type="checkbox" checked={on} disabled={on && chosen.length === 1} onChange={() => toggle(tag.id)} /> {tag.title}
                   </label>
                 )
               })}
             </fieldset>
-            <div className="sim-charts" role="group" tabIndex={0} onKeyDown={onKey} aria-label="Trend charts. Left and right arrow keys move along the time axis, Shift moves ten samples, Escape clears.">
-              {shown.map((tag) => (
-                <TrendChart key={tag.id} tag={tag} rows={rows} from={data.clock_s - minutes * 60} to={data.clock_s} hover={hover} onHover={pointAt} />
+            <div className="sim-charts" role="group" tabIndex={0} onKeyDown={(event) => onKey(event, data.clock_s)} aria-label="Trend charts. Left and right arrow keys move along the time axis, Shift moves ten samples, Escape clears.">
+              {groups.map((tags) => (
+                <TrendRow key={tags.map((tag) => tag.id).join(',')} tags={tags} minutes={minutes} from={data.clock_s - minutes * 60} to={data.clock_s} hoverClock={hoverClock} onHoverClock={setHoverClock} />
               ))}
             </div>
-            {series.status === 'error' ? <p className="t-caption vw-note" role="status">The history route did not answer ({series.message}).</p> : null}
           </Sheet>
         </div>
       )}
