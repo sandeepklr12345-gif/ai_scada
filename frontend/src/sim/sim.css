@@ -64,6 +64,13 @@
 .sim-life { height: 14px; margin-block: var(--space-2xs); border-bottom: 1px solid var(--color-border-strong); }
 .sim-life i { position: absolute; top: 3px; bottom: 3px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-series-measured) 22%, transparent); box-shadow: inset 0 0 0 1px var(--color-series-measured); }
 .sim-life b { position: absolute; top: 0; bottom: 0; border-left: 3px solid var(--color-accent-fill); transform: translateX(-1px); }
+.sim-life-open { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; cursor: pointer; }
+.sim-life-open:hover { background: var(--color-surface-raised); }
+.sim-life-open:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.sim-big-range { fill: color-mix(in srgb, var(--color-series-measured) 22%, transparent); stroke: var(--color-series-measured); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sim-big-middle { stroke: var(--color-accent-fill); stroke-width: 3; }
+.sim-big-label { fill: var(--color-text-primary); font: 500 14px var(--font-sans); }
+.sim-big-on { fill: var(--color-surface-raised); }
 .sim-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-md) var(--space-2xl); padding-top: var(--space-sm); }
 .sim-detail h4 { margin: var(--space-md) 0 var(--space-2xs); }
 .sim-detail > div > h4:first-child { margin-top: 0; }
