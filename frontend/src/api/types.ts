@@ -72,6 +72,26 @@ export type Series = {
   contract: Contract
 }
 
+export type ErrorScores = { mae: number; rmse: number; bias: number }
+export type HorizonScore = {
+  horizon_minutes: Horizon
+  n_pairs: number
+  forecast: ErrorScores | null
+  persistence: ErrorScores | null
+  rmse_skill: number | null
+  comparison: 'LOWER_RMSE_THAN_PERSISTENCE' | 'NOT_LOWER_RMSE_THAN_PERSISTENCE' | 'TOO_FEW_PAIRS'
+}
+export type ForecastScores = {
+  status: string
+  tag: string
+  unit: string
+  min_pairs: number
+  scores: HorizonScore[]
+  window: Series['window']
+  reading: string
+  contract: Contract
+}
+
 export type Prediction = {
   prediction_id: number
   timestamp: string

@@ -177,6 +177,8 @@ It withholds rows until enough history has built up. In the validated MQTT run o
 
 **Baseline caveat.** Persistence means forecasting that power stays at its current value. On the same temporal-robustness folds, persistence scores RMSE 3.54, 11.68 and 27.92 MW, which is better than the frozen models. So these R² values are not evidence of forecast skill. See `docs/MODEL_CARD_unit1_forecast.md`.
 
+**Checked against measured power.** The Load forecast page also scores the stored forecasts against the power measured later in the replay, next to persistence on the same moments (`GET /runtime/forecast-scores`). This is a descriptive check over one window, not a declared test.
+
 ### Studies in `reports/`
 
 | Folder | What it holds |
@@ -199,6 +201,7 @@ Every result is listed in `docs/claims_register.csv`, with the run that produced
 | POST | `/decision` | Decision level and action for a 600 MW feature set (other schemas: 422) |
 | GET | `/runtime/latest`, `/predictions/latest` | Latest stored measurement and forecasts |
 | GET | `/runtime/series` | Measured power with the forecast for each moment and the residual |
+| GET | `/runtime/forecast-scores` | Stored forecasts and persistence scored against the power measured later (MAE, RMSE, bias, skill) |
 | GET | `/system/status` | Whether the database answers and replay rows are arriving |
 | GET, POST | `/research/session`, `/research/session/end` | Unlock or lock the Research pages |
 | GET, POST | `/decision/reviews` | A signed-in operator's answer to a stored decision event (never a command) |
@@ -363,7 +366,7 @@ Ai_Scada/
 │   │
 │   ├── api/                       replay API  :8000
 │   │   ├── main.py                FastAPI app ─► all routes below
-│   │   ├── series.py, system_status.py, plant_contract.py
+│   │   ├── series.py, forecast_scores.py, system_status.py, plant_contract.py
 │   │   ├── outage_risk.py, lineage.py, contract.py ◄─ reports/, docs/claims_register.csv
 │   │   ├── decision_events.py, reviews.py ◄─ scripts/simulator/access.py (shared accounts)
 │   │   ├── research_lock.py       Research passcode
