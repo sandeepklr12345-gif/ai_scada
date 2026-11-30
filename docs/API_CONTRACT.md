@@ -100,6 +100,41 @@ What the tests cover (`scripts/api/test_plant_contract.py`): the three stamp fun
 
 What the tests cover (`scripts/api/test_series.py`, 40 tests): the pairing and the residual sign, forecasts issued before the window, the start of a replay, a repeated forecast (the later one wins), the three kinds of restart and the lost message, forecasts of an older overlapping replay never paired, the inputs, an empty database, the lane key (other key, other lane, no equipment id), that the series reads what the two subscribers write (parsed from their source), the two storage methods against a fake connection, the route function of `main.py` cut out and run against the fake (keys, defaults, 422, 500, JSON without NaN), and the registry entry with an origin for every field. Six deliberate bugs put into the module (residual sign flipped, the horizon shift dropped, the restart cut removed, the jump rule dropped, the forecast window no longer reaching back one horizon, the later-forecast rule reversed) were each caught by the suite before the module was put back. The real app was also run with a test client and a fake storage: headers `x-lane: plant_signals` and `x-value-origin: CONTEXT,DERIVED,MEASURED,STATUS`, 422 for bad inputs, 405 for POST, PUT, PATCH and DELETE.
 
+## The forecast scores route
+
+`GET /runtime/forecast-scores?last=720`, built 2026-11-30 (`scripts/api/forecast_scores.py`, the route in `main.py`). It checks the stored forecasts against the power measured later. It reads the same window as the series route and adds no query of its own: the same two reads, newest replay only, plant-signals lane, GET only, no write path. The route is registered, so it appears in `/contract/routes`.
+
+**Parameter.** `last` is a whole number from 1 to 720, with a default of 720 (one day at two-minute steps). Anything else gives 422.
+
+**What is scored.** For each horizon `h` of 2, 10 and 30 minutes, a moment `t` of the window counts only when two values are both stored:
+
+- the forecast for `t`, which was issued at `t - h`;
+- the power measured at `t - h`, which is the persistence value.
+
+So the forecast and persistence are always scored on the same moments, against the power measured at `t`. Because the window stops at the last replay restart, persistence never reaches into an older replay.
+
+**Reply.** The keys are `status`, `tag`, `unit`, `min_pairs` (30), `scores`, `window`, `reading` and `contract`. There is one score per horizon:
+
+| Field | Origin | Meaning |
+|---|---|---|
+| `horizon_minutes`, `n_pairs` | `CONTEXT` | The horizon and the number of moments scored |
+| `forecast`, `persistence` | `DERIVED` | `mae`, `rmse` and `bias` in MW; `bias` is the mean of measured minus predicted. `null` below `min_pairs` |
+| `rmse_skill` | `DERIVED` | `1 - RMSE_forecast / RMSE_persistence`, where above 0 means the forecast is closer. `null` below `min_pairs` or when persistence is exact |
+| `comparison` | `DERIVED` | `LOWER_RMSE_THAN_PERSISTENCE`, `NOT_LOWER_RMSE_THAN_PERSISTENCE` or `TOO_FEW_PAIRS` |
+
+**Contract block.** `contract` is the series block, so the run, lineage and measured block are the same as for `/runtime/series`. Its `quality` adds one flag for each horizon that falls short:
+
+- `STORED_FORECASTS_NOT_BETTER_THAN_PERSISTENCE_<H>MIN` when the forecast did not beat persistence;
+- `TOO_FEW_SCORED_PAIRS_<H>MIN` when there were too few moments to compare.
+
+**What it is not.** It is a descriptive check over one window of replayed history. It is not a declared test with a pass mark, and `reading` says so in the reply:
+
+- the replay is the stored week of the real unit, so it is not new data the models have never seen;
+- consecutive moments overlap, so they are not independent;
+- a window holds at most 720 moments.
+
+The offline result in the model card still stands: on the temporal-robustness folds the frozen models did not beat persistence.
+
 ## The Unit 1 sensor card (B3)
 
 `GET /virtual-sensors/unit1`, built 2026-11-24 in `scripts/api/lineage.py` beside the Unit 2 route. It reports the declared test of three exploratory virtual sensors on the 600 MW unit (run `20261123T202000Z-82eae56d`, claims U1-02 to U1-04). It reads `reports/virtual_sensors/unit1_sensor_card.json`, computes nothing, writes nothing, and serves **no live estimate** (`estimate_available` is always `false`).

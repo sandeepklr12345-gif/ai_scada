@@ -39,6 +39,7 @@ from scripts.database.postgres_storage import PostgreSQLStorage
 from scripts.api.decision_events import decision_event_flags, recent_decision_events
 
 from scripts.api.lane_keys import write_key
+from scripts.api import forecast_scores as forecast_scores_view
 from scripts.api import plant_contract, series as series_view, system_status as system_status_view
 
 
@@ -1052,6 +1053,37 @@ def runtime_series(tag: str = "power", last: int = series_view.DEFAULT_LAST):
             has_forecasts=result.has_forecasts,
             source_quality=result.source_quality,
             flags=result.flags,
+        ),
+    }
+
+
+# ------------------------------------------------------------
+
+# 8.2c STORED FORECASTS SCORED AGAINST THE POWER MEASURED LATER
+
+# ------------------------------------------------------------
+
+
+@app.get("/runtime/forecast-scores")
+def runtime_forecast_scores(last: int = forecast_scores_view.DEFAULT_LAST):
+    """Newest replay only: per horizon, the stored forecasts and persistence scored on the same measured moments."""
+    try:
+        window, scores = forecast_scores_view.read(postgres_storage, last)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    return {
+        "status": "success",
+        "tag": window.tag,
+        "unit": window.unit,
+        "min_pairs": forecast_scores_view.MIN_PAIRS,
+        "scores": scores,
+        "window": window.window,
+        "reading": forecast_scores_view.READING,
+        "contract": plant_contract.series_stamp(
+            has_measurements=bool(window.points),
+            has_forecasts=window.has_forecasts,
+            source_quality=window.source_quality,
+            flags=window.flags + forecast_scores_view.flags(scores),
         ),
     }
 

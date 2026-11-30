@@ -115,6 +115,11 @@
 .fc-card-value { display: flex; align-items: baseline; gap: var(--space-xs); }
 .fc-card-rows { margin: var(--space-xs) 0 0; }
 .fc-skill { padding: var(--space-xs) var(--space-md); border-radius: var(--radius-md); background: var(--color-quality-bg); color: var(--color-quality-fg); }
+.fc-scores-wrap { overflow-x: auto; }
+.fc-scores td, .fc-scores th { white-space: nowrap; }
+.fc-result--better { color: var(--color-text-primary); }
+.fc-result--worse, .fc-result--few { color: var(--color-quality-fg); }
+.fc-score-note { margin-top: var(--space-sm); color: var(--color-text-secondary); max-width: 72ch; }
 
 /* Sensor cards */
 .sc-unit, .sc-noestimate { margin: var(--space-md) 0 0; }

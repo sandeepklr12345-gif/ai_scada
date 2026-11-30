@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf, useResource } from '../api/client'
-import type { Horizon, ModelCatalog, Predictions, RuntimeLatest, Series, SeriesPoint } from '../api/types'
+import type { ForecastScores, Horizon, HorizonScore, ModelCatalog, Predictions, RuntimeLatest, Series, SeriesPoint } from '../api/types'
 import { HORIZONS } from '../api/types'
 import { ChartFrame, NotConnected, OriginChip, Sheet, SourceBadge } from '../design/components'
 import { addMinutes, fmt, hhmm, percent, replayTime, signed } from '../app/format'
@@ -79,6 +79,52 @@ function Swatch({ kind }: { kind: 'measured' | 'forecast' | 'residual' }) {
   )
 }
 
+const COMPARISON: Record<HorizonScore['comparison'], string> = {
+  LOWER_RMSE_THAN_PERSISTENCE: 'Closer than persistence',
+  NOT_LOWER_RMSE_THAN_PERSISTENCE: 'Not closer than persistence',
+  TOO_FEW_PAIRS: 'Too few moments to compare',
+}
+
+/** The stored forecasts and persistence scored against the power measured later, on the same moments of this window. */
+function ScoreTable({ scores, minPairs }: { scores: HorizonScore[]; minPairs: number }) {
+  const mw = (value: number | null | undefined) => (value === null || value === undefined ? '–' : fmt(value, 2))
+  return (
+    <div className="fc-scores-wrap">
+    <table className="vw-table fc-scores">
+      <caption className="t-caption">Errors in MW over the moments where both the forecast and the earlier measured value are stored. At least {minPairs} moments are needed to compare.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Horizon</th>
+          <th scope="col">Result</th>
+          <th scope="col" className="vw-num">RMSE skill</th>
+          <th scope="col" className="vw-num">Forecast RMSE</th>
+          <th scope="col" className="vw-num">Persistence RMSE</th>
+          <th scope="col" className="vw-num">Forecast MAE</th>
+          <th scope="col" className="vw-num">Persistence MAE</th>
+          <th scope="col" className="vw-num">Bias</th>
+          <th scope="col" className="vw-num">Moments</th>
+        </tr>
+      </thead>
+      <tbody>
+        {scores.map((s) => (
+          <tr key={s.horizon_minutes}>
+            <th scope="row" className="t-body-md">{s.horizon_minutes} min</th>
+            <td className={`t-body-sm fc-result fc-result--${s.comparison === 'LOWER_RMSE_THAN_PERSISTENCE' ? 'better' : s.comparison === 'TOO_FEW_PAIRS' ? 'few' : 'worse'}`}>{COMPARISON[s.comparison]}</td>
+            <td className="t-value-md vw-num">{s.rmse_skill === null ? '–' : percent(s.rmse_skill)}</td>
+            <td className="t-value-md vw-num">{mw(s.forecast?.rmse)}</td>
+            <td className="t-value-md vw-num">{mw(s.persistence?.rmse)}</td>
+            <td className="t-value-md vw-num">{mw(s.forecast?.mae)}</td>
+            <td className="t-value-md vw-num">{mw(s.persistence?.mae)}</td>
+            <td className="t-value-md vw-num">{s.forecast ? signed(s.forecast.bias, 2) : '–'}</td>
+            <td className="t-value-md vw-num">{s.n_pairs}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </div>
+  )
+}
+
 export function Forecast() {
   const [last, setLast] = useState<(typeof WINDOWS)[number]>(120)
   const [horizon, setHorizon] = useState<Horizon>(10)
@@ -87,8 +133,10 @@ export function Forecast() {
   const forecasts = useResource<Predictions>('/predictions/latest')
   const latest = useResource<RuntimeLatest>('/runtime/latest')
   const models = useResource<ModelCatalog>('/models', POLL_SLOW_MS)
+  const scored = useResource<ForecastScores>(`/runtime/forecast-scores?last=${last}`)
 
   const seriesData = dataOf(series)
+  const scoreData = dataOf(scored)
   const forecastData = dataOf(forecasts)
   const points = seriesData?.points ?? []
   const n = points.length
@@ -118,7 +166,7 @@ export function Forecast() {
 
   return (
     <div className="fc">
-      <FailedRoutes routes={[['/runtime/series', series], ['/predictions/latest', forecasts], ['/runtime/latest', latest], ['/models', models]]} />
+      <FailedRoutes routes={[['/runtime/series', series], ['/predictions/latest', forecasts], ['/runtime/latest', latest], ['/models', models], ['/runtime/forecast-scores', scored]]} />
       <Sheet title="Load forecast" meta={<SourceBadge source="layer2" />}>
         <dl className="vw-strip">
           <div><dt className="t-chip">Model</dt><dd className="t-body-md">{family ?? <NotConnected compact reason="model list not received" />}</dd></div>
@@ -192,6 +240,17 @@ export function Forecast() {
           </ChartFrame>
         </div>
       </Sheet>
+
+      <Section title="Scored against measured power" aside={<OriginChip origin="DERIVED" href={lineageHref(runId)} />}>
+        {scoreData ? (
+          <>
+            <ScoreTable scores={scoreData.scores} minPairs={scoreData.min_pairs} />
+            <p className="t-body-sm fc-score-note">{scoreData.reading}</p>
+          </>
+        ) : (
+          <NotConnected reason={scored.status === 'error' ? `scores: ${scored.message}` : 'scores are loading'} />
+        )}
+      </Section>
 
       <Section title="Forecast vs persistence" aside={<OriginChip origin="DERIVED" href={lineageHref(runId)} />}>
         <div className="fc-cards">
