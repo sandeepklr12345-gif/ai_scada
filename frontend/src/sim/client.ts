@@ -71,6 +71,23 @@ export type SimForecast = {
 export type SimLayer = { layer: number; name: string; reads: string | null; status: string; detail: string; page?: string }
 export type SimLayers = { clock_s: number; layers: SimLayer[] }
 
+type Errors = { mae: number; rmse: number; bias: number }
+export type CheckComparison = 'LOWER_ERROR_THAN_BASELINE' | 'NOT_LOWER_ERROR_THAN_BASELINE' | 'TOO_FEW'
+export type ForecastCheck = { tag: string; minutes: number; n: number; ai: Errors | null; persistence: Errors | null; inside_ai: number | null; rmse_skill: number | null; comparison: CheckComparison }
+type RemainingCheck = { n: number; mae_hours: number; inside: number } | null
+export type ChanceCheck = { n: number; failed_within: number; brier_ai: number | null; brier_hours: number | null; mean_ai: number | null; brier_skill: number | null; comparison: CheckComparison }
+export type MachineCheck = {
+  machine: string; estimates: number; lives_failed: number; lives_maintained: number
+  remaining: { ai: RemainingCheck; hours: RemainingCheck; n_rows: number; comparison: CheckComparison }; chance: Record<'168' | '720', ChanceCheck>
+}
+export type AdviceOutcomes = { CONFIRMED: number; NOT_CONFIRMED: number; CUT_BY_MAINTENANCE: number; PENDING: number; confirmed_share: number | null }
+export type SimValidation = {
+  clock_s: number; note: string; min_pairs: number; outage_hours: number[]; windows_hours: Record<'NOW' | 'SOON', number>
+  forecasts: ForecastCheck[]; machines: MachineCheck[]
+  advice: { levels: Record<'NOW' | 'SOON', AdviceOutcomes>; failures: number; failures_with_proposal: number }
+  warnings: { warnings: number; crossed: number; not_crossed: number; cut: number; crossed_share: number | null; crossings: number; crossings_warned: number; warned_share: number | null; waiting: number }
+}
+
 export const useSim = <T,>(path: string | null, intervalMs: number = POLL_STATE_MS): Resource<T> => useResource<T>(path && `${simBase}/sim/${path}`, intervalMs)
 export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
 

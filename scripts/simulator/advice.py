@@ -71,12 +71,15 @@ class Oracle:
 
     def _one(self, machine: str, x: np.ndarray, hours: float) -> Dict[str, Any]:
         parts, use_ai = self.bundle["machines"][machine], self.verdicts[machine] != "FAILED"
-        model, table = (parts["ai"], x) if use_ai else (parts["hours"], np.array([[hours]]))
+        check = {"ai": self._estimate(parts["ai"], x), "hours": self._estimate(parts["hours"], np.array([[hours]]))}  # both, for validation.py
+        shown = check["ai" if use_ai else "hours"]
+        return {"basis": "AI" if use_ai else "HOURS", **shown, "check": check,
+                "reasons": self._reasons(machine, parts, x, shown["remaining"]["middle"]) if use_ai else []}
+
+    def _estimate(self, model: Any, table: np.ndarray) -> Dict[str, Any]:
         low, mid, high = model.remaining(table)[0]
-        chance = model.outage(table)[0]
-        return {"basis": "AI" if use_ai else "HOURS", "remaining": {"low": round(low), "middle": round(mid), "high": round(high), "at_cap": bool(high >= self.cap)},
-                "chance": {str(h): round(float(c), 4) for h, c in zip(self.bundle["outage_hours"], chance)},
-                "reasons": self._reasons(machine, parts, x, mid) if use_ai else []}
+        return {"remaining": {"low": round(low), "middle": round(mid), "high": round(high), "at_cap": bool(high >= self.cap)},
+                "chance": {str(h): round(float(c), 4) for h, c in zip(self.bundle["outage_hours"], model.outage(table)[0])}}
 
     def _reasons(self, machine: str, parts: Mapping[str, Any], x: np.ndarray, mid: float) -> List[Dict[str, Any]]:
         usual = parts["usual"][np.digitize(x[0, INPUTS.index("power")], self.bundle["load_bins"])]

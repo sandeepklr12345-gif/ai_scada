@@ -16,6 +16,7 @@ import { PlantView } from '../sim/PlantView'
 import { SimAlarmsView } from '../sim/SimAlarmsView'
 import { TrendsView } from '../sim/TrendsView'
 import { SimForecastView } from '../sim/ForecastView'
+import { ValidationView } from '../sim/ValidationView'
 import { Alarms } from '../views/Alarms'
 import { Details } from '../views/Details'
 import { Forecast } from '../views/Forecast'
@@ -40,6 +41,7 @@ const SIM_PAGES: Item[] = [
   { view: 'health', label: 'Machine health' },
   { view: 'sim-alarms', label: 'Alarms and log' },
   { view: 'faults', label: 'Fault injection' },
+  { view: 'sim-checks', label: 'AI checks' },
   { view: 'sim-details', label: 'Details' },
 ]
 /** The stored replay views, grouped under "Research" in the top bar and listed here as tabs. */
@@ -69,6 +71,7 @@ function View({ route }: { route: Route }): ReactNode {
     case 'health': return <HealthView />
     case 'sim-alarms': return <SimAlarmsView />
     case 'faults': return <FaultsView />
+    case 'sim-checks': return <ValidationView />
     case 'sim-details': return <SimDetailsView />
     default: return <PlantView />
   }
