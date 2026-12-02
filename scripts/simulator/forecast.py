@@ -317,6 +317,7 @@ class Forecaster:
         self.pending: Deque[Dict[str, Any]] = deque()
         self.live: Dict[str, Deque[Tuple[float, float, bool]]] = {key(t, m): deque(maxlen=LIVE_KEEP) for t in TARGETS for m in HORIZONS}
         self.latest: Optional[Dict[str, Any]] = None
+        self.on_scored: Optional[Any] = None  # called with (issued_s, tag, minutes, forecast, truth); see validation.py
         self._origin = -math.inf
         if model is None:
             return
@@ -345,6 +346,8 @@ class Forecaster:
                 f = self.pending.popleft()
                 truth = float(mean[_AT[f["tag"]]])
                 self.live[key(f["tag"], f["minutes"])].append((abs(f["ai"] - truth), abs(f["persistence"] - truth), f["ai_low"] <= truth <= f["ai_high"]))
+                if self.on_scored:
+                    self.on_scored(f["due"] - f["minutes"] * 60, f["tag"], f["minutes"], f, truth)
 
     def take(self) -> Optional[Dict[str, Any]]:
         if self.bundle is None or self.fault or len(self.samples) < WINDOW:

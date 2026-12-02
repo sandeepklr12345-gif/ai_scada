@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from scripts.simulator import access
+from scripts.simulator import validation as V
 from scripts.simulator.access import ID_RULE, Denied, Roster
 from scripts.simulator.advice import Advisor, Oracle
 from scripts.simulator.engine import ACTIONS, RUNNING, TAGS, Engine, Refused
@@ -54,6 +55,8 @@ class Runner:
         self.engine = Engine(seed=seed, on_event=store.add_event)
         self.advisor = Advisor(oracle or Oracle(None))
         self.forecaster = forecaster or Forecaster(None)
+        self.tracker = V.Tracker(self.engine.cfg["alarms"])
+        self.forecaster.on_scored = self.tracker.forecast
         self.fault: Optional[str] = None
         self.lagging = False
         self._stop = threading.Event()
@@ -92,8 +95,16 @@ class Runner:
                     rows = self.advance(steps)
                 if rows:
                     self.store.add_samples(rows)
+                self.flush()
         except Exception as error:  # the service stays up and says the plant has stopped
             self.fault = type(error).__name__
+
+    def flush(self) -> None:
+        """The validation rows queued under the lock, written outside it."""
+        with self.lock:
+            checks = self.tracker.drain()
+        if checks:
+            self.store.add_checks(checks)
 
     def _advise(self) -> None:
         while not self._stop.wait(ADVICE_S):
@@ -111,6 +122,7 @@ class Runner:
             with self.lock:
                 self.forecaster.put(job, found)
                 self.advisor.forecast(self.engine, self.forecaster)
+                self.tracker.warnings(self.engine.clock_s, self.advisor.warnings)
             return True
         except Exception as error:
             self.forecaster.fault = type(error).__name__
@@ -127,6 +139,7 @@ class Runner:
             found = self.advisor.compute(job)
             with self.lock:
                 self.advisor.put(self.engine, job, found)
+                self.tracker.estimates(self.engine, found, self.advisor.advice)
             return True
         except Exception as error:
             self.advisor.fault = type(error).__name__
@@ -137,11 +150,14 @@ class Runner:
         for _ in range(steps):
             self.engine.step()
             self.advisor.watch(self.engine)
+            self.tracker.step(self.engine)
             if int(self.engine.clock_s) % SAMPLE_S == 0:
                 setpoints = {SETPOINT_TAGS[n]: lp.setpoint for n, lp in self.engine.loops.items()}
                 row = {**self.engine.tags, **setpoints}
                 rows.append((self.engine.clock_s, row))
-                self.forecaster.add(self.engine.clock_s, row, self.engine.state == RUNNING)
+                running = self.engine.state == RUNNING
+                self.forecaster.add(self.engine.clock_s, row, running)
+                self.tracker.sample(self.engine.clock_s, row, running, self.forecaster.latest is not None)
         return rows
 
     def command(self, operator: str, action: str, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -289,6 +305,22 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
                  "page": "health", "detail": f"{open_} open maintenance proposal{'s' if open_ != 1 else ''} and {len(a.warnings)} forecast warning{'s' if len(a.warnings) != 1 else ''}. The operator answers; nothing is sent to the plant."},
             ]
             return wrap(clock_s=round(e.clock_s, 1), layers=layers)
+
+    @app.get("/sim/validation")
+    def validation() -> Dict[str, Any]:
+        """Every AI output of this run checked against what the simulated plant then did (``validation.py``)."""
+        runner.flush()
+        with runner.lock:
+            e, t = runner.engine, runner.tracker
+            clock_s, waiting = round(e.clock_s, 1), len(t.waiting)
+            current = {m: (t.life[m], v["service_hours"]) for m, v in e.machines.items() if not t.ended[m]}
+        store, cap = runner.store, getattr(runner.advisor.oracle, "cap", None)
+        lives = store.checks("machine_lives")
+        return wrap(clock_s=clock_s, note=V.NOTE, min_pairs=V.MIN_PAIRS, outage_hours=list(V.OUTAGE_HOURS), windows_hours=V.WINDOW_H,
+                    forecasts=V.forecast_scores(store.forecast_sums()),
+                    machines=V.machine_scores(store.checks("machine_estimates"), lives, current, cap),
+                    advice=V.advice_scores(store.checks("advice_checks"), lives, current),
+                    warnings={**V.warning_scores(store.checks("warning_checks"), store.checks("alarm_crossings")), "waiting": waiting})
 
     @app.get("/sim/events")
     def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE|ACCESS)$")) -> Dict[str, Any]:

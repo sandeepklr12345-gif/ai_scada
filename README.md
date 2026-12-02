@@ -116,6 +116,15 @@ Each layer was trained and tested under a protocol in `config/` that was declare
 
 Results are in `reports/simulated_forecast/` and `reports/simulated_lives/`. They come from simulated failures only and say nothing about a real machine.
 
+**Live checks** (`validation.py`, `GET /sim/validation`, the AI checks page). Every AI output of the running simulator is kept in its SQLite history and scored once its outcome is known:
+
+- **Forecasts:** each forecast against the 2-minute mean when its time came, next to persistence on the same forecasts (MAE, RMSE, bias, interval coverage).
+- **Machine estimates:** remaining hours and the outage chance against the hour the machine then failed. The AI is shown next to the hours-only baseline. A life ended by maintenance counts only for what it outlasted.
+- **Maintenance proposals:** whether the machine failed within the window (168 running hours for NOW, 720 for SOON), and how many failures came without a proposal.
+- **Forecast warnings:** whether the value crossed the alarm limit in time, and how many crossings came without a warning.
+
+The truth is the simulator's own readings, so these checks say how well the AI reads this simulator, not a real plant. The counts of independent outcomes are shown with every score. Nothing here is a declared pass mark.
+
 ### Operator accounts
 
 A command needs a signed-in account. There are two roles:
@@ -264,6 +273,7 @@ No anomaly detector is bundled, and no code path sends commands to plant equipme
   - Machine health
   - Alarms and log
   - Fault injection
+  - AI checks
   - Details
 - **Research** (behind the passcode):
   - Plant overview, with the replay player and the 3D plant
@@ -360,6 +370,7 @@ Ai_Scada/
 │   │   ├── forecast.py            AI layer 1: forecasts
 │   │   ├── outage_ai.py           AI layer 2: machine health and outage chance
 │   │   ├── advice.py              AI layer 3: proposals for the operator
+│   │   ├── validation.py          live checks of every AI output ─► store.py
 │   │   ├── access.py              operator accounts and roles
 │   │   ├── store.py               SQLite history
 │   │   └── test_*.py

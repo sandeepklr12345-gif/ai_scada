@@ -22,7 +22,23 @@ CREATE INDEX IF NOT EXISTS samples_run ON samples (run, clock_s);
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, run TEXT NOT NULL, utc TEXT NOT NULL, clock_s REAL NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS commands (id INTEGER PRIMARY KEY, run TEXT NOT NULL, utc TEXT NOT NULL, clock_s REAL NOT NULL, operator TEXT NOT NULL,
     action TEXT NOT NULL, args TEXT NOT NULL, result TEXT NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS forecast_checks (id INTEGER PRIMARY KEY, run TEXT NOT NULL, issued_s REAL NOT NULL, tag TEXT NOT NULL, minutes INTEGER NOT NULL,
+    ai REAL NOT NULL, ai_low REAL NOT NULL, ai_high REAL NOT NULL, persistence REAL NOT NULL, truth REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS forecast_checks_run ON forecast_checks (run);
+CREATE TABLE IF NOT EXISTS machine_estimates (id INTEGER PRIMARY KEY, run TEXT NOT NULL, machine TEXT NOT NULL, life INTEGER NOT NULL, clock_s REAL NOT NULL,
+    hours REAL NOT NULL, basis TEXT NOT NULL, ai_low REAL, ai_mid REAL, ai_high REAL, ai_c168 REAL, ai_c720 REAL,
+    hours_low REAL, hours_mid REAL, hours_high REAL, hours_c168 REAL, hours_c720 REAL);
+CREATE INDEX IF NOT EXISTS machine_estimates_run ON machine_estimates (run);
+CREATE TABLE IF NOT EXISTS machine_lives (id INTEGER PRIMARY KEY, run TEXT NOT NULL, machine TEXT NOT NULL, life INTEGER NOT NULL, clock_s REAL NOT NULL,
+    end_hours REAL NOT NULL, how TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS advice_checks (id INTEGER PRIMARY KEY, run TEXT NOT NULL, advice_id INTEGER NOT NULL, machine TEXT NOT NULL, life INTEGER NOT NULL,
+    clock_s REAL NOT NULL, hours REAL NOT NULL, level TEXT NOT NULL, basis TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS warning_checks (id INTEGER PRIMARY KEY, run TEXT NOT NULL, alarm TEXT NOT NULL, tag TEXT NOT NULL, minutes INTEGER NOT NULL,
+    clock_s REAL NOT NULL, outcome TEXT NOT NULL, settled_s REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS alarm_crossings (id INTEGER PRIMARY KEY, run TEXT NOT NULL, alarm TEXT NOT NULL, tag TEXT NOT NULL, clock_s REAL NOT NULL, warned INTEGER NOT NULL);
 """
+CHECK_TABLES = ("forecast_checks", "machine_estimates", "machine_lives", "advice_checks", "warning_checks", "alarm_crossings")
+MAX_CHECKS = 50_000  # rows kept per table, all runs together
 
 
 def default_path() -> Path:
@@ -82,7 +98,36 @@ class Store:
             self._db.execute("UPDATE commands SET result = ?, text = ? WHERE id = ?", (result, text, command_id))
             self._db.commit()
 
+    def add_checks(self, items: Sequence[Any]) -> None:
+        """(table, row) pairs from ``validation.Tracker.drain``. The table names are this module's own."""
+        by_table: Dict[str, List[Mapping[str, Any]]] = {}
+        for table, row in items:
+            if table not in CHECK_TABLES:
+                raise ValueError(f"unknown table {table!r}")
+            by_table.setdefault(table, []).append(row)
+        with self._lock:
+            for table, rows in by_table.items():
+                cols = list(rows[0])
+                self._db.executemany(f"INSERT INTO {table} (run, {', '.join(cols)}) VALUES (?{', ?' * len(cols)})",
+                                     [(self.run, *(r[c] for c in cols)) for r in rows])
+                self._db.execute(f"DELETE FROM {table} WHERE id <= (SELECT MAX(id) FROM {table}) - ?", (MAX_CHECKS,))
+            self._db.commit()
+
     # ---- reads (this run only)
+
+    def forecast_sums(self) -> List[Dict[str, Any]]:
+        """Per value and horizon: count, mean absolute and squared errors and bias (measured minus forecast) of the AI and
+        of persistence, and the share inside the AI's interval."""
+        return self._rows(
+            "SELECT tag, minutes, COUNT(*) AS n, AVG(ABS(truth - ai)) AS ai_mae, AVG((truth - ai) * (truth - ai)) AS ai_mse, AVG(truth - ai) AS ai_bias, "
+            "AVG(ABS(truth - persistence)) AS p_mae, AVG((truth - persistence) * (truth - persistence)) AS p_mse, AVG(truth - persistence) AS p_bias, "
+            "AVG(CASE WHEN truth BETWEEN ai_low AND ai_high THEN 1.0 ELSE 0.0 END) AS inside FROM forecast_checks WHERE run = ? GROUP BY tag, minutes",
+            [self.run])
+
+    def checks(self, table: str) -> List[Dict[str, Any]]:
+        if table not in CHECK_TABLES:
+            raise ValueError(f"unknown table {table!r}")
+        return self._rows(f"SELECT * FROM {table} WHERE run = ? ORDER BY id", [self.run])
 
     def _rows(self, sql: str, args: Sequence[Any]) -> List[Dict[str, Any]]:
         with self._lock:
