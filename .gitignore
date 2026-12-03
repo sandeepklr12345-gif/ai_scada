@@ -8,6 +8,8 @@ venv/
 data/*
 !data/raw/
 !data/raw/**
+# Third-party workbook with no recorded licence: never committed, supply your own copy
+data/raw/600mw/
 
 # Environment files
 .env

@@ -439,6 +439,11 @@ python -m pip install -r requirements-lock.txt
 
 `requirements-lock.txt` pins the versions the checks ran with (Python 3.11.9). `requirements.txt` gives looser ranges. The MQTT subscriber uses the Paho MQTT 2.x callback API. No GPU libraries are needed.
 
+### Data not included
+
+The 600 MW one-week workbook is not in this repository because it has no recorded licence. The Unit 1 replay, forecasting and sensor scripts expect it at `data/raw/600mw/600 MW unit one-week operating data.xlsx`. If you have your own copy, put it there and check it against `SHA256SUMS` (`python -m scripts.provenance.sha256sums --check`). The simulated plant, the open-data studies and the code run without it.
+
+
 ## Limitations
 
 - The MQTT publisher replays historical data. It is not live plant SCADA.
@@ -452,6 +457,6 @@ python -m pip install -r requirements-lock.txt
 
 The code is released under the MIT licence (see `LICENSE`). The licence covers the code only.
 
-- **Data files:** files under `data/raw/` keep their own terms, listed in `docs/DATASHEET.md`. The 600 MW workbook has no recorded licence, so do not redistribute it.
+- **Data files:** files under `data/raw/` keep their own terms, listed in `docs/DATASHEET.md`. The 600 MW workbook (`data/raw/600mw/600 MW unit one-week operating data.xlsx`) has no recorded licence, so it is **not included in this repository**.
 - **Elia:** results under `reports/outage_risk/` use Elia open data (Elia Transmission Belgium SA, ODS202 and ODS039) under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The figures here are modified from it.
 - **Elexon:** contains BMRS data © Elexon Limited copyright and database right 2025-2026 (https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/).
