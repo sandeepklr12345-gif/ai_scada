@@ -4,18 +4,16 @@ What data this repository tracks or depends on, where it came from, what is know
 
 ## Tracked in this repository (`data/raw/`, stored with Git LFS)
 
-> **Public release note (2026-12-04):** the 600 MW workbook row below is kept for provenance only. The file itself was removed from this repository and its history before it was made public, and `data/raw/600mw/` is git-ignored. The HAI files were removed from history too.
+> **Public release note (2026-12-04):** the 600 MW workbook row below is kept for provenance only. The file itself was removed from this repository and its history before it was made public, and `data/raw/600mw/` is git-ignored. The HAI files, the coal plant list (`coal_plants.csv`) and the 6.6 MPa boiler tables were removed from history too, because no source or licence is recorded for them.
 
 | Data | Path | Shape / size | Licence as recorded | Time basis | Checked |
 |---|---|---|---|---|---|
 | Unit 1, 600 MW coal-fired unit, one week | `data/raw/600mw/600 MW unit one-week operating data.xlsx` | 5,674 rows x 78 columns, 5.4 MB | **Unknown, to verify** | Text such as ` 9/1  0:00:00`: month/day/time, **no year, no time zone**; 1 Sep 00:00 to 8 Sep 21:06 at exactly 2 minutes | Full audit (`scripts/data_audit/unit1_audit.py`, output in `reports/data_audit/`): shape, missing cells (0), duplicate rows (0), cadence (all 5,673 steps are 2 min), duplicates, flat runs, tag dictionary. Hash identical to the merged repo manifest |
 | UCI Combined Cycle Power Plant | `data/raw/uci_ccpp/Folds5x2_pp.xlsx` | 5 sheets, each 9,568 x 5 (AT, V, AP, RH, PE) | CC BY 4.0 (merged manifest) | None (rows not time-ordered) | Shape, hash identical to the merged repo manifest. Whether the five sheets are reorderings of one dataset is not checked |
-| Coal plant list | `data/raw/coal_plants.csv` | 107 x 20 | **Source not recorded** | None | Shape only. Not used by the paper |
-| 6.6 MPa steam generator tables | `data/raw/steam_generator_6_6mpa/Boiler_Operational_Dataset_Tables_REVISED.xlsx` | 5 small tables | **Source not recorded** | None | Shape only. The merged fact sheet says this is a much smaller boiler (about 136 t/h) than the 600 MW unit, so it cannot stand in for it |
 
 **HAI removed (2026-11-22).** HAI 22.04 (4 files) and HAI 23.05 (8 files) were tracked here, hash check only, with no licence recorded in either repo. At the owner's decision they and all work built on them were removed from the working tree and archived outside the repository; their 12 hashes are in the archive and the archived copies match them. The deletion was committed on 2026-11-22; git history and Git LFS before that commit still hold them (see `docs/BASELINE.md`).
 
-**Licence risk.** The code is MIT-licensed (`LICENSE`); that does not cover the data. The 600 MW workbook's licence is unknown, so it is not distributed here (see the release note above); its SHA-256 stays in `SHA256SUMS` so anyone with their own copy can verify it. `coal_plants.csv` and the 6.6 MPa boiler tables have no recorded source either.
+**Licence risk.** The code is MIT-licensed (`LICENSE`); that does not cover the data. The 600 MW workbook's licence is unknown, so it is not distributed here (see the release note above); its SHA-256 stays in `SHA256SUMS` so anyone with their own copy can verify it.
 
 ## Not tracked here (needed to reproduce the outage model)
 

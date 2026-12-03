@@ -345,9 +345,7 @@ Ai_Scada/
 │
 ├── data/raw/                      source data (own licences, see docs/DATASHEET.md)
 │   ├── 600mw/                     ─► 600 MW (Unit 1) models, replay and sensor study
-│   ├── steam_generator_6_6mpa/    small-boiler tables (shape check only)
-│   ├── uci_ccpp/                  UCI combined-cycle plant data (CC BY 4.0)
-│   └── coal_plants.csv            coal plant list (source not recorded)
+│   └── uci_ccpp/                  UCI combined-cycle plant data (CC BY 4.0)
 │
 ├── models/
 │   ├── forecasting/600mw/         frozen +2/+10/+30 min models + 119-feature manifest ─► /forecast
