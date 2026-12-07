@@ -162,6 +162,21 @@ def test_cooler_supply_lost_trips_the_unit_first_out_after_twenty_minutes():
     assert not e.gt_energised and e.tags["gt_export_mw"] == pytest.approx(0.0, abs=2.0)
     cmd(e, "reset_trip")  # off the grid the cooling-lost rule no longer holds
     assert e.state == OFFLINE
+    event = e.transformer_outage_view()
+    assert event["pre_trip_mw"] > 0 and event["end_s"] is None
+    before = event["estimated_mwh"]
+    e.step(60)
+    assert e.transformer_outage_view()["estimated_mwh"] - before == pytest.approx(event["pre_trip_mw"] / 60)
+    cmd(e, "fault", fault="cooler_supply_lost", on=False)
+    cmd(e, "start")
+    for _ in range(4000):
+        e.step()
+        if e.plant.breaker:
+            break
+    closed = e.transformer_outage_view()
+    assert e.plant.breaker and closed["end_s"] == e.clock_s
+    e.step(10)
+    assert e.transformer_outage_view() == closed
 
 
 @pytest.mark.parametrize("fault,warmer", [("cooler_blocked", 2.0), ("radiator_fouling", 2.0)])

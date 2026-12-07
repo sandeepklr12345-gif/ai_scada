@@ -114,6 +114,15 @@ export function TransformerBlocks({ data }: { data: SimTransformer | null }) {
   const why = v?.reason ?? data.monitor
   return (
     <>
+      {data.latest_interruption && (
+        <InspectorBlock title="Latest transformer outage" origin="SIMULATED">
+          <TextRow label="First trip" text={data.latest_interruption.cause} />
+          <InspectorRow label="Grid connection" value={data.latest_interruption.end_s === null ? 'Interrupted' : 'Restored'} />
+          <InspectorRow label="Time disconnected" value={String(data.latest_interruption.duration_s)} unit="s" />
+          <InspectorRow label="Export before trip" value={data.latest_interruption.pre_trip_mw.toFixed(2)} unit="MW" />
+          <InspectorRow label="Estimated missed export at pre-trip power" value={data.latest_interruption.estimated_mwh.toFixed(2)} unit="MWh" />
+        </InspectorBlock>
+      )}
       <InspectorBlock title="Cooler groups" origin="SIMULATED">
         {data.groups.map((g) => (
           <InspectorRow

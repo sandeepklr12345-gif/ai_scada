@@ -124,6 +124,7 @@ class Engine:
         self.speed, self.wear_factor, self.paused = 1, 1, False
         self.state, self.stage, self.stage_s = RUNNING, None, 0.0
         self.first_out: Optional[Dict[str, Any]] = None
+        self.transformer_interruption: Optional[Dict[str, Any]] = None
         self.load_target = power
         self.faults: Dict[str, float] = {}
         self._held: Dict[str, float] = {}
@@ -387,8 +388,21 @@ class Engine:
         self.state, self.stage, self.stage_s = TRIPPED, None, 0.0
         value = round(self.tags[rule["tag"]], 2) if rule.get("tag") else None
         self.first_out = {"id": rule["id"], "text": rule["text"], "clock_s": self.clock_s, "value": value, "limit": rule.get("limit")}
+        if self.plant.breaker and self.gt is not None and rule in self.gt_cfg["trips"]:
+            self.transformer_interruption = {
+                "cause": rule["text"], "start_s": self.clock_s, "end_s": None,
+                "pre_trip_mw": max(0.0, self.gt.elec.export_mw),
+            }
         self._shut_down()
         self._event("TRIP", f"UNIT TRIP, first out: {rule['text']}" + ("" if value is None else f" ({value}, limit {rule['limit']})"))
+
+    def transformer_outage_view(self) -> Optional[Dict[str, Any]]:
+        event = self.transformer_interruption
+        if event is None:
+            return None
+        end = event["end_s"] if event["end_s"] is not None else self.clock_s
+        elapsed = end - event["start_s"]
+        return {**event, "duration_s": elapsed, "estimated_mwh": event["pre_trip_mw"] * elapsed / 3600}
 
     def _shut_down(self) -> None:
         p = self.plant
@@ -460,6 +474,8 @@ class Engine:
 
     def _synchronise(self) -> None:
         self.plant.breaker = True
+        if self.transformer_interruption and self.transformer_interruption["end_s"] is None:
+            self.transformer_interruption["end_s"] = self.clock_s
         self.load_target = 40.0
         for name, m in self.machines.items():
             m["starts"] += 1
