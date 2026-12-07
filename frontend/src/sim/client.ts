@@ -24,9 +24,12 @@ export type SimState = {
   state: UnitState; stage: string | null
   first_out: { id: string; text: string; clock_s: number; value: number | null; limit: number | null } | null
   breaker_closed: boolean; tags: Record<string, number>; loops: SimLoop[]; valves: Record<string, number>; alarms: SimAlarm[]; faults: string[]; machines: SimMachine[]
+  /** Absent from a simulator older than the transformer. */
+  transformer?: { energised: boolean; groups: SimCoolerGroup[] }
 }
+export type SimCoolerGroup = { group: number; commanded: boolean; running: boolean; standby: boolean }
 export type SimStatus = { note: string; running: boolean; fault: string | null; lagging: boolean; state: UnitState; clock_s: number }
-export type SimTag = { id: string; unit: string; title: string; setpoint: string | null }
+export type SimTag = { id: string; unit: string; title: string; setpoint: string | null; group?: 'plant' | 'transformer' }
 export type SimTags = { tags: SimTag[] }
 export type SimLimits = { faults: Record<string, string>; speeds: number[]; wear_factors: number[]; load_ramp_mw_per_min: number; alarms: { tag: string; op: string; limit: number; text: string }[]; trips: { tag: string; op: string; limit: number; text: string }[] }
 export type SimSeries = { sample_s: number; rows: ({ clock_s: number } & Record<string, number | null>)[] }
@@ -86,6 +89,48 @@ export type SimValidation = {
   forecasts: ForecastCheck[]; machines: MachineCheck[]
   advice: { levels: Record<'NOW' | 'SOON', AdviceOutcomes>; failures: number; failures_with_proposal: number }
   warnings: { warnings: number; crossed: number; not_crossed: number; cut: number; crossed_share: number | null; crossings: number; crossings_warned: number; warned_share: number | null; waiting: number }
+  /** Absent from a simulator older than the transformer. */
+  cooling?: CoolingChecks
+}
+
+/* ---- the step-up transformer's cooling monitor (GET /sim/transformer, scripts/simulator/transformer_live.py) ---- */
+
+export type CoolingStatus = 'LEARNING' | 'NORMAL' | 'COOLING_WARNING' | 'SENSOR_SUSPECT' | 'INSUFFICIENT_EVIDENCE'
+export type CoolingDetector = 'D0' | 'D0_lowered' | 'D1' | 'D2' | 'sensor'
+export type CoolingView = {
+  t: number; status: CoolingStatus; model: string | null; reason: string | null
+  measured_top_oil_c: number | null; measured_winding_c: number | null; expected_top_oil_c: number | null; band_c: [number, number] | null
+  measured_gradient_k: number | null; expected_gradient_k: number | null; loading_pct: number | null; air_c: number | null
+  commanded: number; running: number; detectors: Record<CoolingDetector, number | null>; since_t: number | null
+  residual_z: number | null; gradient_z: number | null; check: string | null
+}
+export type CoolingEvidence = {
+  measured_top_oil_c?: number | null; expected_top_oil_c?: number | null; band_c: [number, number] | null; measured_winding_c?: number | null
+  measured_gradient_k?: number | null; expected_gradient_k?: number | null; loading_pct?: number | null; air_c?: number | null
+  commanded?: number; running?: number; since_t?: number | null; detectors: Partial<Record<CoolingDetector, number>>
+}
+export type SimCoolingAdvice = {
+  id: number; kind: 'cooling' | 'signal' | 'sensor'; status_shown: CoolingStatus; component: string; text: string; raised_s: number; evidence: CoolingEvidence
+  status: 'OPEN' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'CLOSED'; decided_by: string | null; decided_s: number | null; closed: string | null
+}
+export type CoolingRule = { id: number; value: number; limit?: number; runs?: number; interval95?: [number, number]; passed: boolean }
+export type CoolingStudy = {
+  claim: string; note: string; report: string; pass_rules: CoolingRule[]
+  false_alarms: Record<'D0' | 'D0_lowered' | 'D2' | 'sensor', { count: number; healthy_days: number; per_day: number; upper95_per_day: number }>
+}
+export type SimTransformer = {
+  thermal_model_extrapolated?: boolean
+  clock_s: number; state: UnitState; note: string; monitor: string; energised: boolean; readings: Record<string, number>; groups: SimCoolerGroup[]
+  view: CoolingView | null
+  model: { basis: string; rise_k: number; oil_tau_min: number; air_offset_k: number; sigma_k: number; gradient_k: number; gradient_sigma_k: number } | null
+  thresholds: { cusum_h: number; sensor_h: number; lowered_top_oil_c: number; lowered_winding_c: number; cusum_k: number; sensor_k: number; band_z: number; source: string; why: string | null }
+  study: CoolingStudy | null; advice: SimCoolingAdvice[]
+}
+export type CoolingChecks = {
+  healthy_days: number; false_alarms: Record<CoolingDetector, { count: number; upper95_per_day: number | null }>
+  faults: { fault: string; on_s: number; off_s: number | null; delay_s: Record<CoolingDetector, number | null> }[]
+  episodes: { clock_s: number; detector: CoolingDetector; kind: 'DETECTION' | 'REPEAT' | 'FALSE' | 'AFTER_FAULT'; fault: string | null; delay_s: number | null }[]
+  definitions: Record<'episode' | 'detection' | 'false_alarm', string>
 }
 
 export const useSim = <T,>(path: string | null, intervalMs: number = POLL_STATE_MS): Resource<T> => useResource<T>(path && `${simBase}/sim/${path}`, intervalMs)
@@ -242,7 +287,7 @@ export function simClock(seconds: number | null | undefined): string | null {
   return s >= 86_400 ? `${Math.floor(s / 86_400)} d ${clock}` : clock
 }
 
-const DIGITS: Record<string, number> = { MPa: 2, '%': 2, kPa: 2, 'mm/s': 2, rpm: 0, 't/h': 0 }
+const DIGITS: Record<string, number> = { MPa: 2, '%': 2, kPa: 2, 'mm/s': 2, rpm: 0, 't/h': 0, count: 0, 'p.u.': 3 }
 export const digitsOf = (unit: string): number => DIGITS[unit] ?? 1
 export const simValue = (value: number | null | undefined, unit: string): string | null =>
   value === null || value === undefined || !Number.isFinite(value) ? null : value.toFixed(digitsOf(unit)).replace(/^-(0\.?0*)$/, '$1')

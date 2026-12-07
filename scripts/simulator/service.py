@@ -26,9 +26,10 @@ from scripts.simulator import access
 from scripts.simulator import validation as V
 from scripts.simulator.access import ID_RULE, Denied, Roster
 from scripts.simulator.advice import Advisor, Oracle
-from scripts.simulator.engine import ACTIONS, RUNNING, TAGS, Engine, Refused
+from scripts.simulator.engine import ACTIONS, GT_TAGS, RUNNING, TAGS, Engine, Refused
 from scripts.simulator.forecast import Forecaster
 from scripts.simulator.store import Store, default_path
+from scripts.simulator.transformer_live import Cooling
 
 # Loopback only. The Docker image sets AI_SCADA_SIM_HOST=0.0.0.0 inside its container, and compose publishes the port on
 # the host's loopback only, so the service is still reachable from this computer alone.
@@ -38,17 +39,17 @@ HOSTS = ["127.0.0.1", "localhost"]
 DATA_MODE = "SIMULATED_PLANT"
 NOTE = "Simulated plant. No real unit, sensor or controller is connected, and no value here was measured."
 SETPOINT_TAGS = {loop: f"{loop}_setpoint" for loop in Engine.MEASURED}  # kept in the history, not readings
-SERIES_TAGS = {*TAGS, *SETPOINT_TAGS.values()}
+SERIES_TAGS = {*TAGS, *GT_TAGS, *SETPOINT_TAGS.values()}
 TICK_S, SAMPLE_S, MAX_STEPS, MAX_BODY = 0.25, 10, 60, 4096
 ADVICE_S = 1.0
-ALL_ACTIONS = {**ACTIONS, "advice": ["advice", "decision"]}
+ALL_ACTIONS = {**ACTIONS, "advice": ["advice", "decision"], "cooling_advice": ["advice", "decision"]}
 
 
 class Runner:
     """Moves the engine in real time and keeps its history. Everything that touches the engine takes ``lock``."""
 
     def __init__(self, store: Store, seed: int = 1, oracle: Optional[Oracle] = None, roster: Optional[Roster] = None,
-                 forecaster: Optional[Forecaster] = None) -> None:
+                 forecaster: Optional[Forecaster] = None, cooling: bool = False) -> None:
         self.store = store
         self.roster = roster or Roster(":memory:")
         self.lock = threading.RLock()
@@ -57,6 +58,7 @@ class Runner:
         self.forecaster = forecaster or Forecaster(None)
         self.tracker = V.Tracker(self.engine.cfg["alarms"])
         self.forecaster.on_scored = self.tracker.forecast
+        self.cooling = Cooling(self.engine, seed, enabled=cooling)
         self.fault: Optional[str] = None
         self.lagging = False
         self._stop = threading.Event()
@@ -102,14 +104,30 @@ class Runner:
     def flush(self) -> None:
         """The validation rows queued under the lock, written outside it."""
         with self.lock:
-            checks = self.tracker.drain()
+            checks = self.tracker.drain() + self.cooling.drain()
         if checks:
             self.store.add_checks(checks)
 
     def _advise(self) -> None:
         while not self._stop.wait(ADVICE_S):
+            self.read_cooling()
             self.read_forecast()
             self.read_machines()
+
+    def read_cooling(self) -> bool:
+        """Fits the transformer cooling monitor once, on its own 14 days of history, outside the lock (a few seconds)."""
+        with self.lock:
+            if not self.cooling.needs_model:
+                return False
+        try:
+            model = self.cooling.prepare()
+        except Exception as error:
+            with self.lock:
+                self.cooling.fault = type(error).__name__
+            return False
+        with self.lock:
+            self.cooling.ready(model)
+        return True
 
     def read_forecast(self) -> bool:
         """Layer 1, then the warnings of layer 3 that read it. As with the outage AI, the model works outside the lock."""
@@ -151,6 +169,11 @@ class Runner:
             self.engine.step()
             self.advisor.watch(self.engine)
             self.tracker.step(self.engine)
+            if self.cooling.fault is None:
+                try:
+                    self.cooling.watch(self.engine)
+                except Exception as error:  # a fault in the monitor stops the monitor and nothing else
+                    self.cooling.fault = type(error).__name__
             if int(self.engine.clock_s) % SAMPLE_S == 0:
                 setpoints = {SETPOINT_TAGS[n]: lp.setpoint for n, lp in self.engine.loops.items()}
                 row = {**self.engine.tags, **setpoints}
@@ -166,6 +189,8 @@ class Runner:
             try:
                 if action == "advice":
                     text, result = self.advisor.decide(self.engine, operator, args), "ACCEPTED"
+                elif action == "cooling_advice":
+                    text, result = self.cooling.decide(self.engine, operator, args), "ACCEPTED"
                 else:
                     text, result = self.engine.command(action, args), "ACCEPTED"
             except Refused as refused:
@@ -252,13 +277,15 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
     @app.get("/sim/tags")
     def tags() -> Dict[str, Any]:
         setpoint = {tag: SETPOINT_TAGS[loop] for loop, tag in Engine.MEASURED.items()}
-        return wrap(tags=[{"id": k, "unit": u, "title": t, "setpoint": setpoint.get(k)} for k, (u, t, _) in TAGS.items()])
+        return wrap(tags=[{"id": k, "unit": u, "title": t, "setpoint": setpoint.get(k), "group": "transformer" if k in GT_TAGS else "plant"}
+                          for k, (u, t, _) in {**TAGS, **GT_TAGS}.items()])
 
     @app.get("/sim/limits")
     def limits() -> Dict[str, Any]:
-        cfg = runner.engine.cfg
+        e = runner.engine
+        cfg = e.cfg
         return wrap(status=cfg["status"], actions=ALL_ACTIONS, loops={k: {f: v[f] for f in ("title", "unit", "output", "setpoint_min", "setpoint_max", "rate")} for k, v in cfg["loops"].items()},
-                    alarms=cfg["alarms"], trips=cfg["trips"], faults=cfg["faults"], speeds=cfg["speeds"], wear_factors=cfg["wear_factors"],
+                    alarms=e.alarm_rules, trips=e.trip_rules, faults=e.fault_titles, speeds=cfg["speeds"], wear_factors=cfg["wear_factors"],
                     load_ramp_mw_per_min=cfg["load_ramp_mw_per_min"],
                     machines={k: {f: v[f] for f in ("title", "part", "repair_hours")} for k, v in cfg["machines"].items()})
 
@@ -287,6 +314,14 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
         with runner.lock:
             return wrap(clock_s=round(runner.engine.clock_s, 1), state=runner.engine.state, warnings=runner.advisor.warnings, **runner.forecaster.view())
 
+    @app.get("/sim/transformer")
+    def transformer() -> Dict[str, Any]:
+        """The step-up transformer: its readings and cooler groups, the cooling monitor's status and evidence, its advisories
+        and the study's verdict. The monitor advises only."""
+        with runner.lock:
+            e = runner.engine
+            return wrap(clock_s=round(e.clock_s, 1), state=e.state, **runner.cooling.show(e))
+
     @app.get("/sim/ai")
     def ai_layers() -> Dict[str, Any]:
         """The simulated plant at the base and the three AI layers on top of it, each with its state."""
@@ -314,13 +349,15 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
             e, t = runner.engine, runner.tracker
             clock_s, waiting = round(e.clock_s, 1), len(t.waiting)
             current = {m: (t.life[m], v["service_hours"]) for m, v in e.machines.items() if not t.ended[m]}
+            cooling = runner.cooling.scores(runner.store.checks("cooling_faults"), runner.store.checks("cooling_episodes"))
         store, cap = runner.store, getattr(runner.advisor.oracle, "cap", None)
         lives = store.checks("machine_lives")
         return wrap(clock_s=clock_s, note=V.NOTE, min_pairs=V.MIN_PAIRS, outage_hours=list(V.OUTAGE_HOURS), windows_hours=V.WINDOW_H,
                     forecasts=V.forecast_scores(store.forecast_sums()),
                     machines=V.machine_scores(store.checks("machine_estimates"), lives, current, cap),
                     advice=V.advice_scores(store.checks("advice_checks"), lives, current),
-                    warnings={**V.warning_scores(store.checks("warning_checks"), store.checks("alarm_crossings")), "waiting": waiting})
+                    warnings={**V.warning_scores(store.checks("warning_checks"), store.checks("alarm_crossings")), "waiting": waiting},
+                    cooling=cooling)
 
     @app.get("/sim/events")
     def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE|ACCESS)$")) -> Dict[str, Any]:
@@ -384,7 +421,8 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
 def main() -> None:
     import uvicorn
 
-    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle(), roster=Roster(access.default_path()), forecaster=Forecaster())), host=HOST, port=PORT)
+    uvicorn.run(create_app(lambda: Runner(Store(default_path()), oracle=Oracle(), roster=Roster(access.default_path()), forecaster=Forecaster(),
+                                          cooling=True)), host=HOST, port=PORT)
 
 
 if __name__ == "__main__":

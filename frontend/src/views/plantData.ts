@@ -67,6 +67,7 @@ export const EQUIPMENT: Record<EquipmentId, Equipment> = {
   Chimney: { title: 'Chimney and stack', readings: [SPEC.oxygen, SPEC.flueGasTemperature] },
   TurbineSystem: { title: 'Turbine', readings: [SPEC.turbineSteamPressure, SPEC.steamTemperature, SPEC.reheatFlow, SPEC.reheatTemperature] },
   Generator: { title: 'Generator', readings: [] },
+  StepUpTransformer: { title: 'Step-up transformer', readings: [], noTag: 'The replay has no transformer data: the 600 MW data stops at the generator' },
   CondenserSystem: { title: 'Condenser', readings: [], noTag: NO_TAG },
   FeedwaterSystem: { title: 'Feedwater system', readings: [SPEC.feedwaterFlow, SPEC.feedwaterPressure] },
   FeedwaterPump: { title: 'Feedwater pump', readings: [SPEC.feedwaterFlow, SPEC.feedwaterPressure] },
@@ -75,7 +76,7 @@ export const EQUIPMENT: Record<EquipmentId, Equipment> = {
 }
 
 export const EQUIPMENT_ORDER: readonly EquipmentId[] = [
-  'CoalHandlingSystem', 'CoalMill', 'BoilerSystem', 'Chimney', 'TurbineSystem', 'Generator', 'CondenserSystem',
+  'CoalHandlingSystem', 'CoalMill', 'BoilerSystem', 'Chimney', 'TurbineSystem', 'Generator', 'StepUpTransformer', 'CondenserSystem',
   'FeedwaterSystem', 'FeedwaterPump', 'CoolingSystem', 'ProcessPipes',
 ]
 

@@ -8,5 +8,6 @@ export const PLANT_LABELS: ReadonlyArray<{ text: string; position: readonly [num
   { text: 'Condenser', position: [4.8, 3.7, 3.9] },
   { text: 'Feedwater pump', position: [0.25, 3.25, 8.2] },
   { text: 'Generator', position: [12.8, 5.1, 0] },
+  { text: 'Step-up transformer', position: [13, 7.2, 9.6] },
   { text: 'Cooling system', position: [11.2, 15.7, -9.5] },
 ]

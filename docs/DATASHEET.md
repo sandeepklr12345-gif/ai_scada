@@ -117,6 +117,17 @@ What is published here is calculated from, and so modified from, the sources bel
 - **Elexon:** "Contains BMRS data © Elexon Limited copyright and database right 2025-2026." with a link to <https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/>. The extract covers 2025-11-11 to 2026-11-11; the licence's `[year]` is not defined in the text the owner pasted, so the range of the data used is my reading, for the owner to confirm.
 - **Left as written:** the `licence` note in `config/elia_snapshot.json` still says "Confirm on the Elia dataset page before redistributing". That file is part of the code fingerprint behind every outage-risk run id, so editing it would change them all; this section supersedes it.
 
+## ETDataset (ETT), transformer oil temperature (step 7 of the transformer cooling plan)
+
+| Item | Detail |
+|---|---|
+| Source | <https://github.com/zhouhaoyi/ETDataset>, folder `ETT-small`, fetched from commit `1d16c8f4f943005d613b5bc962e9eeb06058cf07` (2021-06-04) on 2026-12-04 after the owner's yes. Hourly files only. |
+| Licence | **CC BY-ND 4.0, read and recorded by the project owner on 2026-12-04** against the repository's LICENSE file (<https://github.com/zhouhaoyi/ETDataset/blob/main/LICENSE>; its first line reads "Creative Commons Attribution-NoDerivatives 4.0 International"). The dataset's Hugging Face card says CC BY 4.0, and GitHub's licence detector says NOASSERTION; the stricter LICENSE file is followed. NoDerivatives: no changed copy of the data is shared. The files stay outside git, and only numbers calculated from them are published, with the citation below. |
+| Files | Kept in `data/external/ett/`, which git ignores (`data/*`). `ETTh1.csv`: 2,589,657 bytes, SHA-256 `f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066`. `ETTh2.csv`: 2,417,960 bytes, SHA-256 `a3dc2c597b9218c7ce1cd55eb77b283fd459a1d09d753063f944967dd6b9218b`. Sizes match the repository's contents listing. |
+| Shape | Each file: 17,420 hourly rows, 2016-07-01 00:00 to 2018-06-26 19:00, no missing hours. Columns: `date`, six load columns (`HUFL`, `HULL`, `MUFL`, `MULL`, `LUFL`, `LULL`: high, middle and low "useful" and "useless" load) and `OT` (oil temperature). Two transformers at two stations in China. |
+| Limits | No units are stated, no time zone, no air temperature, no cooler status and no fault labels. Year 1 (2016-07-01 to 2017-06-30, 8,760 hours) is for fitting; year 2 (2017-07-01 onward, 8,660 hours) is held back until the check is declared. |
+| Citation | Zhou, H., Zhang, S., Peng, J., Zhang, S., Li, J., Xiong, H. and Zhang, W. (2021). Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting. AAAI 2021. <https://arxiv.org/abs/2012.07436>. Data: ETDataset, <https://github.com/zhouhaoyi/ETDataset>. |
+
 ## Not yet audited
 
 - The Elexon hard-coal messages (39). Whether the 321 in-scope gap messages are real or an effect of the fetch (the API's own history listing omits those revision numbers; a re-fetch of a sample has not been tried).

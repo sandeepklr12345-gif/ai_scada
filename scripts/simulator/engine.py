@@ -9,10 +9,14 @@ from __future__ import annotations
 import json
 import math
 import random
+from collections import deque
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from scripts.simulator import plant as P
+from scripts.simulator import transformer as X
+from scripts.simulator.transformer_oil import OilInventory
+from scripts.simulator.transformer_losses import LiveTransformer
 from scripts.simulator import wear as W
 from scripts.simulator.controls import AUTO, MANUAL, Loop
 
@@ -27,16 +31,34 @@ CURES = {"boiler": ("tube_leak",), "turbine": ("bearing_wear", "stuck_governor")
 
 TAGS: Dict[str, Tuple[str, str, float]] = {  # tag: (unit, title, noise standard deviation)
     "power": ("MW", "Generator power", 0.4), "load_target": ("MW", "Ramped load target", 0.0),
-    "steam_pressure": ("MPa", "Steam pressure", 0.01), "steam_temperature": ("°C", "Steam temperature", 0.3),
+    "steam_pressure": ("MPa", "Steam pressure", 0.01), "steam_temperature": ("Â°C", "Steam temperature", 0.3),
     "steam_flow": ("t/h", "Steam flow", 3.0), "feedwater_flow": ("t/h", "Feedwater flow", 3.0),
     "feedwater_mismatch": ("t/h", "Feedwater minus steam, smoothed", 0.0), "drum_level": ("mm", "Drum level", 1.0),
     "coal_flow": ("t/h", "Coal flow", 0.8), "oxygen": ("%", "Flue gas O2", 0.03), "spray_flow": ("t/h", "Spray flow", 1.0),
-    "condenser_pressure": ("kPa", "Condenser pressure (absolute)", 0.03), "cw_in": ("°C", "Cooling water in", 0.05),
-    "cw_out": ("°C", "Cooling water out", 0.05), "turbine_speed": ("rpm", "Turbine speed", 0.5),
-    "turbine_vibration": ("mm/s", "Turbine vibration", 0.08), "turbine_bearing_temperature": ("°C", "Turbine bearing temperature", 0.2),
-    "generator_winding_temperature": ("°C", "Generator winding temperature", 0.3), "pump_vibration": ("mm/s", "Feedwater pump vibration", 0.06),
+    "condenser_pressure": ("kPa", "Condenser pressure (absolute)", 0.03), "cw_in": ("Â°C", "Cooling water in", 0.05),
+    "cw_out": ("Â°C", "Cooling water out", 0.05), "turbine_speed": ("rpm", "Turbine speed", 0.5),
+    "turbine_vibration": ("mm/s", "Turbine vibration", 0.08), "turbine_bearing_temperature": ("Â°C", "Turbine bearing temperature", 0.2),
+    "generator_winding_temperature": ("Â°C", "Generator winding temperature", 0.3), "pump_vibration": ("mm/s", "Feedwater pump vibration", 0.06),
     "pump_current": ("A", "Feedwater pump current", 2.0), "mill_vibration": ("mm/s", "Coal mill vibration", 0.08),
     "mill_current": ("A", "Coal mill current", 0.5),
+}
+
+# The step-up transformer's readings, kept apart from TAGS: AI layers 1 and 2 take their inputs from TAGS, and their
+# trained models and declared protocols must not change. The engine measures both; ``self.tags`` holds both.
+GT_TAGS: Dict[str, Tuple[str, str, float]] = {
+    "gt_export_age_s": ("s", "Age of export meter sample", 0.0),
+    "gt_loss_residual_mw": ("MW", "Meter difference above expected transformer loss", 0.0),
+    "gt_loss_margin_mw": ("MW", "Unexplained loss above meter uncertainty", 0.0),
+    "gt_oil_shortfall_pct": ("%", "Oil level below temperature-adjusted healthy level", 0.0),
+    "gt_oil_level_pct": ("%", "Transformer conservator oil level", 0.0),
+    "gt_access_area_oil_kg": ("kg", "Estimated oil in transformer access area", 0.0),
+    "gt_tray_wet": ("0/1", "Oil detected in transformer containment", 0.0),
+    "gt_input_mw": ("MW", "Transformer input power (generator side)", 0.4), "gt_export_mw": ("MW", "Power to the grid (400 kV side)", 0.4),
+    "aux_mw": ("MW", "Auxiliary load", 0.2), "gt_load_pct": ("%", "Transformer loading", 0.2),
+    "gt_top_oil_c": ("Â°C", "Transformer top-oil temperature", 0.2), "gt_winding_c": ("Â°C", "Transformer winding temperature", 0.3),
+    "gt_air_c": ("Â°C", "Air temperature at the transformer", 0.1), "gt_coolers_running": ("count", "Cooler groups running", 0.0),
+    "gt_coolers_mismatch": ("count", "Cooler groups commanded but not running", 0.0),
+    "gt_ageing_rate": ("p.u.", "Insulation ageing rate (from the winding reading)", 0.0),
 }
 
 ACTIONS: Dict[str, List[str]] = {
@@ -59,9 +81,42 @@ class Engine:
                 "oxygen": "oxygen", "vacuum": "condenser_pressure"}
 
     def __init__(self, seed: int = 1, power: float = 440.0, settings: Optional[Dict[str, Any]] = None,
-                 on_event: Optional[Callable[[Dict[str, Any]], None]] = None) -> None:
+                 on_event: Optional[Callable[[Dict[str, Any]], None]] = None, transformer: Optional[Dict[str, Any]] = None) -> None:
         self.cfg = settings or load_settings()
+        self.gt_cfg = dict(transformer or X.load_settings())
         self.rng = random.Random(seed)
+        self.gt_oil = OilInventory()
+        self.cooling_fault_ids = frozenset(self.gt_cfg["faults"])
+        gt_faults = self.gt_cfg["faults"] = {
+            **self.gt_cfg["faults"], "gt_oil_leak": {"title": "Transformer slow oil leak", "ramp_s": 0},
+            "gt_winding_resistance": {"title": "Transformer increased winding resistance", "ramp_s": 60},
+            "gt_export_meter_bias": {"title": "Transformer export meter reads low", "ramp_s": 0},
+            "gt_export_meter_stale": {"title": "Transformer export meter stops updating", "ramp_s": 0},
+        }
+        clash = set(gt_faults) & set(self.cfg["faults"])
+        if clash:
+            raise ValueError(f"transformer faults reuse plant fault ids: {sorted(clash)}")
+        self.alarm_rules = self.cfg["alarms"] + self.gt_cfg["alarms"]
+        self.alarm_rules += [
+            {"id": "gt_loss_unexplained", "tag": "gt_loss_margin_mw", "op": ">", "limit": 0.05,
+             "when": "paired_meters", "delay_s": 30, "severity": "WARNING", "text": "Transformer power difference exceeds meter uncertainty"},
+            {"id": "gt_meter_stale", "tag": "gt_export_age_s", "op": ">", "limit": 1.0, "delay_s": 0,
+             "severity": "WARNING", "text": "Transformer loss estimate unavailable: export meter is stale"},
+            {"id": "gt_access_area_spill", "tag": "gt_access_area_oil_kg", "op": ">",
+             "limit": self.gt_oil.cfg["access_area_warning_kg"], "delay_s": 0, "severity": "WARNING",
+             "text": "Simulated oil spill in the transformer access area: potential slip hazard"},
+            {"id": "gt_oil_in_tray", "tag": "gt_tray_wet", "op": ">", "limit": 0.5, "delay_s": 2,
+             "severity": "WARNING", "text": "Transformer containment indicates oil present"},
+            {"id": "gt_oil_level_low", "tag": "gt_oil_shortfall_pct", "op": ">", "limit": 3.0, "delay_s": 60,
+             "severity": "WARNING", "text": "Transformer oil level below temperature-adjusted expectation"},
+        ]
+        self.trip_rules = self.cfg["trips"] + self.gt_cfg["trips"]
+        self.fault_titles = {**self.cfg["faults"], **{k: v["title"] for k, v in gt_faults.items()}}
+        self.ramps = {**FAULT_RAMP_S, **{k: float(v["ramp_s"]) for k, v in gt_faults.items()}}
+        self.gt: Optional[LiveTransformer] = None  # made after the plant has settled
+        self.gt_effects = X.HEALTHY
+        self._export_sample: Optional[Tuple[float, float]] = None
+        self._loss_window = deque(maxlen=30)  # paired one-second meter samples
         self.on_event = on_event
         self.plant = P.Plant(power, self.cfg["physics"])
         self.clock_s = 0.0
@@ -83,6 +138,11 @@ class Engine:
         for _ in range(1800):  # settle on the starting load before anyone looks
             self._step(1.0, settling=True)
         self.clock_s = 0.0
+        # Its own random stream, so the plant's readings (and the AI data made from them) are as before.
+        self._gt_rng = random.Random(f"transformer:{seed}")
+        self.gt = LiveTransformer(self.gt_cfg, rng=self._gt_rng, clock_s=0.0, gross_mw=self.plant.power,
+                                energised=self.gt_energised, on_grid=self.plant.breaker)
+        self.tags.update(self._gt_readings())
 
     # ---- construction
 
@@ -119,6 +179,13 @@ class Engine:
         self._sequence(dt)
         self._control(dt)
         self.plant.advance(self._valves(), self._effects(), dt, self.clock_s)
+        if self.gt is not None:
+            self.gt_effects = self._gt_fault_effects()
+            self.gt.resistance_share = self._fault_share("gt_winding_resistance")
+            self.gt.meter_bias_share = self._fault_share("gt_export_meter_bias")
+            self.gt_oil.advance(dt, self._fault_share("gt_oil_leak"))
+            self.gt.oil_capacity_ratio = self.gt_oil.thermal_capacity_ratio
+            self.gt.advance(dt, self.clock_s, self.plant.power, self.gt_energised, self.plant.breaker, self.gt_effects)
         self._measure(dt)
         if not settling:
             self._age(dt)
@@ -126,7 +193,51 @@ class Engine:
             self._alarms(dt)
 
     def _fault_share(self, fault: str) -> float:
-        return min(1.0, self.faults[fault] / FAULT_RAMP_S[fault]) if fault in self.faults else 0.0
+        if fault not in self.faults:
+            return 0.0
+        ramp = self.ramps[fault]
+        return min(1.0, self.faults[fault] / ramp) if ramp else 1.0
+
+    # ---- step-up transformer
+
+    @property
+    def gt_energised(self) -> bool:
+        """On the grid, or from the generator late in run-up (no generator breaker, so no back-feed from the grid)."""
+        p = self.plant
+        return p.breaker or (self.state == STARTING and p.speed >= self.gt_cfg["energised_speed_fraction"] * self.cfg["grid_rpm"])
+
+    def _gt_fault_effects(self) -> X.Effects:
+        shares = {f: self._fault_share(f) for f in self.gt_cfg["faults"] if f in self.faults}
+        return X.fault_effects(self.gt_cfg, shares) if shares else X.HEALTHY
+
+    def _gt_readings(self) -> Dict[str, float]:
+        assert self.gt is not None
+        r = {k: v + (self._gt_rng.gauss(0.0, GT_TAGS[k][2]) if GT_TAGS[k][2] else 0.0) for k, v in self.gt.instruments(self.gt_effects).items()}
+        r["gt_ageing_rate"] = X.ageing_rate(r["gt_winding_c"], self.gt_cfg)
+        r["gt_oil_level_pct"] = self.gt_oil.level_pct(self.gt.top_oil_c)
+        r["gt_access_area_oil_kg"] = self.gt_oil.uncaptured_kg
+        r["gt_tray_wet"] = float(self.gt_oil.tray_wet)
+        if self._export_sample is None or not self._fault_share("gt_export_meter_stale"):
+            self._export_sample = (self.clock_s, r["gt_export_mw"])
+        sample_s, r["gt_export_mw"] = self._export_sample
+        r["gt_export_age_s"] = self.clock_s - sample_s
+        r["gt_oil_shortfall_pct"] = self.gt_oil.healthy_level_pct(r["gt_top_oil_c"]) - r["gt_oil_level_pct"]
+        # Both meters sample this same engine tick. Their independent gain errors may add.
+        expected = ((self.gt_cfg["core_loss_kw"] + self.gt_cfg["load_loss_kw"] *
+                     (r["gt_load_pct"] / 100) ** 2) / 1000 if self.gt_energised else 0.0)
+        residual = r["gt_input_mw"] - r["gt_export_mw"] - expected
+        gain = self.gt_cfg["hidden"]["meter_gain"]
+        bound = gain / (1 - gain) * (abs(r["gt_input_mw"]) + abs(r["gt_export_mw"]))
+        r["gt_loss_residual_mw"] = residual
+        if r["gt_export_age_s"] > 0:
+            self._loss_window.clear()
+        else:
+            self._loss_window.append(residual - bound)
+        # Independent reading noise averages down. The systematic gain allowance above does not.
+        count = len(self._loss_window)
+        noise = math.hypot(GT_TAGS["gt_input_mw"][2], GT_TAGS["gt_export_mw"][2])
+        r["gt_loss_margin_mw"] = sum(self._loss_window) / count - 3 * noise / math.sqrt(count) if count else 0.0
+        return r
 
     def _symptoms(self) -> Dict[str, float]:
         s = W.symptoms({m: v["damage"] for m, v in self.machines.items()})
@@ -220,6 +331,8 @@ class Engine:
             "mill_current": 28.0 + 40.0 * mill_on * (1.0 + 0.25 * s["mill"] + 0.5 * blocked) if mill_on > 0.02 else 0.0,
         }
         self.tags = {k: v + (self.rng.gauss(0.0, TAGS[k][2]) if TAGS[k][2] else 0.0) for k, v in true.items()}
+        if self.gt is not None:
+            self.tags.update(self._gt_readings())
 
     # ---- wear
 
@@ -252,14 +365,16 @@ class Engine:
 
     def _when(self, rule: Dict[str, Any]) -> bool:
         need, p = rule.get("when"), self.plant
-        return need is None or (need == "online" and p.breaker) or (need == "fired" and p.fuel and p.coal > 5) or (need == "latched" and p.turbine_latched)
+        return (need is None or (need == "paired_meters" and self.tags.get("gt_export_age_s") == 0)
+                or (need == "online" and p.breaker) or (need == "fired" and p.fuel and p.coal > 5) or (need == "latched" and p.turbine_latched)
+                or (need == "energised" and self.gt_energised))
 
     def _beyond(self, rule: Dict[str, Any]) -> bool:
         v = self.tags[rule["tag"]]
         return v > rule["limit"] if rule["op"] == ">" else v < rule["limit"]
 
     def _protect(self, dt: float) -> None:
-        for rule in self.cfg["trips"]:
+        for rule in self.trip_rules:
             key = "trip:" + rule["id"]
             bad = self._when(rule) and self._beyond(rule)
             self._timers[key] = self._timers.get(key, 0.0) + dt if bad else 0.0
@@ -282,7 +397,7 @@ class Engine:
             self.loops[name].output, self.loops[name].mode = 0.0, AUTO
 
     def _alarms(self, dt: float) -> None:
-        for rule in self.cfg["alarms"]:
+        for rule in self.alarm_rules:
             key, a = "alarm:" + rule["id"], self.alarms.get(rule["id"])
             bad = self._when(rule) and self._beyond(rule)
             self._timers[key] = self._timers.get(key, 0.0) + dt if bad else 0.0
@@ -470,7 +585,7 @@ class Engine:
     def _cmd_reset_trip(self) -> str:
         if self.state != TRIPPED:
             raise Refused("there is no trip to reset")
-        still = [r["text"] for r in self.cfg["trips"] if self._when(r) and self._beyond(r)]
+        still = [r["text"] for r in self.trip_rules if self._when(r) and self._beyond(r)]
         if still:
             raise Refused("cannot reset, still beyond the limit: " + ", ".join(still))
         self.state, self.first_out = OFFLINE, None
@@ -484,7 +599,7 @@ class Engine:
         return f"Acknowledged: {a['text']}"
 
     def _cmd_fault(self, fault: Any, on: Any) -> str:
-        title, on = self.cfg["faults"][self._known(fault, self.cfg["faults"], "fault")], self._flag(on)
+        title, on = self.fault_titles[self._known(fault, self.fault_titles, "fault")], self._flag(on)
         if fault in ONE_SHOT:
             if not on or not self.plant.breaker:
                 raise Refused("the breaker is already open" if on else f"'{title}' happens once and cannot be cleared")
@@ -532,4 +647,5 @@ class Engine:
                           "service_hours": round(m["service_hours"], 1), "starts": m["starts"], "failed": m["failed"],
                           "maintenance_hours_left": None if m["maintenance_hours_left"] is None else round(m["maintenance_hours_left"], 1)}
                          for n, m in self.machines.items()],
+            "transformer": {"energised": self.gt_energised, "groups": self.gt.groups() if self.gt is not None else []},
         }

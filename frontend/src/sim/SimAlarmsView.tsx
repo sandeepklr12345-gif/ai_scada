@@ -8,7 +8,8 @@ import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
 import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from './client'
-import type { SimAlarm, SimCommands, SimEvents, SimHealth, SimSeries, SimTags } from './client'
+import type { SimAlarm, SimCommands, SimEvents, SimHealth, SimSeries, SimTags, SimTransformer } from './client'
+import { CoolingAdviceList } from './cooling'
 import { CommandButton, LargeDialog, SimulatorGate } from './parts'
 
 const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'ADVICE', 'ACCESS'] as const
@@ -107,6 +108,8 @@ export function SimAlarmsView() {
   const commands = useSim<SimCommands>(`commands?limit=${LIMIT}`, POLL_LOG_MS)
   const health = useSim<SimHealth>('health', POLL_LOG_MS)
   const healthData = dataOf(health)
+  const transformer = useSim<SimTransformer>('transformer', POLL_LOG_MS)
+  const transformerData = dataOf(transformer)
   const eventRows = dataOf(events)?.events
   const commandRows = dataOf(commands)?.commands
   return (
@@ -143,6 +146,14 @@ export function SimAlarmsView() {
 
           <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine health</a>}>
             {healthData ? <AdviceList health={healthData} limit={5} empty="No proposal since the simulator started." /> : missing(health, 'AI advice')}
+          </Section>
+
+          <Section title="Transformer cooling advice" aside={<a className="vw-link t-body-sm" href="#/plant">Open the transformer on Plant</a>}>
+            {transformerData ? (
+              <CoolingAdviceList data={transformerData} limit={5} empty="No cooling advisory since the simulator started." />
+            ) : (
+              missing(transformer, 'Transformer cooling advice')
+            )}
           </Section>
 
           <Section

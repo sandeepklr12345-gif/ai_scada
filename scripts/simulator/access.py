@@ -36,7 +36,7 @@ from typing import Any, Dict, Optional
 
 ROLES: Dict[str, frozenset] = {
     "OPERATOR": frozenset({"setpoint", "follow", "mode", "output", "start", "stop", "emergency_stop", "reset_trip", "acknowledge",
-                           "maintenance", "advice"}),
+                           "maintenance", "advice", "cooling_advice"}),
 }
 ROLES["INSTRUCTOR"] = ROLES["OPERATOR"] | {"fault", "speed", "wear_factor", "pause"}
 REVIEWERS = frozenset(ROLES)  # every role may answer a stored replay decision

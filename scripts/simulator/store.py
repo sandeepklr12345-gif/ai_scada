@@ -36,8 +36,13 @@ CREATE TABLE IF NOT EXISTS advice_checks (id INTEGER PRIMARY KEY, run TEXT NOT N
 CREATE TABLE IF NOT EXISTS warning_checks (id INTEGER PRIMARY KEY, run TEXT NOT NULL, alarm TEXT NOT NULL, tag TEXT NOT NULL, minutes INTEGER NOT NULL,
     clock_s REAL NOT NULL, outcome TEXT NOT NULL, settled_s REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS alarm_crossings (id INTEGER PRIMARY KEY, run TEXT NOT NULL, alarm TEXT NOT NULL, tag TEXT NOT NULL, clock_s REAL NOT NULL, warned INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cooling_faults (id INTEGER PRIMARY KEY, run TEXT NOT NULL, fault TEXT NOT NULL, on_s REAL NOT NULL, off_s REAL NOT NULL,
+    d0_s REAL, d0_lowered_s REAL, d1_s REAL, d2_s REAL, sensor_s REAL);
+CREATE TABLE IF NOT EXISTS cooling_episodes (id INTEGER PRIMARY KEY, run TEXT NOT NULL, clock_s REAL NOT NULL, detector TEXT NOT NULL, kind TEXT NOT NULL,
+    fault TEXT, delay_s REAL);
 """
-CHECK_TABLES = ("forecast_checks", "machine_estimates", "machine_lives", "advice_checks", "warning_checks", "alarm_crossings")
+CHECK_TABLES = ("forecast_checks", "machine_estimates", "machine_lives", "advice_checks", "warning_checks", "alarm_crossings",
+                "cooling_faults", "cooling_episodes")
 MAX_CHECKS = 50_000  # rows kept per table, all runs together
 
 

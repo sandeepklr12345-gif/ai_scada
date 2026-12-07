@@ -1,0 +1,17 @@
+{
+  "basis": "Illustrative simulator assumptions. Top-oil temperature approximates bulk temperature. The gauge is linear in volume between empty and full marks. Containment accumulates captured oil without drainage. Valid thermal behaviour is assumed only near normal fill.",
+  "oil_share_of_thermal_capacity": 0.6,
+  "minimum_modelled_fill_fraction": 0.95,
+  "thermal_basis": "Illustrative lumped-capacity scenario. Oil supplies 60% of the initial effective heat capacity. Heat transfer and wetted surfaces stay fixed. Below 95% inventory the time constant is held at the model boundary; temperatures and ageing are extrapolations.",
+  "initial_mass_kg": 60000,
+  "density_at_reference_kg_m3": 880,
+  "reference_c": 20,
+  "volumetric_expansion_per_k": 0.0007,
+  "gauge_span_m3": 8,
+  "reference_fill_fraction": 0.4,
+  "leak_kg_s": 0.01,
+  "capture_fraction": 0.9,
+  "tray_wet_kg": 1,
+  "access_area_warning_kg": 0.25,
+  "access_area_basis": "Scenario assumption: uncaptured oil accumulates in the adjacent access area without drainage or cleanup. The warning mass is an illustrative simulation setting."
+}

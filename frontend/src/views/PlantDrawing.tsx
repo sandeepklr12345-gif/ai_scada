@@ -117,8 +117,15 @@ export function PlantDrawing({ selected, onSelect, taps }: { selected: Equipment
         <text className="pd-bub-t" x="800" y="180" style={{ fontSize: 22 }}>G</text>
         <text className="pd-name" x="800" y="246" textAnchor="middle">Generator</text>
       </Hit>
-      <path className="pd-line pd-line--grid" d="M844 180H940" markerEnd="url(#pd-arrow-grid)" />
-      <text className="pd-lab" x="892" y="172" textAnchor="middle">To grid</text>
+      <path className="pd-line pd-line--grid" d="M844 180H866" />
+      <Hit id="StepUpTransformer" {...hit}>
+        <circle className={cls('StepUpTransformer')} cx="881" cy="180" r="15" />
+        <circle className={cls('StepUpTransformer')} cx="901" cy="180" r="15" />
+        <circle className={cls('StepUpTransformer')} cx="881" cy="180" r="15" style={{ fill: 'none' }} />
+        <text className="pd-lab" x="891" y="152" textAnchor="middle">Step-up transformer</text>
+      </Hit>
+      <path className="pd-line pd-line--grid" d="M916 180H975" markerEnd="url(#pd-arrow-grid)" />
+      <text className="pd-lab" x="948" y="172" textAnchor="middle">To grid</text>
 
       <Hit id="CondenserSystem" {...hit}>
         <rect className={cls('CondenserSystem')} x="620" y="290" width="140" height="60" />

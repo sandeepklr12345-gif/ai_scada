@@ -43,7 +43,7 @@ VALIDATION_REPORT_PATH = (
 
 ABS_TOL = 1e-9
 REL_TOL = 1e-9
-
+print('file is running ')
 
 def _escaped(value: str) -> str:
     return value.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n")
@@ -65,7 +65,7 @@ def run_validation() -> dict:
     classification = _load_classification(CLASSIFICATION_PATH)
     raw_features = list(adapter.raw_features)
     expected_features = list(adapter.expected_features)
-
+    print('file is running ')
     with REPLAY_INPUT_PATH.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
         if not reader.fieldnames:
@@ -192,7 +192,7 @@ def run_validation() -> dict:
                 ):
                     stats["mismatches"] += 1
                     total_mismatches += 1
-
+    print('file is running ')
     expected_raw_count = sum(value == "RAW_SOURCE" for value in classification.values())
     if expected_raw_count != len(raw_features):
         raise AssertionError("Adapter raw feature names disagree with classification metadata")
@@ -281,7 +281,7 @@ def run_validation() -> dict:
         ]
     )
     VALIDATION_REPORT_PATH.write_text("\n".join(lines), encoding="utf-8")
-
+    print('file is running ')
     return {
         "status": "PASS" if reproduced and invalid_rows == 0 else "CHECK REQUIRED",
         "total_rows": total_rows,

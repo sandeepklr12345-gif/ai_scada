@@ -1,0 +1,101 @@
+{
+  "name": "Transformer cooling monitor: runs, tuning, measures and pass rules",
+  "version": 1,
+  "declared": "2026-12-04, on the owner's word (\"Declare the protocol as drafted\"), before any tuning or test run. The IEC 60076-7 constants are declared as unchecked typical values (see monitor.thermal_constants).",
+  "status": "Simulated transformer only. Every transformer number is an assumption of the simulator (config/simulated_transformer.json). A result here shows how well the monitor reads this simulator; it says nothing about a real transformer.",
+  "question": "Can a temperature model fitted to healthy operation (D2) detect cooling faults that give no direct equipment signal earlier than the fixed temperature alarm, at the same false-alarm rate?",
+  "seed": "20261204",
+  "runs": {
+    "days": 45,
+    "step_s": 60,
+    "learn_days": 14,
+    "what": "Each run is one simulated transformer (scripts/simulator/transformer.py) at 1-minute steps, made again from its key '<seed>:<set>:<index>'. The monitor (scripts/simulator/transformer_monitor.py) learns from the run's own first 14 days and watches days 15 to 45.",
+    "start_day": [0, 365],
+    "spread": "The transformer's per-run spread of the thermal values (top-oil rise, hot-spot gradient, both time constants, load loss, natural cooling), up to the configured share, and its hidden disturbances: sun on the tank, wind, sensor offsets and meter gains. The monitor is told none of them.",
+    "dispatch": {
+      "night_share": [0.55, 0.70],
+      "day_share": [0.75, 0.90],
+      "peak_share": [0.95, 1.00],
+      "hours": "night 23:00 to 06:00, day 06:00 to 17:00, evening peak 17:00 to 22:00, then day level until 23:00",
+      "rated_gross_mw": 600,
+      "ramp_mw_per_min": 8,
+      "what": "Each day draws its three levels anew. The generator follows the level with the configured ramp."
+    },
+    "stops": {
+      "count": [1, 2],
+      "start_hour": 23,
+      "hours": [6, 10],
+      "days": [2, 44],
+      "what": "Overnight stops: the transformer is de-energised, then the load ramps up from zero. Stops may fall in the learning days and on different days; a second stop drawn on the day of the first is moved to the next free day."
+    },
+    "noise": "Each reading is the 1-minute mean: the engine's 1-second noise (top oil 0.2 K, winding 0.3 K, air 0.1 K, loading 0.2 %) divided by the square root of 60.",
+    "fault_start_day": [16.0, 33.0],
+    "fault_start": "A random minute between clock day 16.0 and 33.0 (days 17 to 33), so a 10-day fouling ramp completes before the run ends."
+  },
+  "faults": {
+    "radiator_fouling": {"levels": [0.1, 0.2, 0.3], "sets": "faults.radiator_fouling.loss", "ramp_days": [3, 10]},
+    "cooler_blocked": {"levels": [0.5, 0.7, 0.9], "sets": "faults.cooler_blocked.effectiveness = 1 - level (group 1)", "ramp_days": [0, 0]},
+    "top_oil_sensor_drift": {"levels": [3, 6, 10], "sets": "faults.top_oil_sensor_drift.k (kelvin)", "ramp_days": [1, 3]},
+    "cooler_fails": {"levels": [1], "sets": "group 1 gives no running signal; the standby group takes over", "ramp_days": [0, 0]}
+  },
+  "sets": {
+    "tuning": {"healthy": 40, "per_fault_level": 10},
+    "test": {"healthy": 60, "per_fault_level": 20},
+    "order": "In each set the healthy runs come first, then the fault levels in the order listed under faults."
+  },
+  "monitor": {
+    "settings": "config/simulated_transformer.json, its monitor block, as committed with this protocol. Its cusum_h, sensor_h, lowered_top_oil_c and lowered_winding_c are replaced by the tuned values.",
+    "cusum_k": 0.5,
+    "sensor_k": 0.5,
+    "cusum_cap": 1.1,
+    "thermal_constants": "The IEC 60076-7 constants in config/simulated_transformer.json are typical values for forced-oil (OF) cooling. They have not been checked against the standard's table, which is paid; the simulator and the monitor's nameplate share them."
+  },
+  "definitions": {
+    "monitored_minute": "A minute from clock day 14 on in which the monitor has a model and the status is not INSUFFICIENT_EVIDENCE.",
+    "healthy_days": "Monitored minutes before the fault starts (all of them on a healthy run), divided by 1440.",
+    "episode": "A detector's alarm episode begins at a minute when it is on and was not on in the previous 60 minutes. Alarms turning on and off within an hour are one episode.",
+    "false_alarm": "An episode that begins in a monitored minute before the fault starts (any time on a healthy run).",
+    "detection": "The first episode that begins at or after the fault start, up to the run's end. A detector still on from a false alarm at the fault start detects only when a new episode begins.",
+    "delay": "Detection time minus fault start. The first record after the fault start ends one minute after it, so the shortest delay is 1 minute.",
+    "reported_as_cooling_fault": "A sensor-drift run in which the monitor's status is COOLING_WARNING in any minute at or after the fault start.",
+    "ageing_used": "The true transformer's insulation ageing (hours at the reference rate) from the fault start to the detection, or to the run's end if there is none. The monitor never sees it.",
+    "detectors": "D0: fixed alarms (top oil 90 C, winding 110 C). D0_lowered: both limits lowered by the tuned amount. D1: running-signal rule. D2: thermal model and one-sided CUSUM. Sensor check: winding minus top oil, two-sided CUSUM."
+  },
+  "tuning": {
+    "runs": "Tuning set only. The test set is not made before the thresholds are frozen.",
+    "d2_threshold": {"grid": "round(100 x 1.2^i) for i = 0 to 50", "rule": "The smallest grid value with at most one false alarm per 60 healthy days over all tuning runs."},
+    "sensor_threshold": {"grid": "round(10 x 1.2^i, 1) for i = 0 to 40", "rule": "The same rule as D2, for the sensor check's episodes."},
+    "lowered_alarm": {"grid_k": "0 to 40 K in steps of 0.5 K", "rule": "Both fixed limits are lowered by the same amount. The largest amount in the grid whose false-alarm rate over all tuning runs is at most D2's at its tuned threshold."},
+    "freeze": "The tuned values, this protocol's SHA-256 and the SHA-256 of the transformer, monitor, run and study code and of config/simulated_transformer.json are written to models/simulated_transformer/cooling_thresholds.json. The test refuses to run if any of them has changed."
+  },
+  "test": {
+    "read_once": "The test set is made and read once, after the freeze. The test refuses to run if its report exists.",
+    "store": "Per-run results and a SHA-256 of each run's records only; any run can be made again from its key."
+  },
+  "measures": [
+    "False alarms per healthy day for D0, D0_lowered, D2 and the sensor check, with a one-sided 95 % upper bound (Poisson).",
+    "Detection rate per fault and level for each detector, with a 95 % Clopper-Pearson interval.",
+    "Delay from the fault start, per fault, level and detector (median and range).",
+    "Lead of D2 over D0 where both detect, and the count of runs where only D2 detects.",
+    "Sensor-drift runs reported as a cooling fault.",
+    "Insulation ageing used during the fault before each detector's detection."
+  ],
+  "pass_rules": [
+    {"id": 1, "rule": "D2 false alarms: the 95 % upper bound is at most 1 per 30 healthy days."},
+    {"id": 2, "rule": "D2 detects at least 80 % of the fouling 0.2 and 0.3 and blocked 0.7 and 0.9 runs, pooled (point estimate; the interval is reported)."},
+    {"id": 3, "rule": "On those runs, D2 detects before D0_lowered, or D2 detects and D0_lowered does not, in at least 70 %. A detection in the same minute is not before."},
+    {"id": 4, "rule": "At least 80 % of the sensor-drift runs are not reported as a cooling fault."}
+  ],
+  "claim": "The research claim needs rules 1 to 3. If rule 3 fails, the report says a lowered fixed alarm does as well.",
+  "sanity": "D1 detects every cooler-fails run with a delay of at most 1 minute.",
+  "demo": {
+    "key": "20261204:demo",
+    "start_day": 135,
+    "fault": "cooler_blocked",
+    "level": 0.7,
+    "fault_start_day": 20.5,
+    "hours_from_day": 18,
+    "hours_to_day": 25,
+    "what": "One run with and without the blocked group, shown as hourly means from day 18 to 25 with the tuned detectors' alarm times. An illustration, not part of the test."
+  }
+}

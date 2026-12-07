@@ -5,7 +5,8 @@ import { hrefOf } from '../app/route'
 import { Section } from '../views/shared'
 import '../views/views.css'
 import { useSim, useSimState } from './client'
-import type { AdviceOutcomes, ChanceCheck, CheckComparison, MachineCheck, SimState, SimTags, SimValidation } from './client'
+import type { AdviceOutcomes, ChanceCheck, CheckComparison, MachineCheck, SimLimits, SimState, SimTags, SimTransformer, SimValidation } from './client'
+import { CoolingSection } from './cooling'
 import { SimulatorGate } from './parts'
 
 /* Every AI output of this run of the simulator, checked against what the plant did afterwards (GET /sim/validation,
@@ -140,6 +141,8 @@ export function ValidationView() {
   const state = useSimState()
   const checks = dataOf(useSim<SimValidation>('validation', POLL_CHECKS_MS))
   const tags = dataOf(useSim<SimTags>('tags', POLL_SLOW_MS))
+  const transformer = dataOf(useSim<SimTransformer>('transformer', POLL_CHECKS_MS)) ?? null
+  const faults = dataOf(useSim<SimLimits>('limits', POLL_SLOW_MS))?.faults ?? {}
   const titles = Object.fromEntries((tags?.tags ?? []).map((t) => [t.id, { title: t.title, unit: t.unit }]))
   return (
     <SimulatorGate state={state}>
@@ -155,6 +158,7 @@ export function ValidationView() {
                 <Forecasts checks={checks} titles={titles} />
                 <Machines checks={checks} names={names} />
                 <Proposals checks={checks} />
+                <CoolingSection checks={checks.cooling} transformer={transformer} faults={faults} />
                 <Section title="Research replay">
                   <p className="t-body-md fc-score-note">
                     The stored power forecasts of the historical replay are checked against the measured power on

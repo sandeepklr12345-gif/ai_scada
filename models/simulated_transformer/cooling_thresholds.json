@@ -1,0 +1,1052 @@
+{
+ "data_mode": "SIMULATED_TRANSFORMER",
+ "note": "Fitted and tested on the simulator only. It shows how well the monitor reads this simulator, not a real transformer.",
+ "hashes": {
+  "protocol": "3c38a296b0903521e1a3ba6fbf2520b75e8897f774835d97103748b98f27bfb1",
+  "scripts/simulator/transformer.py": "41bf93e86dd4e6a16d580d3c1897b4164605a30cc09b9540da4d5127930dfd4e",
+  "scripts/simulator/transformer_monitor.py": "91e3bc6fa38e9ad108fe2ba856cd9ac394d69a548b8ee7b53782bd26dd738d63",
+  "scripts/simulator/transformer_runs.py": "79eb24821969c4bc4c43572a985ff8dc3d306ce535e35bc2e21725cc94877db0",
+  "scripts/simulator/transformer_study.py": "327c9c89bb56aa45ac1521d90eeb0a4f5b7c214117bc15e16c503c66e3650efb",
+  "config/simulated_transformer.json": "2bb06f552d9d7e24a791273e3870b746a3f896fb0ff6c2bacbdeafb0668d07e4"
+ },
+ "chosen": {
+  "healthy_days": 2261.152083333334,
+  "cusum_h": 2219.0,
+  "sensor_h": 10.0,
+  "lowered_k": 16.0,
+  "lowered_top_oil_c": 74.0,
+  "lowered_winding_c": 94.0,
+  "false_alarms": {
+   "D2": 35,
+   "sensor": 0,
+   "D0_lowered": 30
+  },
+  "index": {
+   "d2": 17,
+   "sensor": 0,
+   "lowered": 32
+  }
+ },
+ "tuning_detection_rate": {
+  "D2": {
+   "radiator_fouling 0.1": 1.0,
+   "radiator_fouling 0.2": 1.0,
+   "radiator_fouling 0.3": 1.0,
+   "cooler_blocked 0.5": 1.0,
+   "cooler_blocked 0.7": 1.0,
+   "cooler_blocked 0.9": 1.0,
+   "top_oil_sensor_drift 3": 1.0,
+   "top_oil_sensor_drift 6": 1.0,
+   "top_oil_sensor_drift 10": 1.0,
+   "cooler_fails 1": 0.3
+  },
+  "D0_lowered": {
+   "radiator_fouling 0.1": 0.5,
+   "radiator_fouling 0.2": 0.7,
+   "radiator_fouling 0.3": 0.7,
+   "cooler_blocked 0.5": 0.3,
+   "cooler_blocked 0.7": 0.3,
+   "cooler_blocked 0.9": 0.7,
+   "top_oil_sensor_drift 3": 0.3,
+   "top_oil_sensor_drift 6": 0.5,
+   "top_oil_sensor_drift 10": 1.0,
+   "cooler_fails 1": 0.1
+  },
+  "sensor": {
+   "radiator_fouling 0.1": 0.0,
+   "radiator_fouling 0.2": 0.0,
+   "radiator_fouling 0.3": 0.0,
+   "cooler_blocked 0.5": 0.0,
+   "cooler_blocked 0.7": 0.0,
+   "cooler_blocked 0.9": 0.0,
+   "top_oil_sensor_drift 3": 1.0,
+   "top_oil_sensor_drift 6": 1.0,
+   "top_oil_sensor_drift 10": 1.0,
+   "cooler_fails 1": 0.0
+  }
+ },
+ "runs": [
+  {
+   "key": "20261204:tuning:0",
+   "fault": null,
+   "level": 0.0,
+   "digest": "f7740bdda21f24b68b48429eb608151cad19ae121052345bf2d67e1c76d5df79",
+   "healthy_days": 30.625694444444445
+  },
+  {
+   "key": "20261204:tuning:1",
+   "fault": null,
+   "level": 0.0,
+   "digest": "7b72e8a5086dcb092fed76edffbb36f10be74655bc0f1ed3c26e770fa6cb4326",
+   "healthy_days": 30.458333333333332
+  },
+  {
+   "key": "20261204:tuning:2",
+   "fault": null,
+   "level": 0.0,
+   "digest": "aa0bc794a05926723982977da0b7a25c3b29014e8d595db83aa577f764b553f0",
+   "healthy_days": 30.70277777777778
+  },
+  {
+   "key": "20261204:tuning:3",
+   "fault": null,
+   "level": 0.0,
+   "digest": "a561598ca936543f112cfa530f4b4b87458b7bac71487c796ae3ad392c60f7c8",
+   "healthy_days": 30.73472222222222
+  },
+  {
+   "key": "20261204:tuning:4",
+   "fault": null,
+   "level": 0.0,
+   "digest": "c7c7bf2bff9650c8cd958323e3f1dbd090f5012ddb8c7592902db564639b5fe7",
+   "healthy_days": 31.0
+  },
+  {
+   "key": "20261204:tuning:5",
+   "fault": null,
+   "level": 0.0,
+   "digest": "43e64bd0441de84a6691d1be7cd237c788a2374db04a72d7acd517dc6ad44d0d",
+   "healthy_days": 30.73611111111111
+  },
+  {
+   "key": "20261204:tuning:6",
+   "fault": null,
+   "level": 0.0,
+   "digest": "1100cac2b3a2edd759fd640d554ff8834ff76d4d4ac898c3ea19e8810e56e0d0",
+   "healthy_days": 31.0
+  },
+  {
+   "key": "20261204:tuning:7",
+   "fault": null,
+   "level": 0.0,
+   "digest": "60dc6acf3ade0d84479413bbd5a8a58b8e6d459c6461e7dd92e9524fff8743be",
+   "healthy_days": 31.0
+  },
+  {
+   "key": "20261204:tuning:8",
+   "fault": null,
+   "level": 0.0,
+   "digest": "13b045ff0658c831849b58028477384a0e050cdd7482791d31c0e8685818a1a5",
+   "healthy_days": 30.290277777777778
+  },
+  {
+   "key": "20261204:tuning:9",
+   "fault": null,
+   "level": 0.0,
+   "digest": "e733fdfab2ce9e3b8f04091d243b60db502f162f3350645336711b7b11085d40",
+   "healthy_days": 30.606944444444444
+  },
+  {
+   "key": "20261204:tuning:10",
+   "fault": null,
+   "level": 0.0,
+   "digest": "454222b846454b39235ca9839fdf25460feec56b901815c6e53c0614a94678c1",
+   "healthy_days": 30.64097222222222
+  },
+  {
+   "key": "20261204:tuning:11",
+   "fault": null,
+   "level": 0.0,
+   "digest": "64a5ec7b7f461c57521493757e538678f2ee929f098596ce05292d520590e81b",
+   "healthy_days": 30.713194444444444
+  },
+  {
+   "key": "20261204:tuning:12",
+   "fault": null,
+   "level": 0.0,
+   "digest": "74c8ad0a8d575ea9a9374bc6a19fd0b867dfba0323ed0cf68b560c20aee4a88c",
+   "healthy_days": 30.260416666666668
+  },
+  {
+   "key": "20261204:tuning:13",
+   "fault": null,
+   "level": 0.0,
+   "digest": "7c5fff0e0abb9b9e3316f039d883496097b4acf7dd39c760dc113a2abfb5f704",
+   "healthy_days": 30.636805555555554
+  },
+  {
+   "key": "20261204:tuning:14",
+   "fault": null,
+   "level": 0.0,
+   "digest": "f3b709946d70b99496a5ce7874bdeed50262daf55e5a65bae07af74c5e3ff58d",
+   "healthy_days": 30.738888888888887
+  },
+  {
+   "key": "20261204:tuning:15",
+   "fault": null,
+   "level": 0.0,
+   "digest": "b75892abf439f371b2a6b40743562dd61760a43342d60c617ede6ee5dd7b15fb",
+   "healthy_days": 30.650694444444444
+  },
+  {
+   "key": "20261204:tuning:16",
+   "fault": null,
+   "level": 0.0,
+   "digest": "1451630b4b84e07d1e2dd68c8d1f5efb6fbb2b1d6566fa45be43364a9a4047f2",
+   "healthy_days": 30.60972222222222
+  },
+  {
+   "key": "20261204:tuning:17",
+   "fault": null,
+   "level": 0.0,
+   "digest": "1a50a69a1ad3d16ccfd4bba9b5a32b45b00d620ad54aa35f8f357eca8a279a5e",
+   "healthy_days": 30.264583333333334
+  },
+  {
+   "key": "20261204:tuning:18",
+   "fault": null,
+   "level": 0.0,
+   "digest": "4c10141a851feeba0db131066eab5a27ef59ab3a0143de5d18df08ec4e75ebe1",
+   "healthy_days": 30.691666666666666
+  },
+  {
+   "key": "20261204:tuning:19",
+   "fault": null,
+   "level": 0.0,
+   "digest": "533affb7c78c8bb11e39275fa3fe23719e5ded92b30d9212c5d50e629f914e9b",
+   "healthy_days": 30.625
+  },
+  {
+   "key": "20261204:tuning:20",
+   "fault": null,
+   "level": 0.0,
+   "digest": "2ae33d4be644664d91feb677494ebb1144318c72d57b06350655664734aa56de",
+   "healthy_days": 30.228472222222223
+  },
+  {
+   "key": "20261204:tuning:21",
+   "fault": null,
+   "level": 0.0,
+   "digest": "1a322cdf061e9ab9b555457bb065e321b4184845a6a4f6d682680d9c0e09c33f",
+   "healthy_days": 30.59513888888889
+  },
+  {
+   "key": "20261204:tuning:22",
+   "fault": null,
+   "level": 0.0,
+   "digest": "488b5082e96928d4e392a5aabc540be57231a5a45bc77c06e698950790a67041",
+   "healthy_days": 31.0
+  },
+  {
+   "key": "20261204:tuning:23",
+   "fault": null,
+   "level": 0.0,
+   "digest": "8f850f3df564601729fa08f271b94a4772eb7afd76bb09eaa3afa5fea7961d01",
+   "healthy_days": 30.721527777777776
+  },
+  {
+   "key": "20261204:tuning:24",
+   "fault": null,
+   "level": 0.0,
+   "digest": "9e8d4e1815abcb2c60f76976e636d1a28da1e389a99a5ddcd2aa223b48942b36",
+   "healthy_days": 30.60625
+  },
+  {
+   "key": "20261204:tuning:25",
+   "fault": null,
+   "level": 0.0,
+   "digest": "2059d7f31c35c71a0fa44abbcc733c293e8293844e79823de2a6ed7efd85de7f",
+   "healthy_days": 30.66875
+  },
+  {
+   "key": "20261204:tuning:26",
+   "fault": null,
+   "level": 0.0,
+   "digest": "37e91b152db4add5d24a9c8d17fd96ab094e6a859b9834f7ec23627d66a2a5a6",
+   "healthy_days": 30.45486111111111
+  },
+  {
+   "key": "20261204:tuning:27",
+   "fault": null,
+   "level": 0.0,
+   "digest": "3c900e93011c3acb366ebfbc0b5704ed645fe40f9a0a20bb7a77606ba676c6fa",
+   "healthy_days": 30.731944444444444
+  },
+  {
+   "key": "20261204:tuning:28",
+   "fault": null,
+   "level": 0.0,
+   "digest": "aa1a51ebbe32a2aa4b8eb8db5848db51f20552f98911d736a3863a5e7e6283e6",
+   "healthy_days": 30.408333333333335
+  },
+  {
+   "key": "20261204:tuning:29",
+   "fault": null,
+   "level": 0.0,
+   "digest": "8d14a29d881ecb55a6760a38df3dacc7dd87f49844946835e50189bc71c702b5",
+   "healthy_days": 30.272222222222222
+  },
+  {
+   "key": "20261204:tuning:30",
+   "fault": null,
+   "level": 0.0,
+   "digest": "e665d7cc32febd570c28dd3c68553897d94e528b8388b41056f19a745289f172",
+   "healthy_days": 30.599305555555556
+  },
+  {
+   "key": "20261204:tuning:31",
+   "fault": null,
+   "level": 0.0,
+   "digest": "ceaa829b76d308a02f095f1a9dbae3cb2abf9268c4cb5f8c200c6e2276b46e19",
+   "healthy_days": 31.0
+  },
+  {
+   "key": "20261204:tuning:32",
+   "fault": null,
+   "level": 0.0,
+   "digest": "1e9d5af9c66d12e30c522cbc4e7070cd5a3e1115f0a55416cf9bdad67bf148f0",
+   "healthy_days": 31.0
+  },
+  {
+   "key": "20261204:tuning:33",
+   "fault": null,
+   "level": 0.0,
+   "digest": "81529cc15f900dd18f061c62e5220fe8f38eeaf9695d7e81746fe08a6ce2d767",
+   "healthy_days": 30.395833333333332
+  },
+  {
+   "key": "20261204:tuning:34",
+   "fault": null,
+   "level": 0.0,
+   "digest": "e1ea594372e7828c42f663bd27e56226dd196d1c7f979d9fa6b54097c9ae37e5",
+   "healthy_days": 30.302083333333332
+  },
+  {
+   "key": "20261204:tuning:35",
+   "fault": null,
+   "level": 0.0,
+   "digest": "0a4a9649754050863e51424b8860346eb9e37256ffb7ff270912154f29b70ea3",
+   "healthy_days": 30.653472222222224
+  },
+  {
+   "key": "20261204:tuning:36",
+   "fault": null,
+   "level": 0.0,
+   "digest": "71255803d75227b7c322aa435543cd83b5f4f132e2cca212f63b4f3ba481e4e8",
+   "healthy_days": 30.61875
+  },
+  {
+   "key": "20261204:tuning:37",
+   "fault": null,
+   "level": 0.0,
+   "digest": "0b4494c8d4152ef78852fa95a030e1ce308ade2ba2dd940b7860f00a7df9f793",
+   "healthy_days": 30.745833333333334
+  },
+  {
+   "key": "20261204:tuning:38",
+   "fault": null,
+   "level": 0.0,
+   "digest": "f6e045385a6feb480692d85487fea12bbeafe0fa0ed962e8183cd385b360238f",
+   "healthy_days": 30.674305555555556
+  },
+  {
+   "key": "20261204:tuning:39",
+   "fault": null,
+   "level": 0.0,
+   "digest": "42f1c7d3364dc2e436b1d81967b54e0dabf7213e829462f42511c2e5d3d3b5be",
+   "healthy_days": 30.742361111111112
+  },
+  {
+   "key": "20261204:tuning:40",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "af2c1bd84dedbb7beb0f348deb052a62bc6aeafb6feb1dd297d14e29da81327c",
+   "healthy_days": 7.966666666666667
+  },
+  {
+   "key": "20261204:tuning:41",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "c0fc2f1ab6531fd73f4416e181c36cbfba828f6035f5c92fc915045c47c569bf",
+   "healthy_days": 5.419444444444444
+  },
+  {
+   "key": "20261204:tuning:42",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "905edb25cd50c75eec556e53b1573ebb5a1858ea1560814051167018ed6bc7ad",
+   "healthy_days": 11.151388888888889
+  },
+  {
+   "key": "20261204:tuning:43",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "3be84305b38db62e6a645f2a502193538a3263dae959d05893a0154334449bb1",
+   "healthy_days": 11.88125
+  },
+  {
+   "key": "20261204:tuning:44",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "0d1514e2d56ede14bc5a7ad950f7023cfe7bbee14771a95f4a1175c6015b0179",
+   "healthy_days": 7.013888888888889
+  },
+  {
+   "key": "20261204:tuning:45",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "b48d32eed07f28116ce49a010fa78fdfb00aa367f99025554a60ed94bc372a18",
+   "healthy_days": 9.723611111111111
+  },
+  {
+   "key": "20261204:tuning:46",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "41d04dbe7e0c2a482a7f57cf902c3cc9313d63e9e8c8561bf237ed6c1c7a424e",
+   "healthy_days": 6.175694444444445
+  },
+  {
+   "key": "20261204:tuning:47",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "5d7747160423e296d688379bdeaeff2cfa612604677a7f0c5ac2f87aced2b6b6",
+   "healthy_days": 5.761111111111111
+  },
+  {
+   "key": "20261204:tuning:48",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "0d370920fc58eac0059c6450b0b9bba48a7d5898f9190ae84dd023acd2a7f11f",
+   "healthy_days": 11.369444444444444
+  },
+  {
+   "key": "20261204:tuning:49",
+   "fault": "radiator_fouling",
+   "level": 0.1,
+   "digest": "71e7aa9b850a62a4721f7e3b9199c07b4662f945c9ec354356507caa23ef63e0",
+   "healthy_days": 3.6798611111111112
+  },
+  {
+   "key": "20261204:tuning:50",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "0fde73c13edbe8392e26ca2c1f1a5e3c58a9c38096c594b8a5130501b24c7cd5",
+   "healthy_days": 3.8368055555555554
+  },
+  {
+   "key": "20261204:tuning:51",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "df8a06e3a50ff64cbbd85e0ce028a8144e92979b6c96ae4d557dfc94d109eb63",
+   "healthy_days": 6.958333333333333
+  },
+  {
+   "key": "20261204:tuning:52",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "2508db84a7ef9e39b54c4442c1a793a59a4a43055bea872d3c735872b0a54b07",
+   "healthy_days": 8.489583333333334
+  },
+  {
+   "key": "20261204:tuning:53",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "88294e1acf42d32d77cbba2b8773015c56dab797911d7b7aea8f3d3550a67bfb",
+   "healthy_days": 3.217361111111111
+  },
+  {
+   "key": "20261204:tuning:54",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "e02d60d8674814e6e2426194887e319b021c44cf77a14a3764dc7d7917760915",
+   "healthy_days": 17.790972222222223
+  },
+  {
+   "key": "20261204:tuning:55",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "1f48491af6d9151f7f60af841120f781742504a5525d343896afd1bed1a3c0a9",
+   "healthy_days": 15.46875
+  },
+  {
+   "key": "20261204:tuning:56",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "1e00d1c1538017ed4ab8f0ff97734f3f51d408336ddcd1bd88a7019b86abf03c",
+   "healthy_days": 17.18125
+  },
+  {
+   "key": "20261204:tuning:57",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "3818636522968a26310915c408fc22466b761de5a0edb92f6e9a6f0adf1817d7",
+   "healthy_days": 2.6381944444444443
+  },
+  {
+   "key": "20261204:tuning:58",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "44cfdbaa9ec4fa0bee05eac8b29878d9460818c42bfd8d2c65e11366219ec0c3",
+   "healthy_days": 2.428472222222222
+  },
+  {
+   "key": "20261204:tuning:59",
+   "fault": "radiator_fouling",
+   "level": 0.2,
+   "digest": "d9f51dbfd3ef0fe60a89ee7ce2d0ab5d03afbcef9bdf4b90ba2b6f8c9ba75c6c",
+   "healthy_days": 4.4625
+  },
+  {
+   "key": "20261204:tuning:60",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "a54a12a39324e8520cd946a6a00c72edd07773e5feb7169f7ff0232167620fdb",
+   "healthy_days": 11.681944444444444
+  },
+  {
+   "key": "20261204:tuning:61",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "e96508cb256381119d073d421ffbe7829ca6a77f5fa12890ca408f9a4108da2f",
+   "healthy_days": 11.129861111111111
+  },
+  {
+   "key": "20261204:tuning:62",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "aaaf8e5815d105dc641e5c280916024e44425211c57816050b6ee2d663e50e7c",
+   "healthy_days": 10.441666666666666
+  },
+  {
+   "key": "20261204:tuning:63",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "f5d236ef59fddc0178d334bef3d9e1c3da4a4a87a1578c823a20f3b896102946",
+   "healthy_days": 5.784722222222222
+  },
+  {
+   "key": "20261204:tuning:64",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "a5e5b601ee145f5d4b308a3ff0cca62313b1a65223f9f96ac75f8008210ac7db",
+   "healthy_days": 12.290277777777778
+  },
+  {
+   "key": "20261204:tuning:65",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "f00a4f69ebd06139aaf3c0b106d790a721dd236cfe4ae64ac541aff9fd050459",
+   "healthy_days": 11.426388888888889
+  },
+  {
+   "key": "20261204:tuning:66",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "f575540078da5812ca40725d367453c27d58b004c811934e5fb028bf69724d8f",
+   "healthy_days": 2.8402777777777777
+  },
+  {
+   "key": "20261204:tuning:67",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "6daa0abc8009f796e9ae6a19c59183aec579d711421eebaeaab12d9068809976",
+   "healthy_days": 15.124305555555555
+  },
+  {
+   "key": "20261204:tuning:68",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "781436a8b38945ffbc0d23057f0d20cb43dd910fda658a5fc72df438f5d36a76",
+   "healthy_days": 15.577777777777778
+  },
+  {
+   "key": "20261204:tuning:69",
+   "fault": "radiator_fouling",
+   "level": 0.3,
+   "digest": "c2a0a62d068884b4ac8377a4a233cfd0c4876292a27682ea547f9b299b9cd9ae",
+   "healthy_days": 7.978472222222222
+  },
+  {
+   "key": "20261204:tuning:70",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "60cd80ed1a7a9f91c07f77ab7abe8dc45871051b2c23d648f1c36b3cac05a55a",
+   "healthy_days": 9.994444444444444
+  },
+  {
+   "key": "20261204:tuning:71",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "d38d27437ec370fcb59411b00d906b0528f2e1bef5cf27cc76a304f863eee12c",
+   "healthy_days": 5.440277777777778
+  },
+  {
+   "key": "20261204:tuning:72",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "fb782f863e9a0a71132da8e1b4aeadf9de87b32c2cddb0be8e5fc7392781d5c1",
+   "healthy_days": 3.2319444444444443
+  },
+  {
+   "key": "20261204:tuning:73",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "00150d60b4c0384af519dc8f20834a4d3829bf0bc3e25f34d847fd8554cc51a5",
+   "healthy_days": 18.352083333333333
+  },
+  {
+   "key": "20261204:tuning:74",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "2f17a79e6bb85d67c7c83a1027f90cfced356a23c4daa758a27ca55bb10c0d9d",
+   "healthy_days": 2.1951388888888888
+  },
+  {
+   "key": "20261204:tuning:75",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "1223c5f1ea02b591886b950cc8d82336d95b8942f06f0637a61f0155011e4002",
+   "healthy_days": 17.758333333333333
+  },
+  {
+   "key": "20261204:tuning:76",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "c9637a7942336f1b841ef370ac689d6af23766946c76063d28d0da04480e0194",
+   "healthy_days": 6.090972222222222
+  },
+  {
+   "key": "20261204:tuning:77",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "4c302f06594395c2d4ac0026f26fd61af6d60256c79b0e55e58ea2921297b335",
+   "healthy_days": 16.415972222222223
+  },
+  {
+   "key": "20261204:tuning:78",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "ed4a5eb21bcabb2c19342e0b872133bc39a1bbc4e027fe1a29e8e9ef838cb644",
+   "healthy_days": 9.444444444444445
+  },
+  {
+   "key": "20261204:tuning:79",
+   "fault": "cooler_blocked",
+   "level": 0.5,
+   "digest": "3b0922752500133c44e04db281fec33ebc61dc3b9fcd8779a32331ff985006b4",
+   "healthy_days": 10.509722222222223
+  },
+  {
+   "key": "20261204:tuning:80",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "f7000a1792916154c3b139a99b46c82de40e64232801b0ce799e5f86c4e74896",
+   "healthy_days": 7.324305555555555
+  },
+  {
+   "key": "20261204:tuning:81",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "46d6d7987a2efb297b9e52c12d6cfc0093d383c91c379ebc5903f721809d2ee1",
+   "healthy_days": 11.936805555555555
+  },
+  {
+   "key": "20261204:tuning:82",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "4de1d48f25daddd6c13cefc27be59121dff3b32f175944c07e08f46f3d9bf5b6",
+   "healthy_days": 12.022916666666667
+  },
+  {
+   "key": "20261204:tuning:83",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "f985fab528baf64c7c1ac885fa9bca4d35efbc56ae8c7fd0ce8fdc0241ee9ac5",
+   "healthy_days": 15.150694444444444
+  },
+  {
+   "key": "20261204:tuning:84",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "e73309b74d66a8d713c77a7ecf6db1113e79a9e883393c690682a35408b9f288",
+   "healthy_days": 6.10625
+  },
+  {
+   "key": "20261204:tuning:85",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "f7cf79ae9c628e3cc0fc6a2ffc935093c044b84cec4becf7062473b0a7cda74d",
+   "healthy_days": 16.310416666666665
+  },
+  {
+   "key": "20261204:tuning:86",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "138471cd0f4a96507afe5d79ac16b5a04a9dfcb408313f48da3f075806f6f3ec",
+   "healthy_days": 14.847222222222221
+  },
+  {
+   "key": "20261204:tuning:87",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "f1e55e209402419aad6311cc1f109e5405da52e91ca3d5a0a07e6799ae9aa1b8",
+   "healthy_days": 3.861111111111111
+  },
+  {
+   "key": "20261204:tuning:88",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "3cecb930b04df4efcf5864069fc1f84e751f4d3c763008df7d986b4754d544e6",
+   "healthy_days": 6.222222222222222
+  },
+  {
+   "key": "20261204:tuning:89",
+   "fault": "cooler_blocked",
+   "level": 0.7,
+   "digest": "826903ff2afefa5a8e41ca657f759f4e21b2a4f4b5261ca1350fb320888f9e0d",
+   "healthy_days": 17.947916666666668
+  },
+  {
+   "key": "20261204:tuning:90",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "e09919c946a6ec055c55110b8bc27ebec0bcf50d499545fc4733d9b61f7f0941",
+   "healthy_days": 16.8875
+  },
+  {
+   "key": "20261204:tuning:91",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "c412e8232aa5fb567d56a0c33ae083b19004a7976a9956f0b8c632291dbded78",
+   "healthy_days": 3.0097222222222224
+  },
+  {
+   "key": "20261204:tuning:92",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "41d41e952ee219d9dbcf164ed771fb3bf82e9dbace72800696156346cb7ccb20",
+   "healthy_days": 16.33125
+  },
+  {
+   "key": "20261204:tuning:93",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "df784d3dbe96a46eb04df892a4069b22d4f708f79748083a78d7987400044a73",
+   "healthy_days": 17.7875
+  },
+  {
+   "key": "20261204:tuning:94",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "f547657477c1a98d23d7828a5910b97e81ce8e6e0886617026955ac3a25387ef",
+   "healthy_days": 2.4145833333333333
+  },
+  {
+   "key": "20261204:tuning:95",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "57e53dc32ed617041627db35aa48bb378d613d664c14109d4bcb54eb1b7a358c",
+   "healthy_days": 11.729166666666666
+  },
+  {
+   "key": "20261204:tuning:96",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "7ab4267ea685664d15901c4ff09ca707ed536227fd50302024e36173db58eeca",
+   "healthy_days": 9.365972222222222
+  },
+  {
+   "key": "20261204:tuning:97",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "c9c2ab01d7f742b22f21e94b48c3f5f37925cfdfc805df2e6773cf4416d11389",
+   "healthy_days": 8.510416666666666
+  },
+  {
+   "key": "20261204:tuning:98",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "781f7805663d87c712fa5207201393c55a930c729e3d24fc7a309c8f6b585e1f",
+   "healthy_days": 16.355555555555554
+  },
+  {
+   "key": "20261204:tuning:99",
+   "fault": "cooler_blocked",
+   "level": 0.9,
+   "digest": "b775810705715dc56565fe436414a362f7531221e09f3d1385e050700f1be9ee",
+   "healthy_days": 15.546527777777778
+  },
+  {
+   "key": "20261204:tuning:100",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "a290ada0aef9d66a6e2c2b06b76e4add127483b958e67505d7abe930b7f62d6b",
+   "healthy_days": 12.845833333333333
+  },
+  {
+   "key": "20261204:tuning:101",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "055ef9e7a13418451a73d70502dd85ef2b4a2957ced39c5fb58b697fbe4aea9c",
+   "healthy_days": 15.10138888888889
+  },
+  {
+   "key": "20261204:tuning:102",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "3064138adeb1f96a3021bbdb3c8311d394996bd7f0d97d0ae93db57726b14ded",
+   "healthy_days": 2.5590277777777777
+  },
+  {
+   "key": "20261204:tuning:103",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "b3937e066d6c74d5a0c5df06113a9d9519bf91033bdecaef5403eb0b339b7eaf",
+   "healthy_days": 16.264583333333334
+  },
+  {
+   "key": "20261204:tuning:104",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "348a827196f2b3c9e1dc9fe236c8d01942736b9debb035f786ee1beec5acc150",
+   "healthy_days": 8.630555555555556
+  },
+  {
+   "key": "20261204:tuning:105",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "8a50de49fce5fa429b141823f1b13fe6f9166700855ebf2c09af31c1bf95ffc5",
+   "healthy_days": 10.797916666666667
+  },
+  {
+   "key": "20261204:tuning:106",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "e33b03f4042e4a7ff79cb70a7b6f33f887517b98c3c9458cd27fb62c3541cd82",
+   "healthy_days": 18.256944444444443
+  },
+  {
+   "key": "20261204:tuning:107",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "3dc2ba4d1b1ac24d78e3d83ca3b74010f81e4786a2c1790614ae196c94097260",
+   "healthy_days": 14.861805555555556
+  },
+  {
+   "key": "20261204:tuning:108",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "60453e4d02c904d38d59470eb7ba50bd37d09e50fea3aae8b52d5c0e8785d8cf",
+   "healthy_days": 8.932638888888889
+  },
+  {
+   "key": "20261204:tuning:109",
+   "fault": "top_oil_sensor_drift",
+   "level": 3.0,
+   "digest": "405064e197bc2e186076b8205877801dce9a47a6c78db2febc044619a60edf70",
+   "healthy_days": 18.247222222222224
+  },
+  {
+   "key": "20261204:tuning:110",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "d61c0d212da30470469e6822115af76275e7fdb06dd230b6d32be23bc3f9037b",
+   "healthy_days": 3.359722222222222
+  },
+  {
+   "key": "20261204:tuning:111",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "53ae5b325011562302eed1ccf060e3b11a114d35d5f14056d2ab2bce8be4758b",
+   "healthy_days": 8.122916666666667
+  },
+  {
+   "key": "20261204:tuning:112",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "4ddf2746b8f718d83f416ccfe9174478614c7971225a815d40e9d830950333c2",
+   "healthy_days": 17.511111111111113
+  },
+  {
+   "key": "20261204:tuning:113",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "e3bd5782d9cad989bdffe38ebc70feade939b398f818c8539c4c69492a35849b",
+   "healthy_days": 17.381944444444443
+  },
+  {
+   "key": "20261204:tuning:114",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "21b13282c84d60931aca18fcef9e7549cc0ff44494f50a48251f92cfbf78bb64",
+   "healthy_days": 8.6
+  },
+  {
+   "key": "20261204:tuning:115",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "718ee4509c1c4246a9cd52f4ac62155c134252888868597e1cb50e8b68316992",
+   "healthy_days": 2.7819444444444446
+  },
+  {
+   "key": "20261204:tuning:116",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "f4b6bf7c890897f91050e992d569f5e90c58ab6960761871c3efa2293cbf66c5",
+   "healthy_days": 4.645833333333333
+  },
+  {
+   "key": "20261204:tuning:117",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "d66c11d26585e3bbb02ed25012682d5b940eee29a31549cabe02b4ad621e6c4e",
+   "healthy_days": 17.997916666666665
+  },
+  {
+   "key": "20261204:tuning:118",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "6fa7908e4c7acfb75d830759b67d3eacbc43a9904d3cf08ef3fdb83285e5f6a8",
+   "healthy_days": 11.829166666666667
+  },
+  {
+   "key": "20261204:tuning:119",
+   "fault": "top_oil_sensor_drift",
+   "level": 6.0,
+   "digest": "2b89d843e8d98194593dc44ebceaae4547f2f7a100e1d0aef83f656211b214f6",
+   "healthy_days": 4.478472222222222
+  },
+  {
+   "key": "20261204:tuning:120",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "3af80c74732eb1e42cea9cda6303e2b74e601f99a79351675bebb3f2bd7e3c31",
+   "healthy_days": 5.477083333333334
+  },
+  {
+   "key": "20261204:tuning:121",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "9c6b4e22f526a6b2601ec3759ff00d03d27710832eccd14ab662aa12d18e4267",
+   "healthy_days": 8.321527777777778
+  },
+  {
+   "key": "20261204:tuning:122",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "c56f05766a7d6c1934ab91d438655d67f00988f40eafb78b99f351722069cb5a",
+   "healthy_days": 15.03125
+  },
+  {
+   "key": "20261204:tuning:123",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "c2cedee626b59334b68631551d56dea18bebd21286aaf22f672b54c62d9b28d7",
+   "healthy_days": 18.29652777777778
+  },
+  {
+   "key": "20261204:tuning:124",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "adc721c75a48e97b6ed0f313871b1c161d3a50985bb42d422b29a0451c8ba9a2",
+   "healthy_days": 14.425
+  },
+  {
+   "key": "20261204:tuning:125",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "fe148e6c78e5d8f6f2f930111c48fcdc70a292ba257984b422ee954906ab75f6",
+   "healthy_days": 13.780555555555555
+  },
+  {
+   "key": "20261204:tuning:126",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "b65961b513cc4b4ff438cab53216ef849b60763d05b0677e07a6cae8fb944787",
+   "healthy_days": 7.945138888888889
+  },
+  {
+   "key": "20261204:tuning:127",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "8201445e0d4df5a34a76c6881465529aac9bdf13510fec766bcf2d13b156adc5",
+   "healthy_days": 9.384027777777778
+  },
+  {
+   "key": "20261204:tuning:128",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "40c4cd84428867b0d71f7e0959eb14609e162d0196ece89f375881a744422388",
+   "healthy_days": 3.1069444444444443
+  },
+  {
+   "key": "20261204:tuning:129",
+   "fault": "top_oil_sensor_drift",
+   "level": 10.0,
+   "digest": "745823653aa843ea97d469bb822236c79afea03148d1d7481ee152e33231fd6d",
+   "healthy_days": 11.521527777777777
+  },
+  {
+   "key": "20261204:tuning:130",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "a7ac43e34a48e8219f6da36d03b1c11bbb7d387cb70661938f5799a53aecdf89",
+   "healthy_days": 12.911805555555556
+  },
+  {
+   "key": "20261204:tuning:131",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "4170bdaef8eb8e77740582c5f1b68448e83d94c51d9bc9a7165a1916add18b3b",
+   "healthy_days": 8.399305555555555
+  },
+  {
+   "key": "20261204:tuning:132",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "f98d8b1a7627c27e63ef8964bec91e4f61ff95c397a0ebdf76ed2298f73eb752",
+   "healthy_days": 11.699305555555556
+  },
+  {
+   "key": "20261204:tuning:133",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "10d2121956922241fb85354d24cfad14e6fd55e0df0c8d5d45cf8fd470d90e43",
+   "healthy_days": 6.122222222222222
+  },
+  {
+   "key": "20261204:tuning:134",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "107ed45c620a7db699c5684dad50a713eceddcd00f2e09b0627f8b91b3126099",
+   "healthy_days": 9.852777777777778
+  },
+  {
+   "key": "20261204:tuning:135",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "294fe0ec1a49fd5c758f44dd639acc7426028d2ad5c80ac0169b4fc833c0ec7c",
+   "healthy_days": 17.958333333333332
+  },
+  {
+   "key": "20261204:tuning:136",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "d28210ab755add7f05f76a7105646684a72c213b2960e7645dd0d6828ec3da06",
+   "healthy_days": 2.4125
+  },
+  {
+   "key": "20261204:tuning:137",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "8ccf91c442a32dbeda3bf7a69c03cbd6462f035ee282f6427c7bd3f2ea86734e",
+   "healthy_days": 16.57777777777778
+  },
+  {
+   "key": "20261204:tuning:138",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "92242ee179357ec70c09ff25c21e06099f00982f03476441ff587a24d93bb07d",
+   "healthy_days": 13.645138888888889
+  },
+  {
+   "key": "20261204:tuning:139",
+   "fault": "cooler_fails",
+   "level": 1.0,
+   "digest": "8884e099363f5d8e3999275eef358f15e45749cf67d2642affd3c36c69e11604",
+   "healthy_days": 9.678472222222222
+  }
+ ],
+ "python": "3.11.9",
+ "numpy": "2.0.2"
+}

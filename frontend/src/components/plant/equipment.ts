@@ -5,6 +5,7 @@ export type EquipmentId =
   | 'Chimney'
   | 'TurbineSystem'
   | 'Generator'
+  | 'StepUpTransformer'
   | 'CondenserSystem'
   | 'FeedwaterSystem'
   | 'FeedwaterPump'

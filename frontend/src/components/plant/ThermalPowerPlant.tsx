@@ -11,6 +11,7 @@ import CondenserSystem from './CondenserSystem'
 import CoolingSystem from './CoolingSystem'
 import FeedwaterSystem from './FeedwaterSystem'
 import Generator from './Generator'
+import StepUpTransformer from './StepUpTransformer'
 import ProcessPipes from './ProcessPipes'
 import TurbineSystem from './TurbineSystem'
 import type { EquipmentId, EquipmentSelection } from './equipment'
@@ -123,6 +124,7 @@ function PlantModel({
       <Chimney selected={selected?.id === 'Chimney'} onSelect={select('Chimney')} />
       <TurbineSystem selected={selected?.id === 'TurbineSystem'} onSelect={select('TurbineSystem')} />
       <Generator selected={selected?.id === 'Generator'} onSelect={select('Generator')} />
+      <StepUpTransformer selected={selected?.id === 'StepUpTransformer'} onSelect={select('StepUpTransformer')} />
       <CondenserSystem selected={selected?.id === 'CondenserSystem'} onSelect={select('CondenserSystem')} />
       <FeedwaterSystem
         selected={selected?.id === 'FeedwaterSystem'}

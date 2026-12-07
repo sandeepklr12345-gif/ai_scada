@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { setPlantDrive } from '../components/plant/drive'
+import { setCoolerFans, setPlantDrive, setTransformerReadings } from '../components/plant/drive'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { InspectorBlock, InspectorRow, Readout, Sheet } from '../design/components'
 import { saveMode, savedMode, webglAvailable } from '../views/environment'
@@ -13,7 +13,8 @@ import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
 import { InspectorPanel } from '../views/shared'
 import '../views/views.css'
 import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
-import type { SimForecast, SimForecastTag, SimHealth, SimState, SimTag, SimTags } from './client'
+import type { SimForecast, SimForecastTag, SimHealth, SimState, SimTag, SimTags, SimTransformer } from './client'
+import { TransformerBlocks } from './cooling'
 import { SimulatorGate } from './parts'
 
 const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string }> = {
@@ -23,6 +24,7 @@ const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string 
   Chimney: { tags: ['oxygen'] },
   TurbineSystem: { tags: ['turbine_speed', 'turbine_vibration', 'turbine_bearing_temperature'], machine: 'turbine' },
   Generator: { tags: ['power', 'load_target', 'generator_winding_temperature'], machine: 'generator' },
+  StepUpTransformer: { tags: ['gt_top_oil_c', 'gt_oil_level_pct', 'gt_tray_wet', 'gt_access_area_oil_kg', 'gt_oil_shortfall_pct', 'gt_loss_residual_mw', 'gt_loss_margin_mw', 'gt_export_age_s', 'gt_winding_c', 'gt_load_pct', 'gt_air_c', 'gt_input_mw', 'gt_export_mw', 'aux_mw', 'gt_coolers_running', 'gt_coolers_mismatch', 'gt_ageing_rate'] },
   CondenserSystem: { tags: ['condenser_pressure', 'cw_in', 'cw_out'], machine: 'condenser' },
   FeedwaterSystem: { tags: ['feedwater_flow', 'drum_level', 'feedwater_mismatch'] },
   FeedwaterPump: { tags: ['pump_vibration', 'pump_current', 'feedwater_flow'], machine: 'pump' },
@@ -68,7 +70,8 @@ const makeTaps = (data: SimState, units: Units): Taps => ({
   waterTemperature: tap(data, units, 'cw_out', 'WATER OUT'),
 })
 
-/** The scene moves with the simulated flows and speeds; it stands still when the plant does, and while time is paused. */
+/** The scene moves with the simulated flows and speeds; it stands still when the plant does, and while time is paused.
+    Each cooler fan turns from its group's running signal only, so a group commanded on but not running stands still. */
 function useSceneDrive(data: SimState | null) {
   const t = data?.tags
   const moving = data !== null && !data.paused && data.running
@@ -79,10 +82,23 @@ function useSceneDrive(data: SimState | null) {
       feedwaterFlow: share(t?.feedwater_flow, 2000), coalFlow: share(t?.coal_flow, 300), coolingFlow: share(data?.valves.cooling, 100),
     })
   }, [t, moving, data?.valves.cooling])
-  useEffect(() => () => setPlantDrive(null), [])
+  const groups = data?.transformer?.groups
+  useEffect(() => {
+    setTransformerReadings(t)
+    return () => setTransformerReadings()
+  }, [t])
+  useEffect(() => setCoolerFans(moving && groups ? groups.map((g) => g.running) : null), [moving, groups])
+  useEffect(
+    () => () => {
+      setPlantDrive(null)
+      setCoolerFans(null)
+    },
+    [],
+  )
 }
 
-function Inspector({ id, data, units, health, ahead }: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null; ahead: Ahead }) {
+function Inspector(props: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null; ahead: Ahead; transformer: SimTransformer | null }) {
+  const { id, data, units, health, ahead, transformer } = props
   const { tags, machine: machineId } = READINGS[id]
   const forecast = tags.filter((tag) => ahead.tags.has(tag))
   const machine = data.machines.find((m) => m.id === machineId)
@@ -95,6 +111,7 @@ function Inspector({ id, data, units, health, ahead }: { id: EquipmentId; data: 
       <InspectorBlock title="Readings" origin="SIMULATED">
         {tags.map((tag) => {
           const meta = units.get(tag)
+          if (data.tags.gt_export_age_s > 0 && (tag === 'gt_loss_margin_mw' || tag === 'gt_loss_residual_mw')) return <InspectorRow key={tag} label={meta?.title ?? tag} value={null} reason="Export meter stale" />
           return <InspectorRow key={tag} label={meta?.title ?? tag} value={simValue(data.tags[tag], meta?.unit ?? '')} unit={meta?.unit} />
         })}
         <InspectorRow label="Simulation clock" value={simClock(data.clock_s)} />
@@ -119,7 +136,9 @@ function Inspector({ id, data, units, health, ahead }: { id: EquipmentId; data: 
           })}
         </InspectorBlock>
       ) : null}
-      {machine ? (
+      {id === 'StepUpTransformer' ? (
+        <TransformerBlocks data={transformer} />
+      ) : machine ? (
         <InspectorBlock title="Machine" origin="SIMULATED">
           <InspectorRow label="Wearing part" value={machine.part} />
           <InspectorRow label="Service hours" value={machine.service_hours.toFixed(1)} unit="h" />
@@ -171,6 +190,7 @@ export function PlantView() {
     [forecast],
   )
   const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
+  const transformer = dataOf(useSim<SimTransformer>(selection.id === 'StepUpTransformer' ? 'transformer' : null, POLL_LOG_MS)) ?? null
   const webgl = webglAvailable()
   const [mode, setMode] = useState<PlantMode>(() => {
     const saved = savedMode()
@@ -248,7 +268,7 @@ export function PlantView() {
               </Sheet>
             </div>
             <InspectorPanel reveal={selection.id}>
-              <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} />
+              <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
             </InspectorPanel>
           </div>
         </div>
