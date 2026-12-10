@@ -111,7 +111,7 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
       <InspectorBlock title="Readings" origin="SIMULATED">
         {tags.map((tag) => {
           const meta = units.get(tag)
-          if (data.tags.gt_export_age_s > 0 && (tag === 'gt_loss_margin_mw' || tag === 'gt_loss_residual_mw')) return <InspectorRow key={tag} label={meta?.title ?? tag} value={null} reason="Export meter stale" />
+          if (data.tags.gt_export_age_s > 0 && ['gt_export_mw', 'gt_loss_margin_mw', 'gt_loss_residual_mw'].includes(tag)) return <InspectorRow key={tag} label={meta?.title ?? tag} value={null} reason="Export meter stale" />
           return <InspectorRow key={tag} label={meta?.title ?? tag} value={simValue(data.tags[tag], meta?.unit ?? '')} unit={meta?.unit} />
         })}
         <InspectorRow label="Simulation clock" value={simClock(data.clock_s)} />
