@@ -124,6 +124,7 @@ class Engine:
         self.speed, self.wear_factor, self.paused = 1, 1, False
         self.state, self.stage, self.stage_s = RUNNING, None, 0.0
         self.first_out: Optional[Dict[str, Any]] = None
+        self.previous_transformer_interruptions: deque[Dict[str, Any]] = deque(maxlen=20)
         self.transformer_interruption: Optional[Dict[str, Any]] = None
         self.load_target = power
         self.faults: Dict[str, float] = {}
@@ -389,6 +390,9 @@ class Engine:
         value = round(self.tags[rule["tag"]], 2) if rule.get("tag") else None
         self.first_out = {"id": rule["id"], "text": rule["text"], "clock_s": self.clock_s, "value": value, "limit": rule.get("limit")}
         if self.plant.breaker and self.gt is not None and rule in self.gt_cfg["trips"]:
+            previous = self.transformer_outage_view()
+            if previous is not None and previous["end_s"] is not None:
+                self.previous_transformer_interruptions.appendleft(previous)
             self.transformer_interruption = {
                 "cause": rule["text"], "start_s": self.clock_s, "end_s": None,
                 "pre_trip_mw": max(0.0, self.gt.elec.export_mw),
