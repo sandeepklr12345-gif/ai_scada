@@ -120,6 +120,12 @@ export type CoolingStudy = {
 }
 type TransformerInterruption = { cause: string; start_s: number; end_s: number | null; pre_trip_mw: number; duration_s: number; estimated_mwh: number }
 export type SimTransformer = {
+  spill_forecast?: {
+    status: 'collecting' | 'steady' | 'rising' | 'reached' | 'missing'
+    limit_kg: number
+    seconds_to_limit: number | null
+    rate_kg_h: number | null
+  }
   latest_interruption?: TransformerInterruption | null
   previous_interruptions?: TransformerInterruption[]
   thermal_model_extrapolated?: boolean

@@ -29,6 +29,7 @@ from scipy import stats
 from scripts.simulator import transformer as X
 from scripts.simulator import transformer_monitor as M
 from scripts.simulator.engine import GT_TAGS, Engine, Refused
+from scripts.simulator.transformer_maintenance import SpillForecast
 
 ROOT = Path(__file__).resolve().parents[2]
 FROZEN = ROOT / "models" / "simulated_transformer" / "cooling_thresholds.json"
@@ -112,6 +113,7 @@ class Cooling:
     under the runner's lock. ``enabled=False`` keeps it off (tests of other parts, and a service without it)."""
 
     def __init__(self, engine: Engine, seed: int, enabled: bool = True, frozen: Path = FROZEN, report: Path = REPORT) -> None:
+        self.spill = SpillForecast(engine.gt_oil.cfg["access_area_warning_kg"])
         self.seed, self.gt_cfg = seed, engine.gt_cfg  # the engine's seed: its transformer's hidden offsets come from it
         self.missing: Optional[str] = None if enabled else "no cooling monitor is connected"
         self.fault: Optional[str] = None
@@ -150,6 +152,7 @@ class Cooling:
     # ---- once per engine step
 
     def watch(self, e: Engine) -> None:
+        self.spill.update(e.clock_s, e.tags.get("gt_access_area_oil_kg"))
         if e.gt is None or self.missing:
             return
         record = self.means.add(e.clock_s, e.gt_energised, e.tags, e.gt.groups())
@@ -287,6 +290,7 @@ class Cooling:
     def show(self, e: Engine) -> Dict[str, Any]:
         mon = self.cfg["monitor"]
         return {"note": NOTE, "monitor": self.state(), "energised": e.gt_energised,
+                "spill_forecast": self.spill.view(),
                 "previous_interruptions": list(e.previous_transformer_interruptions),
                 "latest_interruption": e.transformer_outage_view(),
                 "thermal_model_extrapolated": e.gt_oil.thermal_model_extrapolated,
