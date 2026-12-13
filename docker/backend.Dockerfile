@@ -18,6 +18,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
 WORKDIR /app
 
 # Dependencies first, so a code change does not reinstall them.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements-lock.txt .
 RUN pip install -r requirements-lock.txt
 COPY --from=steam /wheels /wheels

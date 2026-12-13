@@ -35,8 +35,8 @@ jobs:
           python-version: '3.11.9'
           cache: pip
           cache-dependency-path: requirements-lock.txt
-      - name: Install the lock file
-        run: python -m pip install -r requirements-lock.txt
+      - name: Install the editable project with locked dependencies
+        run: python -m pip install -e .
       - name: Check that the installed packages fit together
         run: python -m pip check
       - name: Checksums, claims, protocol hashes and run ids
@@ -71,3 +71,23 @@ jobs:
         run: npm run tokens:contrast
       - name: Type check and build
         run: npm run build
+
+  compose:
+    name: Standalone Docker startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start without the private workbook or database
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 240
+          curl -fsS http://127.0.0.1:8000/health > /dev/null
+          curl -fsS http://127.0.0.1:8001/sim/status > /dev/null
+          curl -fsS http://127.0.0.1:5173/ > /dev/null
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down
