@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { ControlsView } from '../src/sim/ControlsView'
+import { SimAlarmsView } from '../src/sim/SimAlarmsView'
+import { PlantView } from '../src/sim/PlantView'
+import { TopBar } from '../src/app/TopBar'
+import { initialTheme } from '../src/design/theme'
+import { seriesTags, isStale } from '../src/sim/telemetry'
+
+const api = vi.hoisted(() => ({
+  send: vi.fn(), read: vi.fn(), desk: vi.fn(), state: vi.fn(),
+}))
+
+vi.mock('../src/sim/client', async importActual => ({
+  ...await importActual(), useSim: api.read, useSimState: api.state,
+  useCommandDesk: api.desk, sendCommand: api.send,
+}))
+vi.mock('../src/views/environment', () => ({ webglAvailable: () => false, savedMode: () => 'list', saveMode: vi.fn() }))
+
+const ok = data => ({ status: 'ok', at: 0, data })
+const loop = { id: 'load', title: 'Load', unit: 'MW', mode: 'AUTO', measured: 580,
+  setpoint: 590, output: 75, output_name: 'Governor', setpoint_min: 280, setpoint_max: 600 }
+const plant = { state: 'RUNNING', running: true, clock_s: 610, tags: {}, machines: [], alarms: [],
+  valves: {}, loops: [loop], speed: 1, wear_factor: 1, breaker_closed: true }
+const alarm = { id: 'a1', tag: 'pressure', text: 'High pressure', state: 'ACTIVE',
+  acknowledged: false, since_s: 610, value: 18, limit: 17 }
+const button = name => screen.getByRole('button', { name })
+
+beforeEach(() => {
+  api.send.mockResolvedValue(true)
+  api.state.mockReturnValue(ok(plant))
+  api.desk.mockReturnValue({ busy: false, operator: {
+    role: 'OPERATOR', actions: ['mode', 'setpoint', 'output', 'acknowledge', 'emergency_stop'],
+  } })
+  api.read.mockReturnValue({ status: 'loading' })
+})
+afterEach(() => {
+  cleanup()
+  vi.resetAllMocks()
+  localStorage.clear()
+})
+
+test('manual output waits for a confirmed mode change and respects the start sequence', () => {
+  const { rerender } = render(<ControlsView />)
+  expect(button('AUTO')).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(button('MANUAL'))
+  expect(api.send).toHaveBeenCalledWith('mode', { loop: 'load', mode: 'MANUAL' })
+  expect(screen.queryByRole('textbox', { name: /Governor/ })).toBeNull()
+  const manual = { ...plant, loops: [{ ...loop, mode: 'MANUAL' }] }
+  api.state.mockReturnValue(ok(manual))
+  rerender(<ControlsView />)
+  expect(screen.getByRole('textbox', { name: /Governor/ })).toBeEnabled()
+  api.state.mockReturnValue(ok({ ...manual, state: 'STARTING' }))
+  rerender(<ControlsView />)
+  expect(button('AUTO')).toBeDisabled()
+  expect(button('AUTO').title).toMatch(/sequence/i)
+  expect(screen.getByRole('textbox', { name: /Governor/ })).toBeDisabled()
+})
+
+test('invalid drafts are refused and decimal commas are supported', () => {
+  render(<ControlsView />)
+  const field = screen.getByRole('textbox')
+  for (const value of [' ', 'NaN', '0x200', '1e3', '279', '601']) {
+    fireEvent.change(field, { target: { value } })
+    expect(button('Set')).toBeDisabled()
+    fireEvent.submit(field.closest('form'))
+  }
+  expect(api.send).not.toHaveBeenCalled()
+  fireEvent.change(field, { target: { value: '501,25' } })
+  fireEvent.click(button('Set'))
+  expect(api.send).toHaveBeenCalledWith('setpoint', { loop: 'load', value: 501.25 })
+})
+
+test('step buttons clamp both ends of the configured range', () => {
+  const { rerender } = render(<ControlsView />)
+  fireEvent.click(button('Load setpoint up 20 MW'))
+  expect(api.send).toHaveBeenLastCalledWith('setpoint', { loop: 'load', value: 600 })
+  api.state.mockReturnValue(ok({ ...plant, loops: [{ ...loop, setpoint: 285 }] }))
+  rerender(<ControlsView />)
+  fireEvent.click(button('Load setpoint down 20 MW'))
+  expect(api.send).toHaveBeenLastCalledWith('setpoint', { loop: 'load', value: 280 })
+})
+
+test('whyNot explains role and login restrictions, without sending commands', () => {
+  const { rerender } = render(<ControlsView />)
+  expect(button('Pause')).toBeDisabled()
+  expect(button('Pause').title).toMatch(/operator role/)
+  api.desk.mockReturnValue({ operator: null, busy: false })
+  rerender(<ControlsView />)
+  expect(button('MANUAL').title).toMatch(/Sign in first/)
+  fireEvent.click(button('MANUAL'))
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('emergency stop needs explicit confirmation', () => {
+  render(<ControlsView />)
+  fireEvent.click(button(/Emergency stop/))
+  fireEvent.click(button('Cancel'))
+  expect(api.send).not.toHaveBeenCalled()
+  fireEvent.click(button(/Emergency stop/))
+  fireEvent.click(button('Yes, trip'))
+  expect(api.send).toHaveBeenCalledWith('emergency_stop', undefined)
+})
+
+test('an active alarm stays active until the service reports a change', () => {
+  api.state.mockReturnValue(ok({ ...plant, alarms: [alarm] }))
+  const { rerender } = render(<SimAlarmsView />)
+  fireEvent.click(button(/Acknowledge:/))
+  expect(api.send).toHaveBeenCalledWith('acknowledge', { alarm: 'a1' })
+  expect(screen.getByText(/active . new/i)).toBeVisible()
+  api.state.mockReturnValue(ok({ ...plant, alarms: [{ ...alarm, acknowledged: true }] }))
+  rerender(<SimAlarmsView />)
+  expect(screen.getByText(/active . acknowledged/i)).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Acknowledge:/ })).toBeNull()
+})
+
+test('event filters use service codes and leave the current alarm visible', () => {
+  api.state.mockReturnValue(ok({ ...plant, alarms: [alarm] }))
+  render(<SimAlarmsView />)
+  fireEvent.click(button('Trip'))
+  expect(api.read).toHaveBeenCalledWith('events?limit=200&kind=TRIP', expect.any(Number))
+  expect(button('Trip')).toHaveAttribute('aria-pressed', 'true')
+  expect(button('High pressure')).toBeVisible()
+  api.read.mockClear()
+  fireEvent.click(button('All'))
+  expect(api.read).toHaveBeenCalledWith('events?limit=200', expect.any(Number))
+})
+
+test('the alarm dialog requests ten minutes before the incident', () => {
+  api.state.mockReturnValue(ok({ ...plant, alarms: [alarm] }))
+  render(<SimAlarmsView />)
+  // jsdom exposes the dialog element without the browser's top-layer API.
+  const dialog = document.querySelector('dialog')
+  dialog.showModal = () => { dialog.open = true }
+  fireEvent.click(button('High pressure'))
+  expect(screen.getByRole('dialog')).toBeVisible()
+  expect(api.read).toHaveBeenCalledWith('series?tags=pressure&minutes=10&points=400', 2000)
+})
+
+test('the transformer inspector withholds stale export and both derived values until fresh', () => {
+  const readings = { gt_export_mw: 511, gt_loss_residual_mw: 19, gt_loss_margin_mw: 7 }
+  const update = age => api.state.mockReturnValue(ok({ ...plant, tags: { ...readings, gt_export_age_s: age } }))
+  update(1)
+  const { rerender } = render(<PlantView />)
+  fireEvent.click(button(/Step-up transformer/i))
+  expect(screen.getAllByText('Export meter stale')).toHaveLength(3)
+  expect(screen.queryByText(/^511/)).toBeNull()
+  update(0)
+  rerender(<PlantView />)
+  expect(screen.queryByText('Export meter stale')).toBeNull()
+  expect(screen.getByText(/^511/)).toBeVisible()
+})
+
+test('trend queries request age once and preserve independent measurements', () => {
+  expect(seriesTags(['gt_export_mw', 'gt_export_age_s'])).toBe('gt_export_mw,gt_export_age_s')
+  expect(isStale('gt_loss_margin_mw', { gt_export_age_s: 1 })).toBe(true)
+  expect(isStale('gt_top_oil_c', { gt_export_age_s: 1 })).toBe(false)
+})
+
+test('light default respects a stored choice and navigation keeps the skip link', () => {
+  expect(initialTheme()).toBe('light')
+  localStorage.setItem('ai-scada-theme', 'dark')
+  expect(initialTheme()).toBe('dark')
+  const skip = vi.fn()
+  render(<TopBar view="health" skipLabel="Skip to view" onSkip={skip} />)
+  fireEvent.click(screen.getByText('Skip to view'))
+  expect(skip).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByText('Pages'))
+  expect(screen.getByText('Machine health')).toHaveAttribute('aria-current', 'page')
+})
