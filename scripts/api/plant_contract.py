@@ -165,7 +165,7 @@ def decision_stamp(*, anomaly_state: Optional[str] = None, has_values: bool = Tr
         rule_engine_file=DECISION_ENGINE.relative_to(PROJECT_ROOT).as_posix(),
         rule_engine_sha256=file_sha256(DECISION_ENGINE),
         rules_evaluation_run=None,
-        inputs="the forecasts and an anomaly state supplied by the caller; no anomaly detector is bundled",
+        inputs="forecasts and a ten-minute persistence residual from current and lagged power, with optional caller escalation",
     )
     return stamp(Origin.DERIVED, Lane.PLANT, run_id=report["run_id"], source_id=SOURCE_ID, unit_id=UNIT_ID,
                  time_basis=TIME_BASIS, quality=quality, lineage=lineage_block)

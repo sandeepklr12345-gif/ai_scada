@@ -1,8 +1,7 @@
+import { Page, Section } from '../design/Operator'
 import { useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { Sheet } from '../design/components'
-import { Section } from '../views/shared'
 import '../views/views.css'
 import { sendCommand, simValue, useCommandDesk, useSim, useSimState, whyNot } from './client'
 import type { SimLimits, SimLoop, SimState } from './client'
@@ -21,7 +20,8 @@ function Entry(props: { label: string; unit: string; current: number; low: numbe
   const { operator, busy } = useCommandDesk()
   const [draft, setDraft] = useState('')
   const reason = blocked ?? whyNot(operator, action)
-  const value = Number(draft.replace(',', '.'))
+  const decimal = draft.trim().replace(',', '.')
+  const value = /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(decimal) ? Number(decimal) : NaN
   const valid = draft.trim() !== '' && Number.isFinite(value) && value >= low && value <= high
   const send = (to: number) => sendCommand(action, { ...args, value: Number(to.toFixed(3)) })
   const submit = (event: FormEvent) => {
@@ -34,12 +34,12 @@ function Entry(props: { label: string; unit: string; current: number; low: numbe
   return (
     <form className="sim-entry" onSubmit={submit}>
       {[-steps[1], -steps[0], steps[0], steps[1]].map((step) => (
-        <button key={step} type="button" className="ds-button sim-step" disabled={reason !== null || busy} title={reason ?? undefined} aria-label={`${label} ${step > 0 ? 'up' : 'down'} ${Math.abs(step)} ${unit}`} onClick={() => void send(clamp(current + step, low, high))}>
+        <button key={step} type="button" className="dx-btn sim-step" disabled={reason !== null || busy} title={reason ?? undefined} aria-label={`${label} ${step > 0 ? 'up' : 'down'} ${Math.abs(step)} ${unit}`} onClick={() => void send(clamp(current + step, low, high))}>
           {step > 0 ? `+${step}` : `−${-step}`}
         </button>
       ))}
-      <input className="ds-field" inputMode="decimal" aria-label={`${label}, ${low} to ${high} ${unit}`} aria-invalid={draft !== '' && !valid} placeholder={`${low} to ${high}`} value={draft} disabled={reason !== null} onChange={(event) => setDraft(event.target.value)} />
-      <button type="submit" className="ds-button" disabled={reason !== null || busy || !valid}>Set</button>
+      <input className="dx-field" inputMode="decimal" aria-label={`${label}, ${low} to ${high} ${unit}`} aria-invalid={draft !== '' && !valid} placeholder={`${low} to ${high}`} value={draft} disabled={reason !== null} onChange={(event) => setDraft(event.target.value)} />
+      <button type="submit" className="dx-btn" disabled={reason !== null || busy || !valid}>Set</button>
     </form>
   )
 }
@@ -72,40 +72,40 @@ function Faceplate({ loop, data, target }: { loop: SimLoop; data: SimState; targ
   return (
     <article className="sim-face" aria-label={`${loop.title} controller`}>
       <header>
-        <h3 className="t-heading-md">{loop.title}</h3>
-        <div className="ds-toggle" role="group" aria-label={`${loop.title} mode`}>
+        <h3 className="dx-h3">{loop.title}</h3>
+        <div className="dx-toggle" role="group" aria-label={`${loop.title} mode`}>
           <ModeButton loop={loop} mode="AUTO" blocked={sequence} />
           <ModeButton loop={loop} mode="MANUAL" blocked={sequence} />
         </div>
       </header>
       <dl className="sim-face-values">
         <div>
-          <dt className="t-chip">Value</dt>
-          <dd><span className="t-readout">{simValue(loop.measured, loop.unit)}</span> <span className="t-caption">{loop.unit}</span></dd>
+          <dt className="dx-small">Value</dt>
+          <dd><span className="dx-value">{simValue(loop.measured, loop.unit)}</span> <span className="dx-small">{loop.unit}</span></dd>
         </div>
         <div>
-          <dt className="t-chip">Setpoint</dt>
-          <dd><span className="t-value-lg">{simValue(loop.setpoint, loop.unit)}</span> <span className="t-caption">{loop.unit}</span></dd>
-          <dd className="t-caption">{setpointNote}</dd>
+          <dt className="dx-small">Setpoint</dt>
+          <dd><span className="dx-value">{simValue(loop.setpoint, loop.unit)}</span> <span className="dx-small">{loop.unit}</span></dd>
+          <dd className="dx-small">{setpointNote}</dd>
         </div>
         <div>
-          <dt className="t-chip">Output</dt>
-          <dd><span className="t-value-lg">{loop.output.toFixed(1)}</span> <span className="t-caption">%</span></dd>
-          <dd className="t-caption">{loop.output_name}</dd>
+          <dt className="dx-small">Output</dt>
+          <dd><span className="dx-value">{loop.output.toFixed(1)}</span> <span className="dx-small">%</span></dd>
+          <dd className="dx-small">{loop.output_name}</dd>
         </div>
       </dl>
       <div className="sim-bar" role="img" aria-label={`Value ${simValue(loop.measured, loop.unit)}, setpoint ${simValue(loop.setpoint, loop.unit)} ${loop.unit}, range ${loop.setpoint_min} to ${loop.setpoint_max}`}>
-        <span className="t-caption">{loop.setpoint_min}</span>
+        <span className="dx-small">{loop.setpoint_min}</span>
         <span className="sim-bar-track"><i style={at((loop.measured - loop.setpoint_min) / span)} /><b style={at((loop.setpoint - loop.setpoint_min) / span)} title="setpoint" /></span>
-        <span className="t-caption">{loop.setpoint_max}</span>
+        <span className="dx-small">{loop.setpoint_max}</span>
       </div>
       <div className="sim-bar sim-bar--output" role="img" aria-label={`${loop.output_name} ${loop.output.toFixed(1)} percent`}>
-        <span className="t-caption">0</span>
+        <span className="dx-small">0</span>
         <span className="sim-bar-track"><i style={at(loop.output / 100)} /></span>
-        <span className="t-caption">100 %</span>
+        <span className="dx-small">100 %</span>
       </div>
       <div className="sim-face-set">
-        <span className="t-chip">Setpoint</span>
+        <span className="dx-small">Setpoint</span>
         <Entry label={`${loop.title} setpoint`} unit={loop.unit} current={loop.setpoint} low={loop.setpoint_min} high={loop.setpoint_max} steps={STEP[loop.id] ?? [1, 5]} blocked={null} action="setpoint" args={{ loop: loop.id }} />
         {CURVES.has(loop.id) ? (
           <CommandButton label="Follow the load curve" action="follow" args={{ loop: loop.id }} blocked={loop.setpoint_source === 'CURVE' ? 'Already following the curve' : null} name={`${loop.title}: follow the load curve`} />
@@ -113,11 +113,11 @@ function Faceplate({ loop, data, target }: { loop: SimLoop; data: SimState; targ
       </div>
       {manual && (
         <div className="sim-face-set">
-          <span className="t-chip">{loop.output_name}</span>
+          <span className="dx-small">{loop.output_name}</span>
           <Entry label={loop.output_name} unit="%" current={loop.output} low={0} high={100} steps={[1, 5]} blocked={sequence} action="output" args={{ loop: loop.id }} />
         </div>
       )}
-      {sequence && <p className="sim-face-note t-caption">{sequence}</p>}
+      {sequence && <p className="sim-face-note dx-small">{sequence}</p>}
     </article>
   )
 }
@@ -127,8 +127,8 @@ function Choices({ label, action, values, current }: { label: string; action: st
   const why = whyNot(operator, action)
   return (
     <div className="sim-choice">
-      <span className="t-chip">{label}</span>
-      <div className="ds-toggle" role="group" aria-label={label}>
+      <span className="dx-small">{label}</span>
+      <div className="dx-toggle" role="group" aria-label={label}>
         {values.map((value) => (
           <button
             key={value}
@@ -156,10 +156,10 @@ export function ControlsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Controls">
+          <Page title="Controls">
             <div className="sim-controls">
               <div className="sim-choice">
-                <span className="t-chip">Unit</span>
+                <span className="dx-small">Unit</span>
                 <div className="sim-buttons">
                   <CommandButton label="Start" action="start" kind="main" blocked={data.state === 'OFFLINE' ? null : `Start works only from OFFLINE (now ${data.state})`} />
                   <CommandButton label={data.state === 'STARTING' ? 'Cancel start' : 'Stop'} action="stop" blocked={data.state === 'RUNNING' || data.state === 'STARTING' ? null : `The unit is ${data.state}`} />
@@ -170,11 +170,11 @@ export function ControlsView() {
               <Choices label="Simulation speed" action="speed" values={limits?.speeds ?? [data.speed]} current={data.speed} />
               <Choices label="Wear speed" action="wear_factor" values={limits?.wear_factors ?? [data.wear_factor]} current={data.wear_factor} />
               <div className="sim-choice">
-                <span className="t-chip">Time</span>
+                <span className="dx-small">Time</span>
                 <CommandButton label={data.paused ? 'Continue' : 'Pause'} action="pause" args={{ on: !data.paused }} />
               </div>
             </div>
-          </Sheet>
+          </Page>
           <Section title="Control loops">
             <div className="sim-faces">
               {data.loops.map((loop) => (

@@ -1,5 +1,6 @@
 # Core data, feature, and frozen-model pipeline
 joblib
+lightgbm==4.6.0
 numpy
 pandas
 scikit-learn

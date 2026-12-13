@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 import { hrefOf, parseRoute, researchPages, simulationPages, sourceOf } from '../src/app/route.ts'
 import { powerChart } from '../src/home/powerChart.ts'
 

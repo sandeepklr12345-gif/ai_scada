@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from typing import Optional
+from typing import Mapping, Optional
+import math
 
 
 # ============================================================
@@ -26,7 +27,7 @@ class DecisionInput:
     forecast_30min: Optional[float] = None
 
     # --------------------------------------------------------
-    # Anomaly detection (supplied by the caller; no detector is bundled)
+    # Anomaly assessment from the replay residual check
     # --------------------------------------------------------
 
     anomaly_score: Optional[float] = None
@@ -77,6 +78,43 @@ class DecisionResult:
 # ============================================================
 # DECISION SUPPORT ENGINE
 # ============================================================
+
+# The replay samples every two minutes. Use one fixed ten-minute persistence
+# reference for the last three observations so retries and interleaved streams
+# cannot increment a counter. The threshold is illustrative, not a probability.
+POWER = "Power output\n(MW)"
+REFERENCE_RMSE_MW = 11.68
+LIMIT_MULTIPLE = 3.0
+
+
+@dataclass(frozen=True)
+class ResidualAssessment:
+    state: str
+    score: Optional[float] = None
+    consecutive: int = 0
+    reason: Optional[str] = None
+
+
+def assess_power(features: Mapping[str, float]) -> ResidualAssessment:
+    """Compare the current and two previous MW readings with P(t-10 min)."""
+    if POWER not in features:
+        return ResidualAssessment("UNAVAILABLE", reason="Power output is unavailable.")
+    keys = [POWER, *(f"{POWER}_lag_{step}" for step in (1, 2, 5))]
+    if any(key not in features for key in keys):
+        return ResidualAssessment("INSUFFICIENT_HISTORY", reason="Power history is incomplete.")
+    values = [features[key] for key in keys]
+    if any(not isinstance(x, (float, int)) or not math.isfinite(x) for x in values):
+        return ResidualAssessment("UNAVAILABLE", reason="Power history is invalid.")
+    scores = [abs(x - values[-1]) / REFERENCE_RMSE_MW for x in values[:3]]
+    if not all(math.isfinite(x) for x in scores):
+        return ResidualAssessment("UNAVAILABLE", reason="Invalid residual.")
+    consecutive = 0
+    for score in scores:
+        if score < LIMIT_MULTIPLE:
+            break
+        consecutive += 1
+    return ResidualAssessment("ANOMALY" if consecutive else "NORMAL", scores[0], consecutive)
+
 
 class DecisionSupportEngine:
     """
@@ -184,8 +222,7 @@ class DecisionSupportEngine:
                 action="APPROVAL_REQUIRED",
 
                 reason=(
-                    "Anomaly detected by the supplied "
-                    "anomaly detector."
+                    "Anomaly detected. Review the readings before deciding."
                 ),
 
                 predicted_attack_mechanism=(

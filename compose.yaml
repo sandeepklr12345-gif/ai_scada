@@ -24,13 +24,15 @@ services:
       - ./data:/app/data:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
-      interval: 15s
+      start_period: 30s
+      interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
   simulator:
     image: ai-scada-backend
+    pull_policy: never
     depends_on: { api: { condition: service_started } }
     command: ["python", "-m", "scripts.simulator.service"]
     ports: ["127.0.0.1:${AI_SCADA_SIM_PORT:-8001}:8001"]
@@ -38,8 +40,9 @@ services:
       - state:/home/app/.ai_scada_simulator
       - ./data:/app/data:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/sim/status', timeout=3)"]
-      interval: 15s
+      test: ["CMD", "python", "-c", "import json, sys, urllib.request; sys.exit(0 if json.load(urllib.request.urlopen('http://127.0.0.1:8001/sim/status', timeout=3))['running'] else 1)"]
+      start_period: 30s
+      interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
@@ -49,11 +52,19 @@ services:
       context: .
       dockerfile: docker/frontend.Dockerfile
       args:
-        VITE_API_BASE_URL: http://127.0.0.1:8000
-        VITE_SIM_BASE_URL: http://127.0.0.1:8001
+        VITE_API_BASE_URL: http://127.0.0.1:${AI_SCADA_API_PORT:-8000}
+        VITE_SIM_BASE_URL: http://127.0.0.1:${AI_SCADA_SIM_PORT:-8001}
     image: ai-scada-dashboard
     ports: ["127.0.0.1:${AI_SCADA_WEB_PORT:-5173}:5173"]
-    depends_on: [api, simulator]
+    depends_on:
+      api: { condition: service_healthy }
+      simulator: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 # Operator accounts, the decision review log, the Research passcode hash and the simulator history.

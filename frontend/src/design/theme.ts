@@ -1,3 +1,5 @@
+import { defaultTheme } from './tokens.generated'
+
 export type Theme = 'dark' | 'light'
 
 const KEY = 'ai-scada-theme'
@@ -6,7 +8,7 @@ function isTheme(value: unknown): value is Theme {
   return value === 'dark' || value === 'light'
 }
 
-/** The remembered theme, else the system preference, else light. Storage may be blocked, so every access is guarded. */
+/** The remembered theme, else the token default. Storage may be blocked, so every access is guarded. */
 export function initialTheme(): Theme {
   try {
     const stored = window.localStorage.getItem(KEY)
@@ -14,7 +16,7 @@ export function initialTheme(): Theme {
   } catch {
     /* storage unavailable: fall through */
   }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return defaultTheme
 }
 
 export function applyTheme(theme: Theme): void {

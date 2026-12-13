@@ -24,7 +24,7 @@ Open [Home](http://127.0.0.1:5173/#/home). The simulator defaults to `http://127
 ## Checks
 
 ```powershell
-node --test tests/dashboard.test.mjs
+npm test
 npm run lint
 npm run tokens:check
 npm run tokens:contrast

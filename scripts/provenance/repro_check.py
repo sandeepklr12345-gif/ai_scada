@@ -52,6 +52,7 @@ SCRIPT_OF = {
     "data_audit/outage_register_audit.json": "scripts/data_audit/outage_register_audit.py",
     "data_audit/unit1_audit.json": "scripts/data_audit/unit1_audit.py",
     "fault_detection/netl_edx_detection.json": "scripts/fault_detection/netl_edx_detection.py",
+    "forecasting/delta_benchmark.json": "scripts/forecasting_eval/delta_benchmark.py",
     "forecasting/unit1_forecast_eval.json": "scripts/forecasting_eval/unit1_eval.py",
     "virtual_sensors/unit2_tey_card.json": "scripts/virtual_sensors/tey_eval.py",
     "virtual_sensors/unit1_sensor_card.json": "scripts/virtual_sensors/unit1_sensor_eval.py",

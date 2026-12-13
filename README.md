@@ -1,12 +1,20 @@
 # AI-SCADA
 
-Run a simulated 600 MW coal-fired unit and follow power from the generator through a step-up transformer to three customer zones. The dashboard shows how control changes, equipment faults and maintenance decisions affect generation and delivery.
+<!-- TODO: embed 45s demo.gif here -->
+
+AI-SCADA is a reproducible SCADA digital twin for safely exploring a simulated 600 MW plant, with optional Rust-accelerated IF97 physics, an ISA-101-inspired 3D/2D HMI and strictly advisory AI.
+
+<a id="quick-start"></a>
+
+## 2-Minute Quickstart
+
+### Docker Compose
+
+From the repository root, run `docker compose up --build` and open [the dashboard](http://127.0.0.1:5173). The first build downloads dependencies and compiles Rust, so it can take longer than two minutes. Use `docker compose up` for subsequent starts. The simulator and API listen on loopback ports 8001 and 8000.
+
+**Simulation only.** The physics engine generates readings. Only authenticated operators with the required role can issue simulator commands. AI never actuates controls. The separate Research workspace replays historical data.
 
 [Project report and demo](docs/AI_SCADA_Project_Report.md) | [Presentation](docs/AI_SCADA_Presentation.pptx) | [Dashboard guide](frontend/README.md) | [Reproduce the studies](docs/REPRODUCE.md)
-
-**Simulation only.** The physics engine generates readings. Operator commands affect only the simulator. AI recommendations require human review. A separate, read-only Research workspace replays historical data.
-
-## Quick start
 
 ### On this computer
 
@@ -15,11 +23,11 @@ Use Python 3.11 and Node.js 24 to match CI. From the repository root in PowerShe
 ```powershell
 python -m venv .venv
 .venv/Scripts/Activate.ps1
-python -m pip install -r requirements-lock.txt
+python -m pip install -e .
 npm --prefix frontend ci
 ```
 
-Start the simulator in that terminal. Open a second terminal at the project root for the dashboard.
+Run `ai-scada-sim` in that terminal. Start the dashboard in a second terminal at the project root. The equivalent module commands below also work. For Research, run `ai-scada-api` in another activated terminal.
 
 | Service | Command | Address |
 |---|---|---|
@@ -62,7 +70,9 @@ flowchart TD
   MQTT --> DB
 ```
 
-## Docker alternative
+<a id="docker-alternative"></a>
+
+## Docker setup and state
 
 `compose.yaml` runs the same three services in containers on the same addresses, published on 127.0.0.1 only. Stop the local processes first, because they use the same ports.
 
@@ -158,7 +168,7 @@ data/integration/runtime_simulation/600mw_scada_replay.csv   (5,649 rows, 71 raw
               └─► scripts/mqtt/scada_ai_subscriber.py
                     └─► ReplayRuntimeFeatureAdapter600MW   (raw history in memory)
                           └─► RuntimeFeatureBuilder600MW   (119 features, manifest order)
-                                └─► POST /forecast          (frozen models, +2/+10/+30 min)
+                                └─► POST /decision          (forecasts and advisory)
                                       └─► PostgreSQL measurements + ai_predictions
 ```
 
@@ -191,7 +201,7 @@ It withholds rows until enough history has built up. In the validated MQTT run o
 | Historical replay | +10 min | 0.9893 | 9.28 MW |
 | Historical replay | +30 min | 0.9413 | 21.75 MW |
 
-**Baseline caveat.** Persistence means forecasting that power stays at its current value. On the same temporal-robustness folds, persistence scores RMSE 3.54, 11.68 and 27.92 MW, which is better than the frozen models. So these R² values are not evidence of forecast skill. See `docs/MODEL_CARD_unit1_forecast.md`.
+**Temporal robustness guard.** A replacement must beat persistence at every horizon on chronological folds and pass the provenance checks. Delta-target Ridge won at ten minutes and HistGradientBoosting at thirty, but none beat persistence at two. The frozen models remain unchanged. Persistence means forecasting that power stays at its current value. On the same temporal-robustness folds, persistence scores RMSE 3.54, 11.68 and 27.92 MW, which is better than the frozen models. So these R² values are not evidence of forecast skill. See the [model card](docs/MODEL_CARD_unit1_forecast.md) and [fold results](reports/forecasting/delta_benchmark.json).
 
 **Checked against measured power.** The Load forecast page also scores the stored forecasts against the power measured later in the replay, next to persistence on the same moments (`GET /runtime/forecast-scores`). This is a descriptive check over one window, not a declared test.
 
@@ -256,7 +266,9 @@ Set these variables in the shell. The code does not read `.env` files, so never 
 
 ### Decision support
 
-`scripts/decision_support/decision_engine.py` maps the anomaly state that the caller supplies to a level:
+`scripts/decision_support/decision_engine.py` scores the current power and two previous samples against power ten minutes earlier. A deviation of at least three times the reference persistence RMSE (3 x 11.68 MW) counts as a flag. Only the uninterrupted sequence ending at the current sample counts. Repeated requests cannot accumulate flags. A legacy caller can request higher escalation through `persistent_anomaly_count`.
+
+At startup, the MQTT AI subscriber prompts for the [Research passcode](#research-passcode). It keeps the session token in memory and disconnects on expiry. Restart it to sign in again. It sends the 119 features to `POST /decision` and receives both forecasts and an advisory. The score is a residual magnitude in units of the reference RMSE. Load ramps can trigger it. It is an illustrative statistical rule with no validated failure probability.
 
 | Anomaly state | Level | Action |
 |---|---|---|
@@ -265,7 +277,7 @@ Set these variables in the shell. The code does not read `.env` files, so never 
 | `ANOMALY` persisting 3 or more times | 3 | `HUMAN_ONLY` |
 | `INSUFFICIENT_HISTORY` or `UNAVAILABLE` | 2 | `APPROVAL_REQUIRED` |
 
-No anomaly detector is bundled, and no code path sends commands to plant equipment. The HAI 22.04 and 23.05 security work was removed on 2026-11-22, because it does not address the plant-fault question.
+The legacy level 1 label `AUTOMATIC` means no review event. No level commands equipment. If PostgreSQL is unavailable, levels 2 and 3 still return an advisory with the `DECISION_EVENT_NOT_STORED` quality flag. The HAI 22.04 and 23.05 security work was removed on 2026-11-22, because it does not address the plant-fault question.
 
 ## Dashboard
 
@@ -287,12 +299,19 @@ python -X utf8 -m scripts.provenance.repro_check --tests
 
 `docs/REPRODUCE.md` explains how to re-run each study. It also says what each check does and does not prove.
 
-CI (`.github/workflows/ci.yml`) has two jobs:
+The [CI workflow](.github/workflows/ci.yml) runs three checks on pull requests.
 
-- **Python job** (Ubuntu and Windows): installs the lock file, then runs `pip check`, `repro_check` and pytest.
-- **Frontend job** (Ubuntu): runs lint, a token-freshness check, a contrast check in both themes, and the build.
+- **Python** on Ubuntu and Windows installs the editable project with locked dependencies, then runs `pip check`, `repro_check` and pytest.
+- **Frontend** runs lint, Vitest, design token and contrast checks in both themes, then the production build.
+- **Docker Compose** builds without the private workbook or a database and checks all three services.
 
 The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher running separately. The database checks need the PostgreSQL variables above.
+
+## Roadmap
+
+- Add a read-only OPC-UA connector for an isolated test environment, keeping AI separate from controls.
+- Evaluate alarm shelving and flood suppression against EEMUA 191 guidance.
+- Add Playwright end-to-end tests for operator roles, interlocks and alarm acknowledgement.
 
 ## File structure
 
@@ -308,7 +327,7 @@ The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher 
 
 ### Data not included
 
-The 600 MW one-week workbook is not in this repository because it has no recorded licence. The Unit 1 replay, forecasting and sensor scripts expect it at `data/raw/600mw/600 MW unit one-week operating data.xlsx`. If you have your own copy, put it there and check it against `SHA256SUMS` (`python -m scripts.provenance.sha256sums --check`). The simulated plant, the open-data studies and the code run without it.
+The 600 MW one-week workbook is not in this repository because it has no recorded licence. The Unit 1 replay, forecasting and sensor scripts expect it at `data/raw/600mw/600 MW unit one-week operating data.xlsx`. If you have a copy, compare its SHA-256 with `workbook_sha256` in the [benchmark report](reports/forecasting/delta_benchmark.json). The repository checksum file covers only Git-tracked raw data. The simulated plant, the open-data studies and the code run without it.
 
 
 ## Limitations
@@ -316,7 +335,7 @@ The 600 MW one-week workbook is not in this repository because it has no recorde
 - The MQTT publisher replays historical data. It is not live plant SCADA.
 - PostgreSQL holds replay and reference data only.
 - The frozen 600 MW models do not beat persistence on their own test folds.
-- The replay decision engine uses caller-supplied state. The transformer cooling detector runs in the simulator.
+- The replay detector flags large deviations, including possible normal load ramps. The transformer cooling detector runs in the simulator.
 - The simulated plant is an educational model with assumed controls, limits and wear. Its AI results come from simulated failures only.
 - The header's database and replay-feed status come from `/system/status`. The MQTT broker itself is not tested.
 
