@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from scripts.simulator import forecast as F
+from scripts.simulator import grid as G
 from scripts.simulator import lives as L
 from scripts.simulator import transformer as X
 from scripts.simulator.engine import GT_TAGS, OFFLINE, RUNNING, STARTING, TAGS, TRIPPED, Engine, Refused
@@ -205,7 +206,7 @@ def test_top_oil_sensor_drift_moves_the_reading_not_the_oil():
 
 def test_fault_ids_are_known_and_cannot_clash_with_plant_faults():
     e = Engine()
-    assert set(e.fault_titles) == set(e.cfg["faults"]) | set(e.gt_cfg["faults"])
+    assert set(e.fault_titles) == set(G.FAULTS) | set(e.cfg["faults"]) | set(e.gt_cfg["faults"])
     with pytest.raises(Refused):
         cmd(e, "fault", fault="cooler", on=True)
     clash = X.load_settings()

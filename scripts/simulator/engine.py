@@ -13,6 +13,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from scripts.simulator import grid as G
 from scripts.simulator import plant as P
 from scripts.simulator import transformer as X
 from scripts.simulator.transformer_oil import OilInventory
@@ -93,6 +94,9 @@ class Engine:
             "gt_export_meter_bias": {"title": "Transformer export meter reads low", "ramp_s": 0},
             "gt_export_meter_stale": {"title": "Transformer export meter stops updating", "ramp_s": 0},
         }
+        if G.FAULTS.keys() & (gt_faults.keys() | self.cfg["faults"].keys()):
+            raise ValueError("grid fault ids must be unique")
+        self.grid = G.Grid()
         clash = set(gt_faults) & set(self.cfg["faults"])
         if clash:
             raise ValueError(f"transformer faults reuse plant fault ids: {sorted(clash)}")
@@ -111,7 +115,7 @@ class Engine:
              "severity": "WARNING", "text": "Transformer oil level below temperature-adjusted expectation"},
         ]
         self.trip_rules = self.cfg["trips"] + self.gt_cfg["trips"]
-        self.fault_titles = {**self.cfg["faults"], **{k: v["title"] for k, v in gt_faults.items()}}
+        self.fault_titles = {**G.FAULTS, **self.cfg["faults"], **{k: v["title"] for k, v in gt_faults.items()}}
         self.ramps = {**FAULT_RAMP_S, **{k: float(v["ramp_s"]) for k, v in gt_faults.items()}}
         self.gt: Optional[LiveTransformer] = None  # made after the plant has settled
         self.gt_effects = X.HEALTHY
@@ -145,6 +149,16 @@ class Engine:
         self.gt = LiveTransformer(self.gt_cfg, rng=self._gt_rng, clock_s=0.0, gross_mw=self.plant.power,
                                 energised=self.gt_energised, on_grid=self.plant.breaker)
         self.tags.update(self._gt_readings())
+
+        self._update_grid(0)
+
+    def _update_grid(self, seconds: float) -> None:
+        export = self.gt.elec.export_mw if self.gt is not None and self.plant.breaker else 0.0
+        previous = self.grid.tripped
+        self.grid.update(export, self.faults, seconds)
+        if previous != self.grid.tripped:
+            message = "Grid corridor tripped after sustained overload" if self.grid.tripped else "Grid corridor restored"
+            self._event("SEQUENCE", message)
 
     # ---- construction
 
@@ -192,6 +206,7 @@ class Engine:
         if not settling:
             self._age(dt)
             self._protect(dt)
+            self._update_grid(dt)
             self._alarms(dt)
 
     def _fault_share(self, fault: str) -> float:
@@ -508,6 +523,8 @@ class Engine:
             raise Refused(f"'{action}' takes {', '.join(ACTIONS[action]) or 'no arguments'}")
         text = getattr(self, "_cmd_" + action)(**args)
         self._event("COMMAND", text)
+        if action in ("fault", "emergency_stop"):
+            self._update_grid(0)
         return text
 
     @staticmethod
@@ -667,5 +684,6 @@ class Engine:
                           "service_hours": round(m["service_hours"], 1), "starts": m["starts"], "failed": m["failed"],
                           "maintenance_hours_left": None if m["maintenance_hours_left"] is None else round(m["maintenance_hours_left"], 1)}
                          for n, m in self.machines.items()],
+            "grid": self.grid.view,
             "transformer": {"energised": self.gt_energised, "groups": self.gt.groups() if self.gt is not None else []},
         }
