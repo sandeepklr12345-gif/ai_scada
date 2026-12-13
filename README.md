@@ -7,6 +7,12 @@ AI_SCADA is a power-plant AI project with two halves that share one dashboard:
 
 **Safety boundary.** Nothing here connects to a real plant. The replay API has no control path, and the simulator controls only the simulation. The AI never moves a valve: it proposes, and a signed-in operator decides.
 
+## Transformer predictive maintenance
+
+In **Plant**, select **Step-up transformer** to see the cooling monitor, interruption history and **Oil leak outlook**. After one minute of consistent simulated oil accumulation, the inspector estimates time to the configured access-area warning. A changing trend suspends the estimate. The countdown describes the current leak scenario.
+
+[Project report and demo](docs/AI_SCADA_Project_Report.md) | [PowerPoint presentation](docs/AI_SCADA_Presentation.pptx) | [Cooling study](reports/simulated_transformer/cooling_study.md)
+
 ## System map
 
 ```text
