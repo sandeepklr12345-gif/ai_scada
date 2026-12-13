@@ -6,6 +6,7 @@ const FIXED: Record<string, string> = {
   REPLAY_CLOCK_NOT_PLANT_CLOCK: 'Replay clock, not a plant clock',
   NO_DATA: 'No data stored yet',
   NO_STORED_PREDICTIONS: 'No stored forecasts',
+  DECISION_EVENT_NOT_STORED: 'Advisory generated but review record unavailable',
   NO_STORED_EVENTS: 'No stored decision events',
   SOME_EVENTS_NOT_PARSED: 'Some events could not be read; their stored text is shown',
   TRAINED_AND_EVALUATED_ON_ONE_WEEK: 'Trained and evaluated on one week of data',

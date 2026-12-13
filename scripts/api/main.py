@@ -28,7 +28,8 @@ from fastapi import FastAPI, HTTPException
 
 from fastapi.middleware.cors import CORSMiddleware
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, FiniteFloat
+from psycopg2 import Error as DatabaseError
 
 
 
@@ -48,6 +49,7 @@ from scripts.api import plant_contract, series as series_view, system_status as 
 from scripts.decision_support.decision_engine import (
 
     DecisionInput,
+    assess_power,
 
     DecisionSupportEngine,
 
@@ -381,9 +383,8 @@ class ForecastRequest(BaseModel):
 
 class DecisionRequest(BaseModel):
 
-    features: Dict[str, float]
-
-    persistent_anomaly_count: int = 0
+    features: Dict[str, FiniteFloat]
+    persistent_anomaly_count: int = Field(default=0, ge=0)
 
 
 
@@ -476,16 +477,10 @@ def models():
 
 
         "anomaly_detection": {
-
-            "available": False,
-
-            "model": None,
-
-            "supports_600mw": False,
-
+            "available": True,
+            "model": "Ten-minute persistence residual",
+            "supports_600mw": True,
         },
-
-
 
         "decision_support": {
 
@@ -495,7 +490,7 @@ def models():
 
             ],
 
-            "600mw_anomaly_state": "UNAVAILABLE",
+            "600mw_anomaly_state": "ASSESSED_PER_REQUEST",
 
             "levels": [
 
@@ -646,226 +641,32 @@ def decision(request: DecisionRequest):
 
     # --------------------------------------------------------
 
-    # INITIALIZE RESULTS
-
-    # --------------------------------------------------------
-
-
-
-    forecast_result = None
-
-    anomaly_score = None
-
-    classifier_result = None
-
-    anomaly_unavailable_reason = None
-
-
-
-
-
-    # --------------------------------------------------------
-
-    # RUN DOMAIN-SPECIFIC MODELS
-
-    # --------------------------------------------------------
-
-
-
-    if model_domain == "600MW":
-
-
-
-        forecast_result = (
-
-            forecasting_engine.predict_dict(
-
-                data
-
-            )
-
-        )
-
-
-
-        anomaly_state = "UNAVAILABLE"
-
-
-
-        anomaly_unavailable_reason = (
-
-            "The 600 MW stream has forecasting support, "
-
-            "but no compatible anomaly detector is available."
-
-        )
-
-    # Built before anything is stored: with no recorded run behind the forecasts the reply is refused (500) and no
-    # decision record is written.
+    # No cross-request state. A legacy caller can escalate, never lower the observed count.
+    forecast_result = forecasting_engine.predict_dict(data)
+    assessment = assess_power(request.features)
+    anomaly_state = assessment.state
+    count = max(assessment.consecutive, request.persistent_anomaly_count)
     contract_block = plant_contract.decision_stamp(anomaly_state=anomaly_state)
-
-
-
-
-    # --------------------------------------------------------
-
-    # BUILD DECISION INPUT
-
-    # --------------------------------------------------------
-
-
-
-    decision_input = DecisionInput(
-
-
-
-        forecast_2min=(
-
-            None
-
-            if forecast_result is None
-
-            else forecast_result[
-
-                "power_2min"
-
-            ]
-
-        ),
-
-
-
-        forecast_10min=(
-
-            None
-
-            if forecast_result is None
-
-            else forecast_result[
-
-                "power_10min"
-
-            ]
-
-        ),
-
-
-
-        forecast_30min=(
-
-            None
-
-            if forecast_result is None
-
-            else forecast_result[
-
-                "power_30min"
-
-            ]
-
-        ),
-
-
-
-        anomaly_score=anomaly_score,
-
-
-
+    decision_result = decision_engine.evaluate(DecisionInput(
+        forecast_2min=forecast_result["power_2min"],
+        forecast_10min=forecast_result["power_10min"],
+        forecast_30min=forecast_result["power_30min"],
+        anomaly_score=assessment.score,
         anomaly_state=anomaly_state,
-
-
-
-        anomaly_unavailable_reason=(
-
-            anomaly_unavailable_reason
-
-        ),
-
-
-
-        persistent_anomaly_count=(
-
-            request.persistent_anomaly_count
-
-        ),
-
-
-
-        predicted_attack_mechanism=(
-
-            None
-
-            if classifier_result is None
-
-            else classifier_result[
-
-                "predicted_attack_mechanism"
-
-            ]
-
-        ),
-
-
-
-        classifier_score=(
-
-            None
-
-            if classifier_result is None
-
-            else classifier_result[
-
-                "classifier_score"
-
-            ]
-
-        ),
-
-    )
-
-
-
-
-
-    # --------------------------------------------------------
-
-    # EVALUATE DECISION
-
-    # --------------------------------------------------------
-
-
-
-    decision_result = (
-
-        decision_engine.evaluate(
-
-            decision_input
-
+        anomaly_unavailable_reason=assessment.reason,
+        persistent_anomaly_count=count,
+    ))
+    try:
+        decision_event_id = persist_dss_decision_event(
+            timestamp=pd.Timestamp.now().to_pydatetime(),
+            decision=decision_result,
+            model_domain=model_domain,
         )
-
-    )
-
-    # --------------------------------------------------------
-
-    # PERSIST DSS DECISION EVENT
-
-    # --------------------------------------------------------
-
-
-
-    decision_event_id = persist_dss_decision_event(
-
-        timestamp=pd.Timestamp.now().to_pydatetime(),
-
-        decision=decision_result,
-
-        model_domain=model_domain,
-
-    )
-
-
-
-    # --------------------------------------------------------
+    except DatabaseError:
+        # An unavailable optional replay store must never suppress the advisory.
+        decision_event_id = None
+    if decision_event_id is None and decision_result.decision_level != "LEVEL_1":
+        contract_block["quality"].append("DECISION_EVENT_NOT_STORED")
 
     # RESPONSE
 
@@ -938,6 +739,8 @@ def decision(request: DecisionRequest):
 
 
             "anomaly_state": anomaly_state,
+            "observed_anomaly_count": assessment.consecutive,
+            "persistent_anomaly_count": count,
 
             "decision_event_id": decision_event_id,
 

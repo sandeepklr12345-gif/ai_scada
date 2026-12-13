@@ -8,9 +8,9 @@ Three frozen scikit-learn `LinearRegression` models, one per horizon (+2, +10, +
 
 Data: `data/raw/600mw/600 MW unit one-week operating data.xlsx`, 5,674 rows at 2 minutes (see `docs/DATASHEET.md`). Intended use: research prototype for short-term load forecasts next to a deviation alert. Not validated for operation.
 
-## What the README reports, and what it leaves out
+## Release criterion and temporal robustness
 
-The README reports mean R2 and RMSE over three chronological folds (train on the first 60, 70 and 80% of rows, test on the next 20%), with no gap between training and test and no baseline.
+The README reports mean R2 and RMSE over three chronological folds (train on the first 60, 70 and 80% of rows, test on the next 20%), with no gap in the original linear model fit. Persistence is the required comparison on identical test rows.
 
 **Reproduced.** Rebuilding the 119 features from the workbook matches the stored feature file (largest difference 2e-13 over 5,649 rows), and the folds give RMSE 3.639 / 12.599 / 34.491 MW and R2 0.9983 / 0.9741 / 0.8142, equal to the README to three decimals.
 
@@ -48,6 +48,19 @@ Final hold-out (last 1,645 rows, gap of h rows, 1,000-resample moving-block boot
 | HGB on the change | -5.2% [-15.0, +3.8] | -16.9% [-38.9, -0.5] | -12.2% [-54.2, +14.3] |
 
 **No variant beats persistence with an interval that excludes zero.** At +2 min the linear variants are clearly worse (intervals entirely below zero). At +30 min all point estimates are negative with intervals that span zero. At +10 min the linear models are 4 to 7% better, also with intervals that span zero, while HGB on the change is worse.
+
+## Delta-target release check
+
+A candidate must lower mean chronological RMSE relative to persistence at **all three horizons** and pass the provenance gate. The frozen linear models remain available for reproducibility. No candidate qualified. A win on one horizon cannot justify silently replacing the suite.
+
+| Mean fold RMSE (MW) | +2 min | +10 min | +30 min |
+|---|---:|---:|---:|
+| Persistence | 3.54 | 11.68 | 27.92 |
+| Ridge | 3.99 | 10.82 | 28.17 |
+| LightGBM | 3.66 | 13.91 | 28.02 |
+| HistGradientBoosting | 3.64 | 14.17 | 27.68 |
+
+Run `python -m scripts.forecasting_eval.delta_benchmark` with the local workbook. Each candidate predicts the change from current MW using the 115 non-clock predictors. All use the original 5,649 rows and three chronological windows above. Each fit drops the last 1, 5 or 15 training rows to keep its targets outside the test interval. The overlapping test intervals are not independent. [Fold results and hashes](../reports/forecasting/delta_benchmark.json) record LightGBM 4.6.0 and the input fingerprint. This comparison does not establish fault detection accuracy.
 
 ## Where the skill is
 

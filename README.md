@@ -158,7 +158,7 @@ data/integration/runtime_simulation/600mw_scada_replay.csv   (5,649 rows, 71 raw
               └─► scripts/mqtt/scada_ai_subscriber.py
                     └─► ReplayRuntimeFeatureAdapter600MW   (raw history in memory)
                           └─► RuntimeFeatureBuilder600MW   (119 features, manifest order)
-                                └─► POST /forecast          (frozen models, +2/+10/+30 min)
+                                └─► POST /decision          (forecasts and advisory)
                                       └─► PostgreSQL measurements + ai_predictions
 ```
 
@@ -191,7 +191,7 @@ It withholds rows until enough history has built up. In the validated MQTT run o
 | Historical replay | +10 min | 0.9893 | 9.28 MW |
 | Historical replay | +30 min | 0.9413 | 21.75 MW |
 
-**Baseline caveat.** Persistence means forecasting that power stays at its current value. On the same temporal-robustness folds, persistence scores RMSE 3.54, 11.68 and 27.92 MW, which is better than the frozen models. So these R² values are not evidence of forecast skill. See `docs/MODEL_CARD_unit1_forecast.md`.
+**Temporal robustness guard.** A replacement must beat persistence at every horizon on chronological folds and pass the provenance checks. Delta-target Ridge won at ten minutes and HistGradientBoosting at thirty, but none beat persistence at two. The frozen models remain unchanged. Persistence means forecasting that power stays at its current value. On the same temporal-robustness folds, persistence scores RMSE 3.54, 11.68 and 27.92 MW, which is better than the frozen models. So these R² values are not evidence of forecast skill. See the [model card](docs/MODEL_CARD_unit1_forecast.md) and [fold results](reports/forecasting/delta_benchmark.json).
 
 **Checked against measured power.** The Load forecast page also scores the stored forecasts against the power measured later in the replay, next to persistence on the same moments (`GET /runtime/forecast-scores`). This is a descriptive check over one window, not a declared test.
 
@@ -256,7 +256,9 @@ Set these variables in the shell. The code does not read `.env` files, so never 
 
 ### Decision support
 
-`scripts/decision_support/decision_engine.py` maps the anomaly state that the caller supplies to a level:
+`scripts/decision_support/decision_engine.py` scores the current power and two previous samples against power ten minutes earlier. A deviation of at least three times the reference persistence RMSE (3 x 11.68 MW) counts as a flag. Only the uninterrupted sequence ending at the current sample counts. Repeated requests cannot accumulate flags. A legacy caller can request higher escalation through `persistent_anomaly_count`.
+
+The MQTT AI subscriber sends the 119 features to `POST /decision` and receives both forecasts and an advisory. The score is a residual magnitude in units of the reference RMSE. Load ramps can trigger it. It is an illustrative statistical rule with no validated failure probability.
 
 | Anomaly state | Level | Action |
 |---|---|---|
@@ -265,7 +267,7 @@ Set these variables in the shell. The code does not read `.env` files, so never 
 | `ANOMALY` persisting 3 or more times | 3 | `HUMAN_ONLY` |
 | `INSUFFICIENT_HISTORY` or `UNAVAILABLE` | 2 | `APPROVAL_REQUIRED` |
 
-No anomaly detector is bundled, and no code path sends commands to plant equipment. The HAI 22.04 and 23.05 security work was removed on 2026-11-22, because it does not address the plant-fault question.
+The legacy level 1 label `AUTOMATIC` means no review event. No level commands equipment. If PostgreSQL is unavailable, levels 2 and 3 still return an advisory with the `DECISION_EVENT_NOT_STORED` quality flag. The HAI 22.04 and 23.05 security work was removed on 2026-11-22, because it does not address the plant-fault question.
 
 ## Dashboard
 
@@ -316,7 +318,7 @@ The 600 MW one-week workbook is not in this repository because it has no recorde
 - The MQTT publisher replays historical data. It is not live plant SCADA.
 - PostgreSQL holds replay and reference data only.
 - The frozen 600 MW models do not beat persistence on their own test folds.
-- The replay decision engine uses caller-supplied state. The transformer cooling detector runs in the simulator.
+- The replay detector flags large deviations, including possible normal load ramps. The transformer cooling detector runs in the simulator.
 - The simulated plant is an educational model with assumed controls, limits and wear. Its AI results come from simulated failures only.
 - The header's database and replay-feed status come from `/system/status`. The MQTT broker itself is not tested.
 

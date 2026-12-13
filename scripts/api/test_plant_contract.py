@@ -234,7 +234,8 @@ def _decision_fn(saved: list):
         saved.append(kwargs)
         return 7
 
-    ns = {"pd": pd, "HTTPException": HTTPException, "DecisionInput": DecisionInput, "decision_engine": FakeDecisionEngine(),
+    from scripts.decision_support.decision_engine import assess_power
+    ns = {"assess_power": assess_power, "pd": pd, "HTTPException": HTTPException, "DecisionInput": DecisionInput, "decision_engine": FakeDecisionEngine(),
           "forecasting_engine": SimpleNamespace(features=["a", "b"], predict_dict=lambda data: {"power_2min": 500.0, "power_10min": 501.0, "power_30min": 502.0}),
           "persist_dss_decision_event": persist, "plant_contract": P}
     return _from_main("decision", ns)

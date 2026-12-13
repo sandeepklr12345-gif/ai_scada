@@ -6,7 +6,7 @@ The runtime adapter keeps only the 71 RAW_SOURCE fields and builds the exact
 
 119-feature model row before this subscriber calls the existing FastAPI
 
-forecast endpoint. Replay-provided lag/time fields are never sent to the API.
+decision endpoint for forecasts and advisory levels. Replay-provided lag/time fields are never sent to the API.
 
 """
 
@@ -78,7 +78,7 @@ MQTT_PORT = 1883
 
 MQTT_TOPIC = "ai_scada/scada/600mw"
 
-FASTAPI_URL = "http://127.0.0.1:8000/forecast"
+FASTAPI_URL = "http://127.0.0.1:8000/decision"
 
 HTTP_TIMEOUT_SECONDS = 10
 
@@ -848,6 +848,9 @@ class ScadaAIMqttSubscriber:
 
 
 
+            decision = result.get("decision", {})
+            if "DECISION_EVENT_NOT_STORED" in result.get("contract", {}).get("quality", []):
+                print("Decision review event was not stored. Check the replay database.", flush=True)
             forecast = result.get("forecast")
 
             if not isinstance(forecast, dict):
@@ -912,6 +915,7 @@ class ScadaAIMqttSubscriber:
 
             f"HTTP status={http_status} forecast_success=true "
 
+            f"advisory={decision.get('decision_level', 'unavailable')} "
             f"forecast={normalized_forecast}",
 
             flush=True,
