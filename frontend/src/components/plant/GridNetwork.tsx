@@ -1,7 +1,8 @@
 import { memo } from 'react'
 import { MeshStandardMaterial } from 'three'
 import type { GridState } from '../../sim/client'
-import { Box, Cylinder, Foundation, Member, metal, Pipe } from './industrial'
+import { Box, Cylinder, Foundation, Member, Pipe } from './industrial'
+import { metal } from './materials'
 import type { Vec3 } from './industrial'
 
 const live = new MeshStandardMaterial({ color: '#28bbab', emissive: '#084b42' })

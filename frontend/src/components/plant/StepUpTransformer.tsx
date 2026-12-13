@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { coolerFans, transformerReadings, transformerUpdates } from './drive'
-import { Box, Cylinder, Foundation, InstancedBoxes, Member, Pipe, SelectionBounds, metal } from './industrial'
+import { Box, Cylinder, Foundation, InstancedBoxes, Member, Pipe, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import type { BoxPlacement, Vec3 } from './industrial'
 
 /* The generator step-up transformer (21/400 kV) beside the generator: tank, high- and low-voltage bushings, conservator,

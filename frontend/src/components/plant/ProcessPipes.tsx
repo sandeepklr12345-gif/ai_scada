@@ -1,8 +1,9 @@
-import { BoltedFlange, Box, Member, Pipe, SelectionBounds, metal } from './industrial'
+import { BoltedFlange, Box, Member, Pipe, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import type { Vec3 } from './industrial'
 import { FlowingParticles } from './motion'
 
-export const MAIN_STEAM_ROUTE: Vec3[] = [
+const MAIN_STEAM_ROUTE: Vec3[] = [
   [0.05, 14.45, 0],
   [0.42, 14.45, 0.3],
   [0.42, 13.45, 2.4],
@@ -11,7 +12,7 @@ export const MAIN_STEAM_ROUTE: Vec3[] = [
   [3.9, 3.65, 1.1],
 ]
 
-export const CONDENSER_TO_PUMPS_ROUTE: Vec3[] = [
+const CONDENSER_TO_PUMPS_ROUTE: Vec3[] = [
   [3.1, 0.98, 5.65],
   [3.05, 0.86, 6.35],
   [2.55, 0.84, 7.15],
@@ -19,7 +20,7 @@ export const CONDENSER_TO_PUMPS_ROUTE: Vec3[] = [
   [1.25, 0.96, 8.2],
 ]
 
-export const FEEDWATER_RETURN_ROUTE: Vec3[] = [
+const FEEDWATER_RETURN_ROUTE: Vec3[] = [
   [1.8, 1.05, 8.45],
   [1.9, 1.55, 8.72],
   [0.65, 2.55, 8.55],
