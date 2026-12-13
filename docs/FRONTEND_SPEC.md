@@ -1,6 +1,14 @@
-# Frontend change spec, 2026-11-24
+# Dashboard behavior
 
-**Nothing under `frontend/` was changed.** The backend-only rule stands, so this is a specification: what the dashboard does today, what the backend now guarantees, and the changes needed to make every value show where it came from. It was written from the source files and from read-only calls to the API with a test client. The dashboard was **not run and not built**, and no database route was called, so every statement about screen behaviour below comes from reading the code.
+- **Home** opens on unit status, generator power, alarms and maintenance proposals. If machine health data is unavailable, Home flags the missing data instead of reporting that there are no proposals.
+- **Controls** shows the output reading in both modes. Select **MANUAL** to reveal the output editor. Commands require a signed-in operator or instructor and affect only the simulated plant.
+- **Research** shows historical replay data. Its pages load after unlock and have no plant controls.
+
+See the [dashboard guide](../frontend/README.md) for setup and the [navigation and chart tests](../frontend/tests/dashboard.test.mjs) for automated coverage.
+
+## Historical replay audit · 24 November 2026
+
+The numbered sections below document the earlier replay interface and its proposed changes. File references, restrictions on writes and test coverage describe that review period. The original review used source inspection and read-only API calls with a test client. It excluded browser testing and database routes.
 
 What was read: `frontend/src/App.tsx` (311 lines), `components/dashboard/api.ts` (235), `components/dashboard/Panels.tsx` (1,778, read in the parts named below), `api/aiScadaApi.ts` (56), `components/plant/equipment.ts`, the head of `components/plant/motion.tsx`. What was called: `/health`, `/models`, `/contract/banner`, `/contract/routes`, `/outage-risk/summary`, `/outage-risk/units`, `/outage-risk/robustness`, `/lineage/runs`, `/lineage/claims`, `/virtual-sensors/unit2-tey`. The contract itself is in `docs/API_CONTRACT.md`.
 
