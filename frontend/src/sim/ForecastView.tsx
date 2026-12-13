@@ -1,7 +1,6 @@
+import { ChartFrame, Missing, Page, Section } from '../design/Operator'
 import { dataOf } from '../api/client'
-import { ChartFrame, NotConnected, Sheet } from '../design/components'
 import { linePath, niceScale } from '../views/chart'
-import { Section } from '../views/shared'
 import '../views/views.css'
 import { AiLayers } from './AiLayers'
 import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from './client'
@@ -75,25 +74,25 @@ function FanNumbers({ tag }: { tag: SimForecastTag }) {
     <table className="vw-table sfc-numbers">
       <thead>
         <tr>
-          <th scope="col" className="t-heading-md">When</th>
-          <th scope="col" className="t-heading-md vw-num">Value {tag.unit}</th>
-          <th scope="col" className="t-heading-md vw-num">80 % interval</th>
-          <th scope="col" className="t-heading-md">By</th>
+          <th scope="col" className="dx-h3">When</th>
+          <th scope="col" className="dx-h3 vw-num">Value {tag.unit}</th>
+          <th scope="col" className="dx-h3 vw-num">80 % interval</th>
+          <th scope="col" className="dx-h3">By</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row" className="t-body-md">Now</th>
-          <td className="t-value-md vw-num">{simValue(tag.now, tag.unit) ?? '–'}</td>
-          <td className="t-caption vw-num">measured</td>
-          <td className="t-caption">plant</td>
+          <th scope="row" className="dx-body">Now</th>
+          <td className="dx-value vw-num">{simValue(tag.now, tag.unit) ?? '–'}</td>
+          <td className="dx-small vw-num">measured</td>
+          <td className="dx-small">plant</td>
         </tr>
         {tag.forecasts.map((f) => (
           <tr key={f.minutes}>
-            <th scope="row" className="t-body-md">+{f.minutes} min</th>
-            <td className="t-value-md vw-num">{simValue(f.point, tag.unit)}</td>
-            <td className="t-value-md vw-num">{simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)}</td>
-            <td><span className={`sfc-source t-chip${f.source === 'AI' ? '' : ' sfc-source--base'}`}>{f.source === 'AI' ? 'AI' : 'PERSIST'}</span></td>
+            <th scope="row" className="dx-body">+{f.minutes} min</th>
+            <td className="dx-value vw-num">{simValue(f.point, tag.unit)}</td>
+            <td className="dx-value vw-num">{simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)}</td>
+            <td><span className={`sfc-source dx-small${f.source === 'AI' ? '' : ' sfc-source--base'}`}>{f.source === 'AI' ? 'AI' : 'Persistence'}</span></td>
           </tr>
         ))}
       </tbody>
@@ -139,10 +138,10 @@ function TagTable({ forecast }: { forecast: SimForecast }) {
       <table className="vw-table sim-table">
         <thead>
           <tr>
-            <th scope="col" className="t-heading-md">Value</th>
-            <th scope="col" className="t-heading-md vw-num">Now</th>
-            {forecast.horizons_minutes.map((m) => <th key={m} scope="col" className="t-heading-md vw-num">+{m} min</th>)}
-            <th scope="col" className="t-heading-md vw-num">Live error at +{middle} min, AI / persistence</th>
+            <th scope="col" className="dx-h3">Value</th>
+            <th scope="col" className="dx-h3 vw-num">Now</th>
+            {forecast.horizons_minutes.map((m) => <th key={m} scope="col" className="dx-h3 vw-num">+{m} min</th>)}
+            <th scope="col" className="dx-h3 vw-num">Live error at +{middle} min, AI / persistence</th>
           </tr>
         </thead>
         <tbody>
@@ -150,19 +149,19 @@ function TagTable({ forecast }: { forecast: SimForecast }) {
             const live = tag.live.find((l) => l.minutes === middle)
             return (
               <tr key={tag.id}>
-                <th scope="row" className="t-body-md">{tag.title} <span className="t-caption">{tag.unit}</span></th>
-                <td className="t-value-md vw-num">{simValue(tag.now, tag.unit) ?? '–'}</td>
+                <th scope="row" className="dx-body">{tag.title} <span className="dx-small">{tag.unit}</span></th>
+                <td className="dx-value vw-num">{simValue(tag.now, tag.unit) ?? '–'}</td>
                 {forecast.horizons_minutes.map((m) => {
                   const f = tag.forecasts.find((x) => x.minutes === m)
-                  if (!f) return <td key={m} className="t-caption vw-num">–</td>
+                  if (!f) return <td key={m} className="dx-small vw-num">–</td>
                   return (
-                    <td key={m} className="t-value-md vw-num" title={`80 % interval ${simValue(f.low, tag.unit)} to ${simValue(f.high, tag.unit)}; ${f.source === 'AI' ? 'AI, passed its test' : `persistence: the AI ${f.verdict === 'FAILED' ? 'did not pass its test' : 'has no test result'} here`}`}>
+                    <td key={m} className="dx-value vw-num" title={`80 % interval ${simValue(f.low, tag.unit)} to ${simValue(f.high, tag.unit)}; ${f.source === 'AI' ? 'AI, passed its test' : `persistence: the AI ${f.verdict === 'FAILED' ? 'did not pass its test' : 'has no test result'} here`}`}>
                       {simValue(f.point, tag.unit)}
-                      <span className={`sfc-source t-chip${f.source === 'AI' ? '' : ' sfc-source--base'}`}>{f.source === 'AI' ? 'AI' : 'PERSIST'}</span>
+                      <span className={`sfc-source dx-small${f.source === 'AI' ? '' : ' sfc-source--base'}`}>{f.source === 'AI' ? 'AI' : 'Persistence'}</span>
                     </td>
                   )
                 })}
-                <td className="t-value-md vw-num">{live && live.n > 0 ? <>{errorText(live.mae_ai, tag.unit)} / {errorText(live.mae_persistence, tag.unit)} <span className="t-caption">n {live.n}</span></> : <span className="t-caption">none scored yet</span>}</td>
+                <td className="dx-value vw-num">{live && live.n > 0 ? <>{errorText(live.mae_ai, tag.unit)} / {errorText(live.mae_persistence, tag.unit)} <span className="dx-small">n {live.n}</span></> : <span className="dx-small">none scored yet</span>}</td>
               </tr>
             )
           })}
@@ -182,22 +181,22 @@ export function SimForecastView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Forecasts" meta="AI layer 1. Simulated plant only." />
+          <Page title="Forecasts" meta="Expected values and uncertainty ranges" />
           <Section title="AI layers"><AiLayers here="sim-forecast" /></Section>
           {!forecast ? (
-            resource.status === 'error' ? <NotConnected reason={`Forecasts: ${resource.message}`} /> : <p className="t-caption vw-loading" role="status">Loading forecasts…</p>
+            resource.status === 'error' ? <Missing reason={`Forecasts: ${resource.message}`} /> : <p className="dx-small vw-loading" role="status">Loading forecasts…</p>
           ) : (
             <>
-              <p className="t-body-sm sim-read" role="status">
-                <strong className="t-chip">{forecast.status === 'ready' ? 'FORECASTING' : 'NOT FORECASTING'}</strong>{' '}
+              <p className="dx-small sim-read" role="status">
+                <strong className="dx-small">{forecast.status === 'ready' ? 'Forecasting' : 'Not forecasting'}</strong>{' '}
                 {forecast.status === 'ready' ? `Last forecast at ${simClock(forecast.origin_clock_s)} of the simulation clock, one every ${forecast.step_minutes} simulated minutes. ${forecast.model}.` : `${forecast.status.charAt(0).toUpperCase()}${forecast.status.slice(1)}.`}
               </p>
               <Section title="Warnings for decision support">
                 {forecast.warnings.length === 0 ? (
-                  <p className="t-body-md vw-note">No forecast crosses an alarm limit. Only forecasts that passed their test can raise a warning.</p>
+                  <p className="dx-body vw-note">No forecast crosses an alarm limit. Only forecasts that passed their test can raise a warning.</p>
                 ) : (
                   <ul className="sfc-warnings">
-                    {forecast.warnings.map((w) => <li key={w.id} className="t-body-md"><span className="ds-severity ds-severity--l2 t-chip">{w.severity}</span> {w.text}</li>)}
+                    {forecast.warnings.map((w) => <li key={w.id} className="dx-body"><span className="dx-state dx-state--l2 dx-small">{w.severity}</span> {w.text}</li>)}
                   </ul>
                 )}
               </Section>
@@ -205,7 +204,7 @@ export function SimForecastView() {
               <div className="sim-charts">
                 {forecast.tags.map((tag) => <Fan key={tag.id} tag={tag} rows={series?.rows ?? []} now={data.clock_s} origin={forecast.origin_clock_s} />)}
               </div>
-              <ul className="t-caption sfc-notes">
+              <ul className="dx-small sfc-notes">
                 {Object.values(forecast.limits).map((text) => <li key={text}>{text}</li>)}
                 <li>{forecast.note}</li>
               </ul>

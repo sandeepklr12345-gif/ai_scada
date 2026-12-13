@@ -1,7 +1,8 @@
+import { stateLabel } from '../design/stateLabel'
+import { Missing } from '../design/Operator'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Resource } from '../api/client'
-import { NotConnected } from '../design/components'
 import { localClock } from '../app/format'
 import { sendCommand, signIn, signOut, simClock, useCommandDesk, whyNot } from './client'
 import type { SimState, UnitState } from './client'
@@ -14,11 +15,11 @@ export function SimulatorGate({ state, children }: { state: Resource<SimState>; 
     <div className="sim-view">
       {state.status === 'error' ? (
         <>
-          <NotConnected reason={`The simulator does not answer (${state.message}).`} />
-          <p className="t-body-md vw-note">Start it from the project folder with <code className="t-tag">python -X utf8 -m scripts.simulator.service</code>. This page connects by itself.</p>
+          <Missing reason={`The simulator does not answer (${state.message}).`} />
+          <p className="dx-body vw-note">Start it from the project folder with <code className="dx-tag-text">python -X utf8 -m scripts.simulator.service</code>. This page connects by itself.</p>
         </>
       ) : (
-        <p className="t-caption vw-loading" role="status">Connecting to the simulator…</p>
+        <p className="dx-small vw-loading" role="status">Connecting to the simulator…</p>
       )}
     </div>
   )
@@ -41,7 +42,7 @@ export function UnitStrip({ data }: { data: SimState }) {
     <section className="sim-unit" aria-label="Unit state">
       <p className={`sim-unit-item${tripped ? ' sim-unit-item--trip' : ''}`} role="status">
         <span className="sim-unit-key">Unit</span>
-        <strong>{data.state}</strong>
+        <strong>{stateLabel(data.state)}</strong>
         <span>{data.stage ?? STATE_TEXT[data.state]}</span>
       </p>
       {data.first_out ? (
@@ -53,7 +54,7 @@ export function UnitStrip({ data }: { data: SimState }) {
       ) : null}
       <p className="sim-unit-item">
         <span className="sim-unit-key">Breaker</span>
-        <strong>{data.breaker_closed ? 'CLOSED' : 'OPEN'}</strong>
+        <strong>{data.breaker_closed ? 'Closed' : 'Open'}</strong>
       </p>
       <p className="sim-unit-item">
         <span className="sim-unit-key">Alarms</span>
@@ -62,7 +63,7 @@ export function UnitStrip({ data }: { data: SimState }) {
       </p>
       <p className="sim-unit-item">
         <span className="sim-unit-key">Speed</span>
-        <strong>{data.paused ? 'PAUSED' : `${data.speed}x`}</strong>
+        <strong>{data.paused ? 'Paused' : `${data.speed}x`}</strong>
         <span>wear {data.wear_factor}x</span>
       </p>
     </section>
@@ -83,14 +84,14 @@ export function SignInForm() {
   return (
     <form className="sim-signin" onSubmit={submit} aria-label="Operator sign-in">
       <label className="sim-label">
-        <span className="t-chip">Operator ID</span>
-        <input className="ds-field sim-id" value={id} maxLength={20} autoComplete="username" spellCheck={false} autoCapitalize="characters" aria-invalid={state.error !== null} aria-describedby="sim-operator-note" onChange={(event) => setId(event.target.value)} />
+        <span className="dx-small">Operator ID</span>
+        <input className="dx-field sim-id" value={id} maxLength={20} autoComplete="username" spellCheck={false} autoCapitalize="characters" aria-invalid={state.error !== null} aria-describedby="sim-operator-note" onChange={(event) => setId(event.target.value)} />
       </label>
       <label className="sim-label">
-        <span className="t-chip">Password</span>
-        <input className="ds-field sim-id" type="password" value={password} maxLength={128} autoComplete="current-password" aria-invalid={state.error !== null} onChange={(event) => setPassword(event.target.value)} />
+        <span className="dx-small">Password</span>
+        <input className="dx-field sim-id" type="password" value={password} maxLength={128} autoComplete="current-password" aria-invalid={state.error !== null} onChange={(event) => setPassword(event.target.value)} />
       </label>
-      <button type="submit" className="ds-button ds-button--main" disabled={state.busy || id.trim() === '' || password === ''}>{state.busy ? 'Checking…' : 'Sign in'}</button>
+      <button type="submit" className="dx-btn dx-btn--main" disabled={state.busy || id.trim() === '' || password === ''}>{state.busy ? 'Checking…' : 'Sign in'}</button>
     </form>
   )
 }
@@ -100,12 +101,12 @@ export function SignedIn() {
   const { operator } = useCommandDesk()
   if (!operator) return null
   return (
-    <p className="sim-who t-body-sm">
-      <span className="t-chip">Signed in</span>
+    <p className="sim-who dx-small">
+      <span className="dx-small">Signed in</span>
       <strong>{operator.name}</strong>
-      <span className="t-tag">{operator.id}</span>
-      <span className="sim-role t-chip">{operator.role}</span>
-      <button type="button" className="ds-button" onClick={() => void signOut()}>Sign out</button>
+      <span className="dx-tag-text">{operator.id}</span>
+      <span className="sim-role dx-small">{stateLabel(operator.role)}</span>
+      <button type="button" className="dx-btn" onClick={() => void signOut()}>Sign out</button>
     </p>
   )
 }
@@ -116,12 +117,12 @@ export function CommandBar() {
   return (
     <div className="sim-desk">
       {operator ? <SignedIn /> : <SignInForm />}
-      <p className="sim-desk-last t-body-sm" role="status" aria-live="polite">
+      <p className="sim-desk-last dx-small" role="status" aria-live="polite">
         {!operator ? (state.error ?? 'Controls are locked until an operator signs in.') : busy ? 'Sending…' : last ? (
-          <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} t-chip`}>{last.ok ? 'ACCEPTED' : 'NOT CARRIED OUT'}</strong> {last.text} <span className="t-caption ds-muted">{localClock(last.at)}</span></>
+          <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} dx-small`}>{last.ok ? 'Accepted' : 'Not carried out'}</strong> {last.text} <span className="dx-small dx-ink3">{localClock(last.at)}</span></>
         ) : 'No command sent yet.'}
       </p>
-      <small id="sim-operator-note" className="t-caption ds-muted">Commands are logged under your ID.</small>
+      <small id="sim-operator-note" className="dx-small dx-ink3">Commands are logged under your ID.</small>
     </div>
   )
 }
@@ -134,7 +135,7 @@ export function CommandButton(props: { label: string; action: string; args?: Rec
   return (
     <button
       type="button"
-      className={`ds-button${kind ? ` ds-button--${kind}` : ''}`}
+      className={`dx-btn${kind ? ` dx-btn--${kind}` : ''}`}
       disabled={reason !== null || busy}
       title={reason ?? undefined}
       aria-label={name}
@@ -157,13 +158,13 @@ export function EmergencyStop({ blocked }: { blocked: string | null }) {
   const cancel = () => { returnFocus.current = true; setAsking(false) }
   if (!asking || blocked !== null) {
     const reason = blocked ?? whyNot(operator, 'emergency_stop')
-    return <button ref={stopRef} type="button" className="ds-button ds-button--danger" disabled={reason !== null} title={reason ?? undefined} onClick={() => setAsking(true)}>Emergency stop…</button>
+    return <button ref={stopRef} type="button" className="dx-btn dx-btn--danger" disabled={reason !== null} title={reason ?? undefined} onClick={() => setAsking(true)}>Emergency stop…</button>
   }
   return (
     <span className="sim-confirm" role="group" aria-label="Confirm the emergency stop" onKeyDown={(e) => { if (e.key === 'Escape') cancel() }}>
-      <span className="t-body-sm">Trip the simulated unit now?</span>
+      <span className="dx-small">Trip the simulated unit now?</span>
       <CommandButton label="Yes, trip" action="emergency_stop" kind="danger" onSent={() => setAsking(false)} />
-      <button type="button" className="ds-button" autoFocus onClick={cancel}>Cancel</button>
+      <button type="button" className="dx-btn" autoFocus onClick={cancel}>Cancel</button>
     </span>
   )
 }
@@ -191,7 +192,7 @@ export function LargeDialog({ title, open, onClose, children }: { title: string;
     >
       {open ? children() : null}
       <form method="dialog" className="sim-dialog-close">
-        <button type="submit" className="ds-button ds-button--main" autoFocus>Close</button>
+        <button type="submit" className="dx-btn dx-btn--main" autoFocus>Close</button>
       </form>
     </dialog>
   )
@@ -203,7 +204,7 @@ export function Enlargeable({ title, small, large }: { title: string; small: Rea
   return (
     <div className="sim-enlarge" onClick={() => setOpen(true)}>
       {small}
-      <button type="button" className="ds-button sim-enlarge-button" onClick={(event) => { event.stopPropagation(); setOpen(true) }} aria-label={`Enlarge ${title}`}>Enlarge</button>
+      <button type="button" className="dx-btn sim-enlarge-button" onClick={(event) => { event.stopPropagation(); setOpen(true) }} aria-label={`Enlarge ${title}`}>Enlarge</button>
       <LargeDialog title={title} open={open} onClose={() => setOpen(false)}>{large}</LargeDialog>
     </div>
   )

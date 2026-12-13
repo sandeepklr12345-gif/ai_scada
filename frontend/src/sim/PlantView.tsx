@@ -1,9 +1,10 @@
+import { isStale } from './telemetry'
+import { GroupRows, Measurement, Page, Reading } from '../design/Operator'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { useSceneDrive } from './useSceneDrive'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
-import { InspectorBlock, InspectorRow, Readout, Sheet } from '../design/components'
 import { saveMode, savedMode, webglAvailable } from '../views/environment'
 import type { PlantMode } from '../views/environment'
 import { Plant3D } from '../views/Plant3D'
@@ -12,7 +13,7 @@ import type { Tap, Taps } from '../views/PlantDrawing'
 import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
 import { InspectorPanel } from '../views/shared'
 import '../views/views.css'
-import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
+import { BASIS_TEXT, POLL_LOG_MS, chanceText, simValue, useSim, useSimState } from './client'
 import type { SimForecast, SimForecastTag, SimHealth, SimState, SimTag, SimTags, SimTransformer } from './client'
 import { TransformerBlocks } from './cooling'
 import { SimulatorGate } from './parts'
@@ -39,7 +40,7 @@ type Ahead = { tags: Map<string, SimForecastTag>; ready: boolean; status: string
 /* AI layer 1 on the plant: the forecast next to each reading it covers. Where a pair failed its test the forecast is
    persistence, and the chip says so. */
 const READOUT_MINUTES = 10
-const sourceChip = (source: string) => <span className={`sfc-source t-chip${source === 'AI' ? '' : ' sfc-source--base'}`}>{source === 'AI' ? 'AI' : 'PERSIST'}</span>
+const sourceChip = (source: string) => <span className={`sfc-source dx-small${source === 'AI' ? '' : ' sfc-source--base'}`}>{source === 'AI' ? 'AI' : 'Persistence'}</span>
 
 function readoutAhead(ahead: Ahead, id: string): ReactNode {
   const tag = ahead.tags.get(id)
@@ -47,7 +48,7 @@ function readoutAhead(ahead: Ahead, id: string): ReactNode {
   if (!tag || !f) return undefined
   return (
     <>
-      In {READOUT_MINUTES} min <span className="t-value-sm">{simValue(f.point, tag.unit)}</span>
+      In {READOUT_MINUTES} min <span className="dx-value-sm">{simValue(f.point, tag.unit)}</span>
       <span>({simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)})</span>
       {sourceChip(f.source)}
     </>
@@ -60,14 +61,14 @@ const tap = (data: SimState, units: Units, id: string, caption: string): Tap => 
 }
 
 const makeTaps = (data: SimState, units: Units): Taps => ({
-  steamPressure: tap(data, units, 'steam_pressure', 'STEAM PRESSURE'),
-  steamTemperature: tap(data, units, 'steam_temperature', 'STEAM TEMPERATURE'),
-  turbineSpeed: tap(data, units, 'turbine_speed', 'TURBINE SPEED'),
-  forecast: tap(data, units, 'load_target', 'LOAD TARGET'),
-  power: tap(data, units, 'power', 'POWER'),
-  feedwater: tap(data, units, 'feedwater_flow', 'FEEDWATER FLOW'),
-  vacuum: tap(data, units, 'condenser_pressure', 'CONDENSER PRESSURE'),
-  waterTemperature: tap(data, units, 'cw_out', 'WATER OUT'),
+  steamPressure: tap(data, units, 'steam_pressure', 'Steam pressure'),
+  steamTemperature: tap(data, units, 'steam_temperature', 'Steam temperature'),
+  turbineSpeed: tap(data, units, 'turbine_speed', 'Turbine speed'),
+  forecast: tap(data, units, 'load_target', 'Load target'),
+  power: tap(data, units, 'power', 'Power'),
+  feedwater: tap(data, units, 'feedwater_flow', 'Feedwater flow'),
+  vacuum: tap(data, units, 'condenser_pressure', 'Condenser pressure'),
+  waterTemperature: tap(data, units, 'cw_out', 'Water out'),
 })
 
 function Inspector(props: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null; ahead: Ahead; transformer: SimTransformer | null }) {
@@ -79,55 +80,54 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
   const why = health?.missing ?? health?.blocked ?? 'no estimate yet'
   return (
     <>
-      <h2 className="t-heading-lg vw-inspector-title">{EQUIPMENT[id].title}</h2>
-      <p className="ds-visually-hidden" role="status">Showing {EQUIPMENT[id].title}</p>
-      <InspectorBlock title="Readings" origin="SIMULATED">
+      <h2 className="dx-h3 vw-inspector-title">{EQUIPMENT[id].title}</h2>
+      <p className="dx-sr" role="status">Showing {EQUIPMENT[id].title}</p>
+      <GroupRows title="Readings">
         {tags.map((tag) => {
           const meta = units.get(tag)
-          if (data.tags.gt_export_age_s > 0 && ['gt_export_mw', 'gt_loss_margin_mw', 'gt_loss_residual_mw'].includes(tag)) return <InspectorRow key={tag} label={meta?.title ?? tag} value={null} reason="Export meter stale" />
-          return <InspectorRow key={tag} label={meta?.title ?? tag} value={simValue(data.tags[tag], meta?.unit ?? '')} unit={meta?.unit} />
+          if (isStale(tag, data.tags)) return <Reading key={tag} label={meta?.title ?? tag} value={null} reason="Export meter stale" />
+          return <Reading key={tag} label={meta?.title ?? tag} value={simValue(data.tags[tag], meta?.unit ?? '')} unit={meta?.unit} />
         })}
-        <InspectorRow label="Simulation clock" value={simClock(data.clock_s)} />
-      </InspectorBlock>
+      </GroupRows>
       {forecast.length > 0 ? (
-        <InspectorBlock title="Forecast, AI layer 1" origin="DERIVED" href="#/sim-forecast">
+        <GroupRows title="Forecast" href="#/sim-forecast">
           {forecast.flatMap((tagId) => {
             const tag = ahead.tags.get(tagId)!
-            if (!ahead.ready || tag.forecasts.length === 0) return [<InspectorRow key={tagId} label={tag.title} value={null} reason={ahead.status} />]
+            if (!ahead.ready || tag.forecasts.length === 0) return [<Reading key={tagId} label={tag.title} value={null} reason={ahead.status} />]
             return [
-              <div key={tagId} className="ds-irow sfc-irow-head"><dt className="t-label-md">{tag.title}, {tag.unit}</dt><dd /></div>,
+              <div key={tagId} className="dx-reading sfc-irow-head"><dt className="dx-small">{tag.title}, {tag.unit}</dt><dd /></div>,
               ...tag.forecasts.map((f) => (
-              <div key={`${tagId}-${f.minutes}`} className="ds-irow">
-                <dt className="t-body-sm">+{f.minutes} min</dt>
+              <div key={`${tagId}-${f.minutes}`} className="dx-reading">
+                <dt className="dx-small">+{f.minutes} min</dt>
                 <dd>
-                  <span className="t-value-md">{simValue(f.point, tag.unit)}</span>
-                  <span className="t-caption"> {simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)}</span> {sourceChip(f.source)}
+                  <span className="dx-value">{simValue(f.point, tag.unit)}</span>
+                  <span className="dx-small"> {simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)}</span> {sourceChip(f.source)}
                 </dd>
               </div>
               )),
             ]
           })}
-        </InspectorBlock>
+        </GroupRows>
       ) : null}
       {id === 'StepUpTransformer' ? (
         <>
-          {data.grid && <a className="t-body-sm" href="#/grid">Follow export to the substation and feeders</a>}
+          {data.grid && <a className="dx-small" href="#/grid">Follow export to the substation and feeders</a>}
           <TransformerBlocks data={transformer} />
         </>
       ) : machine ? (
-        <InspectorBlock title="Machine" origin="SIMULATED">
-          <InspectorRow label="Wearing part" value={machine.part} />
-          <InspectorRow label="Service hours" value={machine.service_hours.toFixed(1)} unit="h" />
-          <InspectorRow label="Starts" value={String(machine.starts)} />
-          <InspectorRow label="State" value={machine.failed ? 'FAILED' : machine.maintenance_hours_left !== null ? `IN MAINTENANCE, ${machine.maintenance_hours_left} h left` : 'IN SERVICE'} />
-          <InspectorRow label="Remaining service time" value={estimate ? (estimate.remaining.middle >= 8760 ? 'over 8,760' : estimate.remaining.middle.toLocaleString('en-GB')) : null} unit="h" reason={why} />
-          <InspectorRow label="Outage risk, 30 days" value={estimate ? chanceText(estimate.chance['720']) : null} reason={why} />
-          {estimate ? <InspectorRow label="Estimate by" value={BASIS_TEXT[estimate.basis]} /> : null}
-        </InspectorBlock>
+        <GroupRows title="Machine">
+          <Reading label="Wearing part" value={machine.part} />
+          <Reading label="Service hours" value={machine.service_hours.toFixed(1)} unit="h" />
+          <Reading label="Starts" value={String(machine.starts)} />
+          <Reading label="State" value={machine.failed ? 'Failed' : machine.maintenance_hours_left !== null ? `In maintenance, ${machine.maintenance_hours_left} h left` : 'In service'} />
+          <Reading label="Remaining service time" value={estimate ? (estimate.remaining.middle >= 8760 ? 'over 8,760' : estimate.remaining.middle.toLocaleString('en-GB')) : null} unit="h" reason={why} />
+          <Reading label="Outage risk, 30 days" value={estimate ? chanceText(estimate.chance['720']) : null} reason={why} />
+          {estimate ? <Reading label="Estimate by" value={BASIS_TEXT[estimate.basis]} /> : null}
+        </GroupRows>
       ) : (
-        <InspectorBlock title="Machine" origin="CONTEXT">
-          <InspectorRow label="Wear" value={null} reason="not one of the six machines that wear" />
-        </InspectorBlock>
+        <GroupRows title="Machine">
+          <Reading label="Wear" value={null} reason="not one of the six machines that wear" />
+        </GroupRows>
       )}
     </>
   )
@@ -142,10 +142,10 @@ function EquipmentList({ data, units, selected, onSelect }: { data: SimState; un
         return (
           <li key={id}>
             <button type="button" className="vw-eqitem" aria-pressed={selected === id} onClick={() => onSelect(id)}>
-              <span className="t-heading-md">{EQUIPMENT[id].title}</span>
+              <span className="dx-h3">{EQUIPMENT[id].title}</span>
               <span className="vw-eqreading">
-                <span className="t-caption">{meta?.title ?? tag}</span>
-                <span className="t-value-md">{simValue(data.tags[tag], meta?.unit ?? '')} <span className="t-caption">{meta?.unit}</span></span>
+                <span className="dx-small">{meta?.title ?? tag}</span>
+                <span className="dx-value">{simValue(data.tags[tag], meta?.unit ?? '')} <span className="dx-small">{meta?.unit}</span></span>
               </span>
             </button>
           </li>
@@ -187,11 +187,11 @@ export function PlantView() {
         <div className="ovw">
           <div className="ovw-body">
             <div className="ovw-sheet">
-              <Sheet
+              <Page
                 title="Plant"
                 meta={
                   <div className="vw-meta">
-                    <div className="ds-toggle" role="group" aria-label="Plant view">
+                    <div className="dx-toggle" role="group" aria-label="Plant view">
                       {(['3d', 'drawing', 'list'] as const).map((value) => (
                         <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'is-on' : ''} disabled={value === '3d' && !webgl} title={value === '3d' && !webgl ? 'This browser cannot draw 3D (no WebGL)' : undefined} onClick={() => choose(value)}>
                           {value === '3d' ? '3D' : value === 'drawing' ? 'Drawing' : 'List'}
@@ -202,7 +202,7 @@ export function PlantView() {
                 }
               >
                 {!webgl || sceneNote !== null ? (
-                  <p className="t-caption vw-note" role="status">
+                  <p className="dx-small vw-note" role="status">
                     {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
                   </p>
                 ) : null}
@@ -229,20 +229,18 @@ export function PlantView() {
                     const meta = units.get(id)
                     const value = data.tags[id]
                     return (
-                      <Readout
+                      <Measurement
                         key={id}
                         label={meta?.title ?? id}
                         value={simValue(value, meta?.unit ?? '')}
                         unit={meta?.unit ?? ''}
-                        origin="SIMULATED"
-                        time={simClock(data.clock_s)}
                         scale={id === 'power' ? { min: '0', max: '600', fraction: value / 600 } : undefined}
                         ahead={ahead.ready ? readoutAhead(ahead, id) : undefined}
                       />
                     )
                   })}
                 </div>
-              </Sheet>
+              </Page>
             </div>
             <InspectorPanel reveal={selection.id}>
               <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />

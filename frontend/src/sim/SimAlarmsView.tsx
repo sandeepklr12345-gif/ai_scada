@@ -1,10 +1,11 @@
+import { isStale, seriesTags } from './telemetry'
+import { stateLabel } from '../design/stateLabel'
+import { ChartFrame, Missing, Page, Section } from '../design/Operator'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import type { Resource } from '../api/client'
-import { ChartFrame, NotConnected, Sheet } from '../design/components'
 import { linePath, niceScale } from '../views/chart'
-import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
 import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from './client'
@@ -19,7 +20,7 @@ const KIND_LEVEL: Record<string, 2 | 3> = { TRIP: 3, ALARM: 2 }
 /** Active and new is the strongest mark; the words say it, the colour only repeats it. */
 function AlarmMark({ alarm }: { alarm: SimAlarm }) {
   const level = alarm.state === 'ACTIVE' && !alarm.acknowledged ? 2 : 1
-  return <span className={`ds-severity ds-severity--l${level} t-chip`}>{alarm.state} · {alarm.acknowledged ? 'ACKNOWLEDGED' : 'NEW'}</span>
+  return <span className={`dx-state dx-state--l${level} dx-small`}>{stateLabel(alarm.state)} · {alarm.acknowledged ? 'Acknowledged' : 'New'}</span>
 }
 
 function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
@@ -27,7 +28,7 @@ function Table({ caption, head, children }: { caption: string; head: string[]; c
     <div className="vw-scroll vw-scroll--log" tabIndex={0} role="region" aria-label={caption}>
       <table className="vw-table sim-table">
         <thead>
-          <tr>{head.map((text) => <th key={text} scope="col" className="t-heading-md">{text}</th>)}</tr>
+          <tr>{head.map((text) => <th key={text} scope="col" className="dx-h3">{text}</th>)}</tr>
         </thead>
         <tbody>{children}</tbody>
       </table>
@@ -40,13 +41,13 @@ const TREND = { w: 1000, h: 400, l: 64, r: 24, t: 16, b: 28 }
 const LEAD_MIN = 10
 
 /** The alarm's tag from a little before the alarm started until now, with the limit it crossed. */
-function AlarmTrend({ alarm, now }: { alarm: SimAlarm; now: number }) {
+function AlarmTrend({ alarm, now, stale }: { alarm: SimAlarm; now: number; stale: boolean }) {
   const tag = dataOf(useSim<SimTags>('tags', POLL_SLOW_MS))?.tags.find((t) => t.id === alarm.tag)
   const unit = tag?.unit ?? ''
   const minutes = Math.min(1440, Math.ceil((now - alarm.since_s) / 60) + LEAD_MIN)
-  const series = useSim<SimSeries>(`series?tags=${alarm.tag}&minutes=${minutes}&points=400`, 2_000)
+  const series = useSim<SimSeries>(`series?tags=${seriesTags([alarm.tag])}&minutes=${minutes}&points=400`, 2_000)
   const rows = dataOf(series)?.rows ?? []
-  const values = rows.map((row) => row[alarm.tag] ?? null)
+  const values = rows.map((row) => isStale(alarm.tag, row) ? null : row[alarm.tag] ?? null)
   const known = values.filter((v): v is number => v !== null)
   const low = Math.min(alarm.limit, ...known)
   const high = Math.max(alarm.limit, ...known)
@@ -86,17 +87,17 @@ function AlarmTrend({ alarm, now }: { alarm: SimAlarm; now: number }) {
         <path className="fc-line fc-line--measured" d={linePath(values, (i) => x(rows[i].clock_s), y)} />
       </svg>
       <dl className="sim-facts">
-        <div><dt className="t-body-sm">Value now</dt><dd className="t-value-md">{simValue(values[values.length - 1] ?? alarm.value, unit)} {unit}</dd></div>
-        <div><dt className="t-body-sm">Alarm limit</dt><dd className="t-value-md">{simValue(alarm.limit, unit)} {unit}</dd></div>
-        <div><dt className="t-body-sm">{alarm.value >= alarm.limit ? 'Highest' : 'Lowest'} in this window</dt><dd className="t-value-md">{peak === null ? '–' : `${simValue(peak, unit)} ${unit}`}</dd></div>
-        <div><dt className="t-body-sm">Alarm started</dt><dd className="t-value-md">{simClock(alarm.since_s)}, {alarm.state === 'ACTIVE' ? 'still active' : 'cleared'}, {alarm.acknowledged ? 'acknowledged' : 'not acknowledged'}</dd></div>
+        <div><dt className="dx-small">Value now</dt><dd className="dx-value">{stale ? 'Export meter stale' : `${simValue(alarm.value, unit)} ${unit}`}</dd></div>
+        <div><dt className="dx-small">Alarm limit</dt><dd className="dx-value">{simValue(alarm.limit, unit)} {unit}</dd></div>
+        <div><dt className="dx-small">{alarm.value >= alarm.limit ? 'Highest' : 'Lowest'} in this window</dt><dd className="dx-value">{peak === null ? '–' : `${simValue(peak, unit)} ${unit}`}</dd></div>
+        <div><dt className="dx-small">Alarm started</dt><dd className="dx-value">{simClock(alarm.since_s)}, {alarm.state === 'ACTIVE' ? 'still active' : 'cleared'}, {alarm.acknowledged ? 'acknowledged' : 'not acknowledged'}</dd></div>
       </dl>
     </ChartFrame>
   )
 }
 
 const missing = (resource: Resource<unknown>, what: string) =>
-  resource.status === 'error' ? <NotConnected reason={`${what}: ${resource.message}`} /> : <p className="t-caption vw-loading">Loading {what}…</p>
+  resource.status === 'error' ? <Missing reason={`${what}: ${resource.message}`} /> : <p className="dx-small vw-loading">Loading {what}…</p>
 
 const argsText = (args: Record<string, unknown>) => Object.entries(args).map(([key, value]) => `${key}=${String(value)}`).join(', ')
 
@@ -116,23 +117,22 @@ export function SimAlarmsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Alarms and log">
-          </Sheet>
+          <Page title="Alarms and log" />
 
           <Section title="Alarms now">
             {data.alarms.length === 0 ? (
-              <p className="t-body-md vw-note">No alarm is active or waiting to be acknowledged.</p>
+              <p className="dx-body vw-note">No alarm is active or waiting to be acknowledged.</p>
             ) : (
               <Table caption="Alarms now" head={['Since', 'State', 'Alarm', 'Value', 'Limit', 'Tag', 'Acknowledge']}>
                 {data.alarms.map((alarm) => (
                   <tr key={alarm.id} className="sim-row--open" onClick={() => setOpened(alarm.id)}>
-                    <td className="t-value-sm">{simClock(alarm.since_s)}</td>
+                    <td className="dx-value-sm">{simClock(alarm.since_s)}</td>
                     <td><AlarmMark alarm={alarm} /></td>
-                    <td><button type="button" className="sim-rowbutton t-body-md" onClick={(event) => { event.stopPropagation(); setOpened(alarm.id) }} title="Click to see its trend">{alarm.text}</button></td>
-                    <td className="t-value-md">{alarm.value}</td>
-                    <td className="t-value-sm">{alarm.limit}</td>
-                    <td className="t-tag">{alarm.tag}</td>
-                    <td onClick={(event) => event.stopPropagation()}>{alarm.acknowledged ? <span className="t-caption">done</span> : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" args={{ alarm: alarm.id }} />}</td>
+                    <td><button type="button" className="sim-rowbutton dx-body" onClick={(event) => { event.stopPropagation(); setOpened(alarm.id) }} title="Click to see its trend">{alarm.text}</button></td>
+                    <td className="dx-value">{isStale(alarm.tag, data.tags) ? 'Export meter stale' : alarm.value}</td>
+                    <td className="dx-value-sm">{alarm.limit}</td>
+                    <td className="dx-tag-text">{alarm.tag}</td>
+                    <td onClick={(event) => event.stopPropagation()}>{alarm.acknowledged ? <span className="dx-small">done</span> : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" args={{ alarm: alarm.id }} />}</td>
                   </tr>
                 ))}
               </Table>
@@ -140,15 +140,15 @@ export function SimAlarmsView() {
             {/* Shown while its alarm is listed: an alarm that leaves the list closes its chart. */}
             {(() => {
               const alarm = data.alarms.find((a) => a.id === opened)
-              return <LargeDialog title={alarm?.text ?? 'Alarm'} open={alarm !== undefined} onClose={() => setOpened(null)}>{() => (alarm ? <AlarmTrend alarm={alarm} now={data.clock_s} /> : null)}</LargeDialog>
+              return <LargeDialog title={alarm?.text ?? 'Alarm'} open={alarm !== undefined} onClose={() => setOpened(null)}>{() => (alarm ? <AlarmTrend alarm={alarm} now={data.clock_s} stale={isStale(alarm.tag, data.tags)} /> : null)}</LargeDialog>
             })()}
           </Section>
 
-          <Section title="AI advice" aside={<a className="vw-link t-body-sm" href="#/health">Open Machine health</a>}>
+          <Section title="AI advice" aside={<a className="vw-link dx-small" href="#/health">Open Machine health</a>}>
             {healthData ? <AdviceList health={healthData} limit={5} empty="No proposal since the simulator started." /> : missing(health, 'AI advice')}
           </Section>
 
-          <Section title="Transformer cooling advice" aside={<a className="vw-link t-body-sm" href="#/plant">Open the transformer on Plant</a>}>
+          <Section title="Transformer cooling advice" aside={<a className="vw-link dx-small" href="#/plant">Open the transformer on Plant</a>}>
             {transformerData ? (
               <CoolingAdviceList data={transformerData} limit={5} empty="No cooling advisory since the simulator started." />
             ) : (
@@ -159,22 +159,22 @@ export function SimAlarmsView() {
           <Section
             title="Event log"
             aside={
-              <div className="ds-toggle" role="group" aria-label="Kind of event">
+              <div className="dx-toggle" role="group" aria-label="Kind of event">
                 {KINDS.map((value) => (
-                  <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? 'is-on' : ''} onClick={() => setKind(value)}>{value}</button>
+                  <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? 'is-on' : ''} onClick={() => setKind(value)}>{stateLabel(value)}</button>
                 ))}
               </div>
             }
           >
             {eventRows === undefined ? missing(events, 'events') : eventRows.length === 0 ? (
-              <p className="t-body-md vw-note">No event of this kind since the simulator started.</p>
+              <p className="dx-body vw-note">No event of this kind since the simulator started.</p>
             ) : (
               <Table caption="Event log" head={['Simulation clock', 'Kind', 'Event']}>
                 {eventRows.map((row) => (
                   <tr key={row.id}>
-                    <td className="t-value-sm">{simClock(row.clock_s)}</td>
-                    <td><span className={`ds-severity ds-severity--l${KIND_LEVEL[row.kind] ?? 1} t-chip`}>{row.kind}</span></td>
-                    <td className="t-body-md">{row.text}</td>
+                    <td className="dx-value-sm">{simClock(row.clock_s)}</td>
+                    <td><span className={`dx-state dx-state--l${KIND_LEVEL[row.kind] ?? 1} dx-small`}>{stateLabel(row.kind)}</span></td>
+                    <td className="dx-body">{row.text}</td>
                   </tr>
                 ))}
               </Table>
@@ -183,16 +183,16 @@ export function SimAlarmsView() {
 
           <Section title="Command log">
             {commandRows === undefined ? missing(commands, 'commands') : commandRows.length === 0 ? (
-              <p className="t-body-md vw-note">No command since the simulator started.</p>
+              <p className="dx-body vw-note">No command since the simulator started.</p>
             ) : (
               <Table caption="Command log" head={['Simulation clock', 'Operator', 'Command', 'Result', 'Answer']}>
                 {commandRows.map((row) => (
                   <tr key={row.id}>
-                    <td className="t-value-sm">{simClock(row.clock_s)}</td>
-                    <td className="t-body-md">{row.operator}</td>
-                    <td className="t-tag">{row.action} {argsText(row.args)}</td>
-                    <td className="t-chip">{row.result}</td>
-                    <td className="t-body-sm">{row.text}</td>
+                    <td className="dx-value-sm">{simClock(row.clock_s)}</td>
+                    <td className="dx-body">{row.operator}</td>
+                    <td className="dx-tag-text">{row.action} {argsText(row.args)}</td>
+                    <td className="dx-small">{stateLabel(row.result)}</td>
+                    <td className="dx-small">{row.text}</td>
                   </tr>
                 ))}
               </Table>

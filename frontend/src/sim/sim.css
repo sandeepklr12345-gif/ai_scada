@@ -16,7 +16,7 @@
 .sim-result--no { background: var(--color-severity-l2-bg); color: var(--color-severity-l2-fg); }
 .sim-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-2xl); padding: var(--space-md) 0 var(--space-sm); }
 .sim-choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
-.sim-choice > .t-chip { color: var(--color-text-muted); }
+.sim-choice > .dx-small { color: var(--color-text-muted); }
 .sim-buttons, .sim-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 
 /* Faceplates: one per loop, a ruled panel with the value, its setpoint mark and the valve */
@@ -25,7 +25,7 @@
 .sim-face > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .sim-face h3, .sim-face p { margin: 0; }
 .sim-face-values { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: var(--space-md); min-height: 66px; margin: 0; }
-.sim-face-values dt, .sim-face-values .t-caption { color: var(--color-text-muted); }
+.sim-face-values dt, .sim-face-values .dx-small { color: var(--color-text-muted); }
 .sim-face-values dd { margin: 0; }
 .sim-bar { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: var(--space-sm); color: var(--color-text-muted); }
 .sim-bar > :first-child { text-align: right; }
@@ -34,10 +34,10 @@
 .sim-bar--output .sim-bar-track i { background: var(--color-text-secondary); }
 .sim-bar-track b { position: absolute; top: -5px; left: var(--at); height: 16px; border-left: 2px solid var(--color-accent-fill); transform: translateX(-1px); }
 .sim-face-set { display: grid; gap: var(--space-2xs); }
-.sim-face-set > .t-chip { color: var(--color-text-muted); }
-.sim-face-set > .ds-button { justify-self: start; }
+.sim-face-set > .dx-small { color: var(--color-text-muted); }
+.sim-face-set > .dx-btn { justify-self: start; }
 .sim-entry { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
-.sim-entry .ds-field { flex: 1 1 90px; min-width: 80px; max-width: 130px; }
+.sim-entry .dx-field { flex: 1 1 90px; min-width: 80px; max-width: 130px; }
 .sim-step { min-width: 44px; padding-inline: var(--space-xs); font-variant-numeric: tabular-nums; }
 .sim-face-note { color: var(--color-text-muted); }
 
@@ -100,12 +100,10 @@
   .sim-face { padding: var(--space-lg); }
 }
 .sim-signin, .sim-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); margin: 0; }
-.sim-who .t-chip:first-child { color: var(--color-text-secondary); }
+.sim-who .dx-small:first-child { color: var(--color-text-secondary); }
 .sim-role { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
 .sim-id { width: 11rem; }
 .sim-signin, .sim-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); margin: 0; }
-.sim-who .t-chip:first-child { color: var(--color-text-secondary); }
-.sim-role { padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
 .sim-id { width: 11rem; }
 
 /* AI layers: the plant at the base, layers 1 to 3 stacked on it */
@@ -127,17 +125,17 @@
 
 /* A forecast chart opens large on a click: the grid keeps the small one */
 .sim-enlarge { position: relative; display: grid; cursor: pointer; }
-.sim-enlarge > .ds-chart { transition: border-color 150ms ease; }
-.sim-enlarge:hover > .ds-chart { border-color: var(--color-border-strong); }
+.sim-enlarge > .dx-plot-frame { transition: border-color 150ms ease; }
+.sim-enlarge:hover > .dx-plot-frame { border-color: var(--color-border-strong); }
 .sim-enlarge-button { position: absolute; right: var(--space-2xl); bottom: var(--space-xl); min-height: 28px; padding: 0 var(--space-md); font-size: 13px; }
-.sim-enlarge-button:active, .sim-dialog-close .ds-button:active { transform: scale(0.97); }
+.sim-enlarge-button:active, .sim-dialog-close .dx-btn:active { transform: scale(0.97); }
 .sim-dialog { width: min(1180px, 100vw - 2 * var(--space-lg)); max-height: calc(100vh - 2 * var(--space-lg)); padding: 0; border: 0; border-radius: var(--radius-lg); background: transparent; color: inherit; cursor: default; overflow: auto; }
 .sim-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .sim-dialog[open] { animation: sim-open 180ms cubic-bezier(0.23, 1, 0.32, 1); }
-.sim-dialog .ds-chart-plot { min-height: 0; }
+.sim-dialog .dx-plot-area { min-height: 0; }
 .sim-dialog-close { position: absolute; top: var(--space-xl); right: var(--space-2xl); margin: 0; }
-.sim-dialog .ds-chart header { padding-right: 96px; }
-.sim-dialog .ds-chart-plot { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-lg); }
+.sim-dialog .dx-plot-frame header { padding-right: 96px; }
+.sim-dialog .dx-plot-area { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-lg); }
 .sfc-numbers { width: 100%; }
 @keyframes sim-open { from { opacity: 0; transform: scale(0.97); } }
 @media (prefers-reduced-motion: reduce) { .sim-dialog[open] { animation: none; } }

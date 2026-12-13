@@ -1,7 +1,7 @@
+import { stateLabel } from '../design/stateLabel'
+import { ChartFrame, Missing, Page, Section } from '../design/Operator'
 import { useState } from 'react'
 import { dataOf } from '../api/client'
-import { ChartFrame, NotConnected, Sheet } from '../design/components'
-import { Section } from '../views/shared'
 import '../views/views.css'
 import { AdviceList } from './advice'
 import { AiLayers } from './AiLayers'
@@ -86,11 +86,11 @@ function RangesLarge({ health, selected }: { health: SimHealth; selected: string
       <table className="vw-table">
         <thead>
           <tr>
-            <th scope="col" className="t-heading-md">Machine</th>
-            <th scope="col" className="t-heading-md vw-num">Low</th>
-            <th scope="col" className="t-heading-md vw-num">Middle</th>
-            <th scope="col" className="t-heading-md vw-num">High</th>
-            <th scope="col" className="t-heading-md">Estimate by</th>
+            <th scope="col" className="dx-h3">Machine</th>
+            <th scope="col" className="dx-h3 vw-num">Low</th>
+            <th scope="col" className="dx-h3 vw-num">Middle</th>
+            <th scope="col" className="dx-h3 vw-num">High</th>
+            <th scope="col" className="dx-h3">Estimate by</th>
           </tr>
         </thead>
         <tbody>
@@ -98,16 +98,16 @@ function RangesLarge({ health, selected }: { health: SimHealth; selected: string
             const r = m.estimate?.remaining
             return (
               <tr key={m.id} className={m.id === selected ? 'sim-row--on' : undefined}>
-                <th scope="row" className="t-body-md">{m.title}</th>
+                <th scope="row" className="dx-body">{m.title}</th>
                 {r ? (
                   <>
-                    <td className="t-value-md vw-num">{hoursText(r.low)}</td>
-                    <td className="t-value-md vw-num">{remainingText(m)}</td>
-                    <td className="t-value-md vw-num">{highText(r)}</td>
-                    <td className="t-body-sm">{m.estimate ? BASIS_TEXT[m.estimate.basis] : ''}</td>
+                    <td className="dx-value vw-num">{hoursText(r.low)}</td>
+                    <td className="dx-value vw-num">{remainingText(m)}</td>
+                    <td className="dx-value vw-num">{highText(r)}</td>
+                    <td className="dx-small">{m.estimate ? BASIS_TEXT[m.estimate.basis] : ''}</td>
                   </>
                 ) : (
-                  <td colSpan={4} className="t-caption">no estimate ({m.state.toLowerCase()})</td>
+                  <td colSpan={4} className="dx-small">no estimate ({m.state.toLowerCase()})</td>
                 )}
               </tr>
             )
@@ -126,30 +126,30 @@ function MachineTable({ health, selected, onSelect }: { health: SimHealth; selec
       <table className="vw-table sim-table sim-health">
         <thead>
           <tr>
-            <th scope="col" className="t-heading-md">Machine</th>
-            <th scope="col" className="t-heading-md">State</th>
-            <th scope="col" className="t-heading-md vw-num">In service</th>
-            <th scope="col" className="t-heading-md vw-num">Time left</th>
-            <th scope="col" className="t-heading-md sim-life-head">
+            <th scope="col" className="dx-h3">Machine</th>
+            <th scope="col" className="dx-h3">State</th>
+            <th scope="col" className="dx-h3 vw-num">In service</th>
+            <th scope="col" className="dx-h3 vw-num">Time left</th>
+            <th scope="col" className="dx-h3 sim-life-head">
               80 % range, running hours
-              <span className="sim-life-ticks t-caption" aria-hidden="true">{TICKS.map((h) => <span key={h} style={{ left: at(h) }}>{h}</span>)}</span>
+              <span className="sim-life-ticks dx-small" aria-hidden="true">{TICKS.map((h) => <span key={h} style={{ left: at(h) }}>{h}</span>)}</span>
             </th>
-            <th scope="col" className="t-heading-md vw-num">Outage in 7 d</th>
-            <th scope="col" className="t-heading-md vw-num">30 d</th>
-            <th scope="col" className="t-heading-md">Estimate by</th>
+            <th scope="col" className="dx-h3 vw-num">Outage in 7 d</th>
+            <th scope="col" className="dx-h3 vw-num">30 d</th>
+            <th scope="col" className="dx-h3">Estimate by</th>
           </tr>
         </thead>
         <tbody>
           {health.machines.map((m) => (
             <tr key={m.id} className={selected === m.id ? 'sim-row--on' : undefined}>
-              <th scope="row"><button type="button" className="sim-rowbutton t-heading-md" aria-pressed={selected === m.id} onClick={() => onSelect(m.id)}>{m.title}</button></th>
-              <td><span className={`ds-severity ds-severity--l${m.state === 'FAILED' ? 3 : m.state === 'IN SERVICE' ? 1 : 2} t-chip`}>{m.state}</span></td>
-              <td className="t-value-md vw-num">{hoursText(m.service_hours)}</td>
-              <td className="t-value-md vw-num">{remainingText(m) ?? <span className="t-caption">no estimate</span>}</td>
+              <th scope="row"><button type="button" className="sim-rowbutton dx-h3" aria-pressed={selected === m.id} onClick={() => onSelect(m.id)}>{m.title}</button></th>
+              <td><span className={`dx-state dx-state--l${m.state === 'FAILED' ? 3 : m.state === 'IN SERVICE' ? 1 : 2} dx-small`}>{stateLabel(m.state)}</span></td>
+              <td className="dx-value vw-num">{hoursText(m.service_hours)}</td>
+              <td className="dx-value vw-num">{remainingText(m) ?? <span className="dx-small">no estimate</span>}</td>
               <td><RangeBar machine={m} onOpen={() => { onSelect(m.id); setLarge(true) }} /></td>
-              <td className="t-value-md vw-num">{m.estimate ? chanceText(m.estimate.chance['168']) : ''}</td>
-              <td className="t-value-md vw-num">{m.estimate ? chanceText(m.estimate.chance['720']) : ''}</td>
-              <td className="t-body-sm">{m.estimate ? BASIS_TEXT[m.estimate.basis] : ''}</td>
+              <td className="dx-value vw-num">{m.estimate ? chanceText(m.estimate.chance['168']) : ''}</td>
+              <td className="dx-value vw-num">{m.estimate ? chanceText(m.estimate.chance['720']) : ''}</td>
+              <td className="dx-small">{m.estimate ? BASIS_TEXT[m.estimate.basis] : ''}</td>
             </tr>
           ))}
         </tbody>
@@ -181,18 +181,18 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
     <div className="sim-detail">
       <div>
         <dl className="sim-facts">
-          <div><dt className="t-body-sm">Wearing part</dt><dd className="t-body-md">{m.part}</dd></div>
-          <div><dt className="t-body-sm">Hours in service, starts</dt><dd className="t-value-md">{hoursText(m.service_hours)}, {m.starts} {m.starts === 1 ? 'start' : 'starts'}</dd></div>
+          <div><dt className="dx-small">Wearing part</dt><dd className="dx-body">{m.part}</dd></div>
+          <div><dt className="dx-small">Hours in service, starts</dt><dd className="dx-value">{hoursText(m.service_hours)}, {m.starts} {m.starts === 1 ? 'start' : 'starts'}</dd></div>
           <div>
-            <dt className="t-body-sm">Remaining service time</dt>
-            <dd className="t-value-md">{e ? <>{remainingText(m)} <span className="t-body-sm">(80 % range {hoursText(e.remaining.low)} to {e.remaining.at_cap ? `over ${hoursText(CAP)}` : hoursText(e.remaining.high)})</span></> : <NotConnected compact reason={m.state === 'IN SERVICE' ? 'not read yet' : m.state.toLowerCase()} />}</dd>
+            <dt className="dx-small">Remaining service time</dt>
+            <dd className="dx-value">{e ? <>{remainingText(m)} <span className="dx-small">(80 % range {hoursText(e.remaining.low)} to {e.remaining.at_cap ? `over ${hoursText(CAP)}` : hoursText(e.remaining.high)})</span></> : <Missing compact reason={m.state === 'IN SERVICE' ? 'not read yet' : m.state.toLowerCase()} />}</dd>
           </div>
-          <div><dt className="t-body-sm">Expected outage window</dt><dd className="t-body-md">{windowText(m)}{e && e.remaining.low < CAP ? <small className="t-caption">Middle estimate: {watchTime(e.remaining.middle, health)}</small> : null}</dd></div>
-          <div><dt className="t-body-sm">Outage chance</dt><dd className="t-value-md">{e ? `${chanceText(e.chance['168'])} in 7 days, ${chanceText(e.chance['720'])} in 30 days` : <NotConnected compact reason="no estimate" />}</dd></div>
-          <div><dt className="t-body-sm">Length of the repair</dt><dd className="t-value-md">{m.repair_hours} h</dd></div>
+          <div><dt className="dx-small">Expected outage window</dt><dd className="dx-body">{windowText(m)}{e && e.remaining.low < CAP ? <small className="dx-small">Middle estimate: {watchTime(e.remaining.middle, health)}</small> : null}</dd></div>
+          <div><dt className="dx-small">Outage chance</dt><dd className="dx-value">{e ? `${chanceText(e.chance['168'])} in 7 days, ${chanceText(e.chance['720'])} in 30 days` : <Missing compact reason="no estimate" />}</dd></div>
+          <div><dt className="dx-small">Length of the repair</dt><dd className="dx-value">{m.repair_hours} h</dd></div>
         </dl>
-        <h4 className="t-heading-md">Proposed action</h4>
-        <p className="t-body-md">{open ? `${open.text}. ${open.status === 'OPEN' ? 'Not answered yet.' : `${open.status === 'ACCEPTED' ? 'Accepted' : 'Rejected'} by ${open.decided_by}.`}` : e ? 'Keep running. No maintenance is proposed.' : 'None: there is no estimate.'}</p>
+        <h4 className="dx-h3">Proposed action</h4>
+        <p className="dx-body">{open ? `${open.text}. ${open.status === 'OPEN' ? 'Not answered yet.' : `${open.status === 'ACCEPTED' ? 'Accepted' : 'Rejected'} by ${open.decided_by}.`}` : e ? 'Keep running. No maintenance is proposed.' : 'None: there is no estimate.'}</p>
         <div className="sim-buttons">
           {open?.status === 'OPEN' ? (
             <>
@@ -202,35 +202,35 @@ function Detail({ machine: m, health, state }: { machine: SimHealthMachine; heal
           ) : null}
           <CommandButton label="Do maintenance" name={`Do maintenance: ${m.title}`} action="maintenance" args={{ machine: m.id }} blocked={blocked} />
         </div>
-        {m.maintenance_hours_left !== null ? <p className="t-caption ds-muted">In maintenance, {m.maintenance_hours_left} h left.</p> : null}
+        {m.maintenance_hours_left !== null ? <p className="dx-small dx-ink3">In maintenance, {m.maintenance_hours_left} h left.</p> : null}
       </div>
       <div>
-        <h4 className="t-heading-md">Main reasons</h4>
+        <h4 className="dx-h3">Main reasons</h4>
         {!e ? (
-          <p className="t-body-md vw-note">There is no estimate to explain.</p>
+          <p className="dx-body vw-note">There is no estimate to explain.</p>
         ) : e.basis === 'HOURS' ? (
-          <p className="t-body-md vw-note">The estimate uses {hoursText(m.service_hours)} in service and nothing else.</p>
+          <p className="dx-body vw-note">The estimate uses {hoursText(m.service_hours)} in service and nothing else.</p>
         ) : e.reasons.length === 0 ? (
-          <p className="t-body-md vw-note">None of the machine’s own readings shortens the estimate by 50 h or more on its own.</p>
+          <p className="dx-body vw-note">None of the machine’s own readings shortens the estimate by 50 h or more on its own.</p>
         ) : (
           <table className="vw-table">
             <thead>
-              <tr><th scope="col" className="t-heading-md">Reading</th><th scope="col" className="t-heading-md vw-num">Now</th><th scope="col" className="t-heading-md vw-num">Usual at this load</th><th scope="col" className="t-heading-md vw-num">Effect</th></tr>
+              <tr><th scope="col" className="dx-h3">Reading</th><th scope="col" className="dx-h3 vw-num">Now</th><th scope="col" className="dx-h3 vw-num">Usual at this load</th><th scope="col" className="dx-h3 vw-num">Effect</th></tr>
             </thead>
             <tbody>
               {e.reasons.map((r) => (
                 <tr key={r.tag}>
-                  <th scope="row" className="t-body-md">{r.title}</th>
-                  <td className="t-value-md vw-num">{simValue(r.value, r.unit)} {r.unit}</td>
-                  <td className="t-value-md vw-num">{simValue(r.usual, r.unit)} {r.unit}</td>
-                  <td className="t-value-md vw-num">−{hoursText(r.hours)}</td>
+                  <th scope="row" className="dx-body">{r.title}</th>
+                  <td className="dx-value vw-num">{simValue(r.value, r.unit)} {r.unit}</td>
+                  <td className="dx-value vw-num">{simValue(r.usual, r.unit)} {r.unit}</td>
+                  <td className="dx-value vw-num">−{hoursText(r.hours)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <h4 className="t-heading-md">How far to trust it</h4>
-        {verdict ? <p className="t-body-md"><strong>{verdict.label}</strong> on unseen simulated lives. <a className="vw-link t-body-sm" href="#/sim-details">Scores</a></p> : <NotConnected reason="no test result" />}
+        <h4 className="dx-h3">How far to trust it</h4>
+        {verdict ? <p className="dx-body"><strong>{verdict.label}</strong> on unseen simulated lives. <a className="vw-link dx-small" href="#/sim-details">Scores</a></p> : <Missing reason="no test result" />}
       </div>
     </div>
   )
@@ -247,17 +247,17 @@ export function HealthView() {
         const machine = health?.machines.find((m) => m.id === selected)
         return (
           <div className="sim-view">
-            <Sheet title="Machine health" meta="AI layers 2 and 3. Simulated failures only." />
+            <Page title="Machine health" />
             <Section title="AI layers"><AiLayers here="health" /></Section>
             {!health || !machine ? (
-              resource.status === 'error' ? <NotConnected reason={`Machine health: ${resource.message}`} /> : <p className="t-caption vw-loading" role="status">Loading machine health…</p>
+              resource.status === 'error' ? <Missing reason={`Machine health: ${resource.message}`} /> : <p className="dx-small vw-loading" role="status">Loading machine health…</p>
             ) : (
               <>
                 <Section title="Machines">
-                  <p className="t-body-sm sim-read" role="status">
-                    {health.missing ? <NotConnected reason={`AI: ${health.missing}.`} /> : (
+                  <p className="dx-small sim-read" role="status">
+                    {health.missing ? <Missing reason={`AI: ${health.missing}.`} /> : (
                       <>
-                        <strong className="t-chip">{health.blocked ? 'NOT READING' : 'READING'}</strong>{' '}
+                        <strong className="dx-small">{health.blocked ? 'Not reading' : 'Reading'}</strong>{' '}
                         {health.blocked ? `${health.blocked}. ` : ''}
                         {health.read_at_s === null ? 'No reading yet.' : `Last reading at ${simClock(health.read_at_s)} of the simulation clock${health.blocked ? '; the estimates below are from then' : ''}.`}
                       </>

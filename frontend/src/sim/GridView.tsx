@@ -1,9 +1,8 @@
+import { Page, Section } from '../design/Operator'
 import { useState } from 'react'
 import { dataOf } from '../api/client'
-import { Sheet } from '../design/components'
 import { webglAvailable } from '../views/environment'
 import { Plant3D } from '../views/Plant3D'
-import { Section } from '../views/shared'
 import { useSimState } from './client'
 import type { GridState } from './client'
 import { SimulatorGate } from './parts'
@@ -35,11 +34,11 @@ function Balance({ grid }: { grid: GridState }) {
         <table className="vw-table sim-table">
           <thead><tr><th scope="col">Stage</th><th scope="col">Power (MW)</th></tr></thead>
           <tbody>{rows.map(([label, mw]) => (
-            <tr key={label}><th scope="row">{label}</th><td className="t-value-md">{mw.toFixed(3)}</td></tr>
+            <tr key={label}><th scope="row">{label}</th><td className="dx-value">{mw.toFixed(3)}</td></tr>
           ))}</tbody>
         </table>
       </div>
-      <p className="t-caption vw-note">The simulation uses calculated export before meter errors. The wider grid takes surplus power at the sending bus.</p>
+      <p className="dx-small vw-note">The simulation uses calculated export before meter errors. The wider grid takes surplus power at the sending bus.</p>
     </Section>
   )
 }
@@ -52,9 +51,9 @@ export function GridView() {
     <SimulatorGate state={state}>
       {({ grid }) => grid ? (
         <div className="sim-view">
-          <Sheet title="Transmission and distribution" meta="Simulated · 400 kV corridor · 400/33/11 kV substation" />
-          <p role="status" className="t-heading-md">{gridStatus(grid)}</p>
-          <p className="t-body-md">
+          <Page title="Transmission and distribution" meta="400 kV corridor · 400/33/11 kV substation" />
+          <p role="status" className="dx-h3">{gridStatus(grid)}</p>
+          <p className="dx-body">
             Delivered {grid.delivered_mw.toFixed(2)} MW · Unserved {grid.unserved_mw.toFixed(2)} MW ·
             Energy unserved this run {grid.unserved_mwh.toFixed(3)} MWh
           </p>
@@ -62,16 +61,16 @@ export function GridView() {
             <Plant3D grid={grid} gridFocus selection={{ id: 'StepUpTransformer' }}
               onSelect={() => { window.location.hash = '/plant' }} onFail={() => setScene(false)}
               caption="Grid simulation" />
-          ) : <p className="t-caption">3D unavailable. The live tables show the network state.</p>}
+          ) : <p className="dx-small">3D unavailable. The live tables show the network state.</p>}
           <Section title="400 kV transmission">
-            <p className="t-body-md">
+            <p className="dx-body">
               {grid.circuits.map((available, index) => (
                 <span key={index}>Circuit {index === 0 ? 'A' : 'B'} {available ? 'available' : 'out'} · </span>
               ))}
               {grid.amps.toFixed(1)} A per active circuit ({grid.loading_pct.toFixed(1)}% of 450 A)
               {grid.receiving_kv != null && ` · Receiving bus ${grid.receiving_kv.toFixed(2)} kV`}
             </p>
-            <p className="t-caption vw-note">
+            <p className="dx-small vw-note">
               A continuous overload for 30 simulation seconds trips the corridor. <a href="#/faults">Open instructor faults</a>
             </p>
           </Section>
@@ -93,7 +92,7 @@ export function GridView() {
           </Section>
           <Balance grid={grid} />
         </div>
-      ) : <p className="t-body-md">This simulator version does not supply grid readings.</p>}
+      ) : <p className="dx-body">This simulator version does not supply grid readings.</p>}
     </SimulatorGate>
   )
 }

@@ -1,7 +1,8 @@
+import { isStale, seriesTags } from './telemetry'
+import { ChartFrame, Page } from '../design/Operator'
 import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { ChartFrame, Sheet } from '../design/components'
 import { linePath, niceScale } from '../views/chart'
 import '../views/views.css'
 import { digitsOf, simClock, simValue, useSim, useSimState } from './client'
@@ -35,7 +36,7 @@ type ChartProps = { tag: SimTag; rows: readonly Row[]; from: number; to: number;
 
 function TrendFrame({ tag, rows, from, to, hover, onHover, reason, size }: ChartProps & { size: typeof SMALL }) {
   const { w: W, h: H, l: L, r: R, t: T, b: B } = size
-  const values = rows.map((row) => row[tag.id] ?? null)
+  const values = rows.map((row) => isStale(tag.id, row) ? null : row[tag.id] ?? null)
   const name = tag.setpoint
   const setpoints = name ? rows.map((row) => row[name] ?? null) : null
   const all = [...values, ...(setpoints ?? [])].filter((v): v is number => v !== null)
@@ -63,11 +64,11 @@ function TrendFrame({ tag, rows, from, to, hover, onHover, reason, size }: Chart
       reason={reason}
       legend={
         <>
-          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value <strong className="t-value-sm">{simValue(values[index], tag.unit) ?? 'none'}</strong></span>
+          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value <strong className="dx-value-sm">{rows[index] && isStale(tag.id, rows[index]) ? 'Export meter stale' : simValue(values[index], tag.unit) ?? 'none'}</strong></span>
           {setpoints ? (
-            <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--forecast" x1="0" x2="28" y1="4" y2="4" /></svg>Setpoint <strong className="t-value-sm">{simValue(setpoints[index], tag.unit) ?? 'none'}</strong></span>
+            <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--forecast" x1="0" x2="28" y1="4" y2="4" /></svg>Setpoint <strong className="dx-value-sm">{simValue(setpoints[index], tag.unit) ?? 'none'}</strong></span>
           ) : (
-            <span className="ds-muted">No setpoint</span>
+            <span className="dx-ink3">No setpoint</span>
           )}
           <span>at {simClock(rows[index]?.clock_s) ?? 'no sample'}</span>
         </>
@@ -103,7 +104,7 @@ type RowProps = { tags: SimTag[]; minutes: number; from: number; to: number; hov
 /** One row of the grid and its own history request. The pointer is kept as a time, so every row finds it in its samples. */
 function TrendRow({ tags, minutes, from, to, hoverClock, onHoverClock }: RowProps) {
   const wanted = tags.flatMap((tag) => (tag.setpoint ? [tag.id, tag.setpoint] : [tag.id]))
-  const series = useSim<SimSeries>(`series?tags=${wanted.join(',')}&minutes=${minutes}&points=${POINTS}`, POLL_TREND_MS)
+  const series = useSim<SimSeries>(`series?tags=${seriesTags(wanted)}&minutes=${minutes}&points=${POINTS}`, POLL_TREND_MS)
   const rows = dataOf(series)?.rows ?? []
   const found = hoverClock === null ? -1 : rows.findIndex((row) => row.clock_s >= hoverClock)
   const hover = found < 0 ? null : found
@@ -147,21 +148,21 @@ export function TrendsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Trends">
+          <Page title="Trends">
             <div className="vw-controls">
-              <div className="ds-toggle" role="group" aria-label="Window in simulated time">
+              <div className="dx-toggle" role="group" aria-label="Window in simulated time">
                 {WINDOWS.map((value) => (
                   <button key={value} type="button" aria-pressed={minutes === value} className={minutes === value ? 'is-on' : ''} onClick={() => setMinutes(value)}>{value < 60 ? `${value} min` : `${value / 60} h`}</button>
                 ))}
               </div>
-              <span className="t-caption">Simulated time</span>
+              <span className="dx-small">Simulated time</span>
             </div>
             <fieldset className="sim-picker">
-              <legend className="t-chip">Tags</legend>
+              <legend className="dx-small">Tags</legend>
               {all.map((tag) => {
                 const on = chosen.includes(tag.id)
                 return (
-                  <label key={tag.id} className="t-body-sm">
+                  <label key={tag.id} className="dx-small">
                     <input type="checkbox" checked={on} disabled={on && chosen.length === 1} onChange={() => toggle(tag.id)} /> {tag.title}
                   </label>
                 )
@@ -172,7 +173,7 @@ export function TrendsView() {
                 <TrendRow key={tags.map((tag) => tag.id).join(',')} tags={tags} minutes={minutes} from={data.clock_s - minutes * 60} to={data.clock_s} hoverClock={hoverClock} onHoverClock={setHoverClock} />
               ))}
             </div>
-          </Sheet>
+          </Page>
         </div>
       )}
     </SimulatorGate>
