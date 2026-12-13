@@ -1,12 +1,20 @@
 # AI-SCADA
 
-Run a simulated 600 MW coal-fired unit and follow power from the generator through a step-up transformer to three customer zones. The dashboard shows how control changes, equipment faults and maintenance decisions affect generation and delivery.
+<!-- TODO: embed 45s demo.gif here -->
+
+AI-SCADA is a reproducible SCADA digital twin for safely exploring a simulated 600 MW plant, with optional Rust-accelerated IF97 physics, an ISA-101-inspired 3D/2D HMI and strictly advisory AI.
+
+<a id="quick-start"></a>
+
+## 2-Minute Quickstart
+
+### Docker Compose
+
+From the repository root, run `docker compose up --build` and open [the dashboard](http://127.0.0.1:5173). The first build downloads dependencies and compiles Rust, so it can take longer than two minutes. Use `docker compose up` for subsequent starts. The simulator and API listen on loopback ports 8001 and 8000.
+
+**Simulation only.** The physics engine generates readings. Only authenticated operators with the required role can issue simulator commands. AI never actuates controls. The separate Research workspace replays historical data.
 
 [Project report and demo](docs/AI_SCADA_Project_Report.md) | [Presentation](docs/AI_SCADA_Presentation.pptx) | [Dashboard guide](frontend/README.md) | [Reproduce the studies](docs/REPRODUCE.md)
-
-**Simulation only.** The physics engine generates readings. Operator commands affect only the simulator. AI recommendations require human review. A separate, read-only Research workspace replays historical data.
-
-## Quick start
 
 ### On this computer
 
@@ -15,11 +23,11 @@ Use Python 3.11 and Node.js 24 to match CI. From the repository root in PowerShe
 ```powershell
 python -m venv .venv
 .venv/Scripts/Activate.ps1
-python -m pip install -r requirements-lock.txt
+python -m pip install -e .
 npm --prefix frontend ci
 ```
 
-Start the simulator in that terminal. Open a second terminal at the project root for the dashboard.
+Run `ai-scada-sim` in that terminal. Start the dashboard in a second terminal at the project root. The equivalent module commands below also work. For Research, run `ai-scada-api` in another activated terminal.
 
 | Service | Command | Address |
 |---|---|---|
@@ -62,7 +70,9 @@ flowchart TD
   MQTT --> DB
 ```
 
-## Docker alternative
+<a id="docker-alternative"></a>
+
+## Docker setup and state
 
 `compose.yaml` runs the same three services in containers on the same addresses, published on 127.0.0.1 only. Stop the local processes first, because they use the same ports.
 
@@ -258,7 +268,7 @@ Set these variables in the shell. The code does not read `.env` files, so never 
 
 `scripts/decision_support/decision_engine.py` scores the current power and two previous samples against power ten minutes earlier. A deviation of at least three times the reference persistence RMSE (3 x 11.68 MW) counts as a flag. Only the uninterrupted sequence ending at the current sample counts. Repeated requests cannot accumulate flags. A legacy caller can request higher escalation through `persistent_anomaly_count`.
 
-The MQTT AI subscriber sends the 119 features to `POST /decision` and receives both forecasts and an advisory. The score is a residual magnitude in units of the reference RMSE. Load ramps can trigger it. It is an illustrative statistical rule with no validated failure probability.
+At startup, the MQTT AI subscriber prompts for the [Research passcode](#research-passcode). It keeps the session token in memory and disconnects on expiry. Restart it to sign in again. It sends the 119 features to `POST /decision` and receives both forecasts and an advisory. The score is a residual magnitude in units of the reference RMSE. Load ramps can trigger it. It is an illustrative statistical rule with no validated failure probability.
 
 | Anomaly state | Level | Action |
 |---|---|---|
@@ -289,12 +299,19 @@ python -X utf8 -m scripts.provenance.repro_check --tests
 
 `docs/REPRODUCE.md` explains how to re-run each study. It also says what each check does and does not prove.
 
-CI (`.github/workflows/ci.yml`) has two jobs:
+The [CI workflow](.github/workflows/ci.yml) runs three checks on pull requests.
 
-- **Python job** (Ubuntu and Windows): installs the lock file, then runs `pip check`, `repro_check` and pytest.
-- **Frontend job** (Ubuntu): runs lint, a token-freshness check, a contrast check in both themes, and the build.
+- **Python** on Ubuntu and Windows installs the editable project with locked dependencies, then runs `pip check`, `repro_check` and pytest.
+- **Frontend** runs lint, Vitest, design token and contrast checks in both themes, then the production build.
+- **Docker Compose** builds without the private workbook or a database and checks all three services.
 
 The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher running separately. The database checks need the PostgreSQL variables above.
+
+## Roadmap
+
+- Add a read-only OPC-UA connector for an isolated test environment, keeping AI separate from controls.
+- Evaluate alarm shelving and flood suppression against EEMUA 191 guidance.
+- Add Playwright end-to-end tests for operator roles, interlocks and alarm acknowledgement.
 
 ## File structure
 
