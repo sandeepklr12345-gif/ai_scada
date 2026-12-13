@@ -175,7 +175,7 @@ class Cooling:
         low, high = self.cfg["monitor"]["ranges"]["gt_winding_c"]
         valid = (e.gt_energised and not self.minute_extrapolated and self.fault is None
                  and self.view is not None and self.view["status"] in ("NORMAL", "COOLING_WARNING")
-                 and self.view["expected_top_oil_c"] is not None
+                 and self.view.get("expected_top_oil_c") is not None
                  and self.view["detectors"].get("sensor") is None
                  and low <= e.tags.get("gt_winding_c", math.nan) <= high)
         self.thermal_outlook.update(e.clock_s, e.tags.get("gt_ageing_rate"), valid)

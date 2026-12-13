@@ -202,6 +202,8 @@ def test_cooling_scores_the_faults_in_the_completed_minute():
             assert cooling.last_on["D1"] == 60
             assert cooling.open_faults["cooler_fails"]["d1_s"] is None
     assert cooling.open_faults["cooler_fails"]["d1_s"] == 180
+    # This detector omits the thermal baseline. Cooling scoring must still work.
+    assert cooling.thermal_outlook.view(e.clock_s)["status"] == "unavailable"
 
 
 def test_low_inventory_blocks_thermal_scoring_but_keeps_cooler_feedback():
