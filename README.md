@@ -1,8 +1,14 @@
 # AI-SCADA
 
-<!-- TODO: embed 45s demo.gif here -->
+[![CI](https://github.com/sandeepklr12345-gif/ai_scada/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/sandeepklr12345-gif/ai_scada/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-AI-SCADA is a reproducible SCADA digital twin for safely exploring a simulated 600 MW plant, with optional Rust-accelerated IF97 physics, an ISA-101-inspired 3D/2D HMI and strictly advisory AI.
+AI-SCADA is a safe, simulation-only 600 MW steam-plant digital twin with a 4 Hz scheduler, optional Rust IF97 physics via PyO3, an ISA-101-inspired 3D/2D HMI and reproducible studies with verifiable provenance.
+
+**45-second demo** · [Recording guide](docs/media/RECORDING.md) · [Walk through the simulator](docs/AI_SCADA_Project_Report.md#demonstration)
+
+<!-- Replace the demo links above when docs/media/demo.gif is ready.
+![3D plant telemetry, a stale transformer meter and a locked control loop](docs/media/demo.gif)
+-->
 
 <a id="quick-start"></a>
 
@@ -12,7 +18,7 @@ AI-SCADA is a reproducible SCADA digital twin for safely exploring a simulated 6
 
 From the repository root, run `docker compose up --build` and open [the dashboard](http://127.0.0.1:5173). The first build downloads dependencies and compiles Rust, so it can take longer than two minutes. Use `docker compose up` for subsequent starts. The simulator and API listen on loopback ports 8001 and 8000.
 
-**Simulation only.** The physics engine generates readings. Only authenticated operators with the required role can issue simulator commands. AI never actuates controls. The separate Research workspace replays historical data.
+**Simulation only.** The scheduler wakes every 250 ms. Physics advances in one-second simulation steps and the dashboard polls plant state once per second. Only authenticated operators with the required role can issue simulator commands. AI never actuates controls. The separate Research workspace replays historical data.
 
 [Project report and demo](docs/AI_SCADA_Project_Report.md) | [Presentation](docs/AI_SCADA_Presentation.pptx) | [Dashboard guide](frontend/README.md) | [Reproduce the studies](docs/REPRODUCE.md)
 
@@ -307,12 +313,6 @@ The [CI workflow](.github/workflows/ci.yml) runs three checks on pull requests.
 
 The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher running separately. The database checks need the PostgreSQL variables above.
 
-## Roadmap
-
-- Add a read-only OPC-UA connector for an isolated test environment, keeping AI separate from controls.
-- Evaluate alarm shelving and flood suppression against EEMUA 191 guidance.
-- Add Playwright end-to-end tests for operator roles, interlocks and alarm acknowledgement.
-
 ## File structure
 
 | Path | Contents |
@@ -338,6 +338,12 @@ The 600 MW one-week workbook is not in this repository because it has no recorde
 - The replay detector flags large deviations, including possible normal load ramps. The transformer cooling detector runs in the simulator.
 - The simulated plant is an educational model with assumed controls, limits and wear. Its AI results come from simulated failures only.
 - The header's database and replay-feed status come from `/system/status`. The MQTT broker itself is not tested.
+
+## Roadmap
+
+- Add a read-only OPC-UA connector for an isolated test environment, keeping AI separate from controls.
+- Evaluate alarm shelving and flood suppression against EEMUA 191 guidance.
+- Add Playwright end-to-end tests for operator roles, interlocks and alarm acknowledgement.
 
 ## Licence
 
