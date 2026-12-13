@@ -248,3 +248,20 @@ def test_twelve_healthy_hours_raise_no_transformer_alarm_and_stay_plausible():
         assert 0.0 < t["gt_ageing_rate"] < 1.0 and t["gt_ageing_rate"] == X.ageing_rate(t["gt_winding_c"], e.gt_cfg)
     assert not [x for x in events if x["kind"] in ("TRIP", "ALARM")]
     assert 0.0 < e.gt.aged_hours < 12.0
+
+
+def test_repeated_transformer_trips_keep_closed_records_newest_first():
+    e = Engine()
+    rule = e.gt_cfg["trips"][0]
+    for cycle in range(22):
+        e.clock_s = cycle * 120
+        e._trip(rule)
+        e._trip(rule)  # repeated protection ticks must not duplicate a trip
+        e.clock_s += 60
+        e._synchronise()
+    latest = e.transformer_outage_view()
+    history = list(e.previous_transformer_interruptions)
+    assert latest["start_s"] == 21 * 120
+    assert [event["start_s"] for event in history] == [i * 120 for i in range(20, 0, -1)]
+    assert all(event["duration_s"] == 60 for event in history)
+    assert all(event["estimated_mwh"] == pytest.approx(event["pre_trip_mw"] / 60) for event in history)

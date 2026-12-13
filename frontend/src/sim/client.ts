@@ -118,8 +118,10 @@ export type CoolingStudy = {
   claim: string; note: string; report: string; pass_rules: CoolingRule[]
   false_alarms: Record<'D0' | 'D0_lowered' | 'D2' | 'sensor', { count: number; healthy_days: number; per_day: number; upper95_per_day: number }>
 }
+type TransformerInterruption = { cause: string; start_s: number; end_s: number | null; pre_trip_mw: number; duration_s: number; estimated_mwh: number }
 export type SimTransformer = {
-  latest_interruption?: { cause: string; start_s: number; end_s: number | null; pre_trip_mw: number; duration_s: number; estimated_mwh: number } | null
+  latest_interruption?: TransformerInterruption | null
+  previous_interruptions?: TransformerInterruption[]
   thermal_model_extrapolated?: boolean
   clock_s: number; state: UnitState; note: string; monitor: string; energised: boolean; readings: Record<string, number>; groups: SimCoolerGroup[]
   view: CoolingView | null

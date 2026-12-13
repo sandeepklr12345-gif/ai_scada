@@ -123,6 +123,14 @@ export function TransformerBlocks({ data }: { data: SimTransformer | null }) {
           <InspectorRow label="Estimated missed export at pre-trip power" value={data.latest_interruption.estimated_mwh.toFixed(2)} unit="MWh" />
         </InspectorBlock>
       )}
+      {Boolean(data.previous_interruptions?.length) && (
+        <InspectorBlock title="Previous transformer outages this run" origin="SIMULATED">
+          {data.previous_interruptions?.map((event) => (
+            <TextRow key={event.start_s} label={`Trip at ${simClock(event.start_s)}`}
+              text={`${event.cause}. Restored at ${simClock(event.end_s)} after ${event.duration_s} s. Estimated missed export ${event.estimated_mwh.toFixed(2)} MWh.`} />
+          ))}
+        </InspectorBlock>
+      )}
       <InspectorBlock title="Cooler groups" origin="SIMULATED">
         {data.groups.map((g) => (
           <InspectorRow

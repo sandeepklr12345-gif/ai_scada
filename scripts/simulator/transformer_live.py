@@ -287,6 +287,7 @@ class Cooling:
     def show(self, e: Engine) -> Dict[str, Any]:
         mon = self.cfg["monitor"]
         return {"note": NOTE, "monitor": self.state(), "energised": e.gt_energised,
+                "previous_interruptions": list(e.previous_transformer_interruptions),
                 "latest_interruption": e.transformer_outage_view(),
                 "thermal_model_extrapolated": e.gt_oil.thermal_model_extrapolated,
                 "readings": {k: round(e.tags[k], 3) for k in GT_TAGS if k in e.tags},
