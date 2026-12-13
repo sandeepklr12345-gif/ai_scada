@@ -30,6 +30,8 @@ def test_load_relief_prevents_trip_and_restoring_both_circuits_resets_it():
     outage = {"grid_line_a"}
     grid.update(420, outage, OVERLOAD_SECONDS - 1)
     assert grid.view["trip_in_s"] == 1
+    assert 0 < grid.view["receiving_kv"] < 400
+    assert all(0 < zone["end_kv"] < 11 for zone in grid.view["zones"])
     grid.update(420, outage | {"grid_industrial"})
     assert grid.view["trip_in_s"] is None
     assert grid.view["unserved_mw"] == pytest.approx(150)
@@ -38,6 +40,8 @@ def test_load_relief_prevents_trip_and_restoring_both_circuits_resets_it():
     assert grid.tripped and grid.view["sent_mw"] == 0
     grid.update(420, outage, 60)
     assert grid.tripped
+    assert grid.view["receiving_kv"] is None
+    assert grid.unserved_mwh == pytest.approx((150 + 360 * 60) / 3600)
     energy = grid.unserved_mwh
     grid.update(420, set())
     assert not grid.tripped

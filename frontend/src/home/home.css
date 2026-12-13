@@ -83,13 +83,14 @@
   border-bottom: 1px solid var(--line);
 }
 .dx-brand {
+  white-space: nowrap;
   color: var(--ink);
   font-size: 17px;
   letter-spacing: -0.01em;
   text-decoration: none;
   transition: transform 160ms var(--ease-out);
 }
-.dx-nav { display: flex; gap: 4px; margin-right: auto; overflow-x: auto; scrollbar-width: none; }
+.dx-nav { display: flex; min-width: 0; gap: 4px; margin-right: auto; overflow-x: auto; scrollbar-width: none; }
 .dx-nav a {
   padding: 6px 12px;
   border-radius: 999px;

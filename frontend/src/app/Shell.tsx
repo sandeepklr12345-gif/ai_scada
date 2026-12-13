@@ -12,6 +12,7 @@ import { ControlsView } from '../sim/ControlsView'
 import { SimDetailsView } from '../sim/DetailsView'
 import { FaultsView } from '../sim/FaultsView'
 import { HealthView } from '../sim/HealthView'
+import { GridView } from '../sim/GridView'
 import { PlantView } from '../sim/PlantView'
 import { SimAlarmsView } from '../sim/SimAlarmsView'
 import { TrendsView } from '../sim/TrendsView'
@@ -35,6 +36,7 @@ import './shell.css'
 type Item = { view: ViewId; label: string }
 const SIM_PAGES: Item[] = [
   { view: 'plant', label: 'Plant' },
+  { view: 'grid', label: 'Grid' },
   { view: 'controls', label: 'Controls' },
   { view: 'trends', label: 'Trends' },
   { view: 'sim-forecast', label: 'Forecasts' },
@@ -58,6 +60,7 @@ const TITLES = Object.fromEntries([...SIM_PAGES, ...RESEARCH].map((item) => [ite
 
 function View({ route }: { route: Route }): ReactNode {
   switch (route.view) {
+    case 'grid': return <GridView />
     case 'forecast': return <Forecast />
     case 'alarms': return <Alarms />
     case 'sensor-cards': return <SensorCards unit={route.param} />
@@ -177,6 +180,14 @@ function SimulationStatus({ view }: { view: ViewId }) {
         ]} />
         <StatusMenu items={[{ label: 'Simulator', ...simulatorPill(state, status.status === 'ok' && status.data.lagging) }]} />
       </div>
+      {state.status === 'ok' && state.data.grid && view !== 'grid' && (
+        state.data.grid.tripped || state.data.grid.trip_in_s !== null || state.data.grid.unserved_mw > 0.01
+      ) && (
+        <a className="t-body-sm" href="#/grid">
+          {state.data.grid.tripped ? 'Grid corridor tripped' : state.data.grid.trip_in_s !== null
+            ? 'Grid circuit overloaded' : 'Grid demand unmet'} · View grid
+        </a>
+      )}
       {COMMAND_VIEWS.has(view) ? <CommandBar /> : null}
     </div>
   )

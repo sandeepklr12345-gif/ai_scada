@@ -18,6 +18,17 @@ LINE_CAPACITY_MW = sqrt(3) * LINE_KV * LINE_AMPS * POWER_FACTOR / 1000
 CIRCUITS = ("grid_line_a", "grid_line_b")
 
 
+def receiving_kv(kv, amps, resistance, reactance):
+    """Balanced series drop at lagging sending-end power factor, without line shunts."""
+    if amps == 0:
+        return None  # no transfer, no voltage estimate
+    scale = sqrt(3) * amps / 1000
+    sine = sqrt(1 - POWER_FACTOR ** 2)
+    real = kv - scale * (resistance * POWER_FACTOR + reactance * sine)
+    imaginary = scale * (reactance * POWER_FACTOR - resistance * sine)
+    return sqrt(real ** 2 + imaginary ** 2)
+
+
 def required_input(delivery_mw: float, coefficient: float) -> float:
     """Small-current solution of delivery = input - coefficient * input²."""
     return 2 * delivery_mw / (1 + sqrt(1 - 4 * coefficient * delivery_mw))
@@ -76,11 +87,19 @@ class Grid:
         target = required_input(requested / BANK_EFFICIENCY ** 2, coefficient)
         sent = min(target, supply) if count and station and not self.tripped else 0.0
         overloaded = sent > count * LINE_CAPACITY_MW
+        before_trip = OVERLOAD_SECONDS - self.overload_s
         self.overload_s = self.overload_s + elapsed_s if overloaded else 0
         if self.overload_s >= OVERLOAD_SECONDS:
+            # Integrate the loaded interval before applying the outage at its end.
+            self._balance(supply, sent, count, available, station, requests, coefficient, before_trip)
             self.tripped = True
             self.overload_s = 0
             sent = 0.0
+            elapsed_s -= before_trip
+        self._balance(supply, sent, count, available, station, requests, coefficient, elapsed_s)
+
+    def _balance(self, supply, sent, count, available, station, requests, coefficient, elapsed_s):
+        requested = sum(requests)
 
         line_loss = coefficient * sent ** 2
         received = sent - line_loss
@@ -90,16 +109,18 @@ class Grid:
         for zone, request in zip(ZONES, requests):
             power = request * ratio
             loss = zone.coefficient * power ** 2
-            zones.append({"name": zone.name, "connected": zone.fault not in faults,
+            current = 1000 * power / (sqrt(3) * zone.feeders * FEEDER_KV * POWER_FACTOR)
+            zones.append({"name": zone.name, "connected": request > 0,
                           "feeders": zone.feeders, "demand_mw": zone.demand_mw,
                           "delivered_mw": power - loss, "loss_mw": loss,
-                          "amps": 1000 * power / (sqrt(3) * zone.feeders * FEEDER_KV * POWER_FACTOR)})
+                          "amps": current, "end_kv": receiving_kv(FEEDER_KV, current, zone.resistance_ohm, 0.3)})
         delivered = sum(zone["delivered_mw"] for zone in zones)
         deficit = max(0.0, DEMAND_MW - delivered)
         self.unserved_mwh += deficit * elapsed_s / 3600
         amps = 1000 * sent / (sqrt(3) * LINE_KV * POWER_FACTOR * max(1, count))
         self.view = {
             "export_mw": supply, "other_grid_mw": supply - sent, "sent_mw": sent,
+            "receiving_kv": receiving_kv(LINE_KV, amps, LINE_OHM, 30.0),
             "circuits": available, "amps": amps, "loading_pct": amps / LINE_AMPS * 100,
             "trip_in_s": OVERLOAD_SECONDS - self.overload_s if self.overload_s else None,
             "tripped": self.tripped, "station_available": station, "zones": zones,

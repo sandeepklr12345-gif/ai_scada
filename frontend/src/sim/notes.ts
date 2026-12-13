@@ -2,6 +2,12 @@
 
 /** What to watch for each fault. The simulator's own settings decide what happens. */
 export const WATCH: Record<string, { effect: string; end: string; ai: string }> = {
+  grid_line_a: { effect: 'Circuit B takes the transfer. Check loading and trip timing on Grid.', end: 'Restore both circuits', ai: 'Grid simulation' },
+  grid_line_b: { effect: 'Circuit A takes the transfer. Check loading and trip timing on Grid.', end: 'Restore both circuits', ai: 'Grid simulation' },
+  grid_station: { effect: 'All three feeder groups lose supply.', end: 'Clear the outage', ai: 'Grid simulation' },
+  grid_industrial: { effect: 'Industrial demand loses supply.', end: 'Clear the outage', ai: 'Grid simulation' },
+  grid_residential: { effect: 'Residential demand loses supply.', end: 'Clear the outage', ai: 'Grid simulation' },
+  grid_commercial: { effect: 'Commercial demand loses supply.', end: 'Clear the outage', ai: 'Grid simulation' },
   tube_leak: { effect: 'Steam is lost: more feedwater than steam, drum level falls. Grows over 15 min.', end: 'Clear it, or maintenance on the boiler', ai: 'Reads like boiler wear' },
   bearing_wear: { effect: 'Turbine vibration and bearing temperature rise. Grows over 15 min.', end: 'Clear it, or maintenance on the turbine', ai: 'Reads like turbine wear' },
   condenser_fouling: { effect: 'Condenser pressure rises. Grows over 15 min.', end: 'Clear it, or maintenance on the condenser', ai: 'Reads like condenser wear' },

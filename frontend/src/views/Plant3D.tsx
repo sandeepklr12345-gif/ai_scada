@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { GridState } from '../sim/client'
 import type { ReactNode } from 'react'
 import type { EquipmentSelection } from '../components/plant/equipment'
 import { PLANT_LABELS } from '../components/plant/labels'
@@ -22,7 +23,7 @@ class SceneBoundary extends Component<{ onFail: (message: string) => void; child
   }
 }
 
-export function Plant3D({ selection, onSelect, onFail, caption = 'Animation is illustrative, not measured.' }: { caption?: string; selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
+export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption = 'Animation is illustrative, not measured.' }: { grid?: GridState; gridFocus?: boolean; caption?: string; selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
   const still = useReducedMotion()
   const labels = useRef<Array<HTMLElement | null>>([])
   // Closing the view releases its graphics context on purpose, which also reports "lost": only a loss while open is a failure.
@@ -36,10 +37,14 @@ export function Plant3D({ selection, onSelect, onFail, caption = 'Animation is i
   }, [])
   return (
     <div className="p3">
-      <div className="p3-stage" role="img" aria-label="Three-dimensional illustration of the plant. To pick equipment from the keyboard, switch to the List view.">
+      <div className="p3-stage" role="img" aria-label={gridFocus
+        ? 'Transmission towers, substation and three feeder groups. Readings follow in the tables.'
+        : 'Three-dimensional illustration of the plant. To pick equipment from the keyboard, switch to the List view.'}>
         <SceneBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <ThermalPowerPlant
+              grid={grid}
+              gridFocus={gridFocus}
               selection={selection}
               onSelectionChange={(next) => {
                 if (next) onSelect(next)
@@ -55,19 +60,27 @@ export function Plant3D({ selection, onSelect, onFail, caption = 'Animation is i
         </SceneBoundary>
         {drawn ? null : <p className="p3-loading t-caption" role="status">Preparing the 3D plant…</p>}
         <div className="p3-labels" aria-hidden="true">
-          {PLANT_LABELS.map(({ text }, index) => (
+          {!gridFocus && PLANT_LABELS.map(({ text }, index) => (
             <span key={text} className="p3-label t-chip" ref={(node) => { labels.current[index] = node }}>{text}</span>
           ))}
         </div>
       </div>
-      <div className="p3-legend t-caption">
-        <strong className="t-chip">{caption}</strong>
-        <span>No values are drawn in the scene; the readings are in the inspector.</span>
-        <span className="p3-key"><i className="p3-swatch p3-swatch--steam" />Steam</span>
-        <span className="p3-key"><i className="p3-swatch p3-swatch--feedwater" />Feedwater</span>
-        <span className="p3-key"><i className="p3-swatch p3-swatch--cooling" />Cooling water</span>
-        <span>Drag to turn, right-drag to move, Ctrl or ⌘ with the wheel to zoom, click equipment to inspect it.{still ? ' Motion is off because the system asks for less.' : ''}</span>
-      </div>
+      {gridFocus ? (
+        <div className="p3-legend t-caption">
+          <strong>{caption}</strong>
+          <span>Teal carries power. Amber shows overload. Grey marks idle lines.</span>
+          <span>From back to front: industrial, residential, commercial. Drag to rotate.</span>
+        </div>
+      ) : (
+        <div className="p3-legend t-caption">
+          <strong className="t-chip">{caption}</strong>
+          <span>No values are drawn in the scene; the readings are in the inspector.</span>
+          <span className="p3-key"><i className="p3-swatch p3-swatch--steam" />Steam</span>
+          <span className="p3-key"><i className="p3-swatch p3-swatch--feedwater" />Feedwater</span>
+          <span className="p3-key"><i className="p3-swatch p3-swatch--cooling" />Cooling water</span>
+          <span>Drag to turn, right-drag to move, Ctrl or ⌘ with the wheel to zoom, click equipment to inspect it.{still ? ' Motion is off because the system asks for less.' : ''}</span>
+        </div>
+      )}
     </div>
   )
 }
