@@ -109,11 +109,28 @@ export function TransformerBlocks({ data }: { data: SimTransformer | null }) {
       </InspectorBlock>
     )
   }
+  const spill = data.spill_forecast
   const v = data.view
   const open = data.advice.filter((a) => a.status === 'OPEN')
   const why = v?.reason ?? data.monitor
   return (
     <>
+      {spill && (
+        <InspectorBlock title="Oil leak outlook" origin="DERIVED">
+          <TextRow label="Maintenance advisory" text={{
+            collecting: 'Waiting for a full minute of consistent readings.',
+            steady: 'Oil is steady. Check any remaining spill alarms.',
+            rising: 'Oil is accumulating. Review the simulated leak before the warning limit.',
+            reached: 'Access-area oil has reached the warning limit. Review the spill alarm.',
+            missing: 'Access-area oil reading unavailable.',
+          }[spill.status]} />
+          <InspectorRow label="Access-area limit" value={spill.limit_kg.toString()} unit="kg" />
+          {spill.rate_kg_h != null && <InspectorRow label="Accumulation rate" value={spill.rate_kg_h.toFixed(2)} unit="kg/h" />}
+          {spill.seconds_to_limit != null && (
+            <InspectorRow label="Time to limit at this rate" value={String(spill.seconds_to_limit)} unit="s" />
+          )}
+        </InspectorBlock>
+      )}
       {data.latest_interruption && (
         <InspectorBlock title="Latest transformer outage" origin="SIMULATED">
           <TextRow label="First trip" text={data.latest_interruption.cause} />
