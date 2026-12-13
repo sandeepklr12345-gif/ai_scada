@@ -327,7 +327,7 @@ The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher 
 
 ### Data not included
 
-The 600 MW one-week workbook is not in this repository because it has no recorded licence. The Unit 1 replay, forecasting and sensor scripts expect it at `data/raw/600mw/600 MW unit one-week operating data.xlsx`. If you have your own copy, put it there and check it against `SHA256SUMS` (`python -m scripts.provenance.sha256sums --check`). The simulated plant, the open-data studies and the code run without it.
+The 600 MW one-week workbook is not in this repository because it has no recorded licence. The Unit 1 replay, forecasting and sensor scripts expect it at `data/raw/600mw/600 MW unit one-week operating data.xlsx`. If you have a copy, compare its SHA-256 with `workbook_sha256` in the [benchmark report](reports/forecasting/delta_benchmark.json). The repository checksum file covers only Git-tracked raw data. The simulated plant, the open-data studies and the code run without it.
 
 
 ## Limitations

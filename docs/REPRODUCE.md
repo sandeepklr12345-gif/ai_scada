@@ -8,38 +8,41 @@ What can be checked from a clone alone, what needs the outside input data, and t
 git lfs install
 git clone <repository url>
 cd Ai_Scada
-python -m pip install -r requirements-lock.txt
+python -m pip install -e .
 python -X utf8 -m scripts.provenance.repro_check --tests
 ```
 
-It needs no outside data and no network, and takes two to three minutes with the tests. `.github/workflows/ci.yml` runs the same checks on Linux and Windows, and the frontend lint, token, contrast and build checks, for every pull request and every push to `main`. It checks:
+After installation and Git LFS checkout, the Python checks run offline without external datasets. `.github/workflows/ci.yml` runs the same checks on Linux and Windows, plus the frontend lint, Vitest, token, contrast and build checks and a Docker Compose startup test, for every pull request and every push to `main`. It checks:
 
 | Check | What it proves | What it does not prove |
 |---|---|---|
 | checksums | The tracked raw files (Git LFS) are the bytes listed in `SHA256SUMS` | That the data are correct, only that they are the data that was used |
-| claims | `docs/claims_register.csv` is well formed: 64 claims, known statuses, each run id present | That a claim is true |
-| protocols | Every settings file a report names still has the SHA-256 the report recorded (18 hashes in 17 reports), so the settings are the ones the run used | That the run was done as declared; the reports say that |
+| claims | `docs/claims_register.csv` is well formed: known statuses and required fields | That a claim is true |
+| protocols | Every settings file a report names still has the SHA-256 the report recorded, so the settings are the ones the run used | That the run was done as declared; the reports say that |
 | run ids | Every run id the register cites belongs to a report | |
-| code | For each report, whether the code that made it is unchanged (14 of 17 are; informational, not a failure) | |
-| tests | The whole suite passes (684 tests on 2026-11-26) | That the studies give the same numbers; they need the outside data |
+| code | For each report, whether the code that made it is unchanged (informational) | |
+| tests | The whole suite passes | That the studies give the same numbers; they need the outside data |
 
-Raw files, settings files, reports and the hashed scripts are stored byte for byte (`.gitattributes`, `-text`): their hashes are over raw bytes, and a clone must have those bytes. A clone taken with `GIT_LFS_SKIP_SMUDGE=1` has pointer files in place of the four raw files and the checksum line fails; run `git lfs pull` (or `git lfs checkout`) to fix it.
+Raw files, settings files, reports and the hashed scripts are stored byte for byte (`.gitattributes`, `-text`): their hashes are over raw bytes, and a clone must have those bytes. A clone taken with `GIT_LFS_SKIP_SMUDGE=1` has pointer files in place of tracked raw data and the checksum line fails; run `git lfs pull` (or `git lfs checkout`) to fix it.
 
 ## 2. Re-run a study (needs the outside data)
 
 Each study reads settings written before the run (`config/*.json`), checks the input files against hashes, and writes a report with a run id (UTC time plus 8 hex digits of the code hash) into `reports/`.
 
-**Always pass `--out` to a scratch folder.** The default writes into `reports/` and would replace the committed report. A re-run gets a new time stamp; if the code is unchanged its run id ends in the same 8 digits as the committed report's.
+The [delta benchmark](reports/forecasting/delta_benchmark.json) writes JSON to stdout. Use your own copy of the workbook and check its SHA-256 against `workbook_sha256` before comparing results.
+
+**For scripts that accept `--out`, use a scratch folder.** The default writes into `reports/` and would replace the committed report. A re-run gets a new time stamp; if the code is unchanged its run id ends in the same 8 digits as the committed report's.
 
 `<REGISTER>` is the outage register folder (CEA daily reports, Elexon REMIT, Elia events), `<MERGED>` is the merged project's checkout (it holds the UCI gas-turbine files and the Elia CSVs), `<NETL>` is the NETL EDX folder with `plant_data/`. None of this data is in this repository (see `docs/DATASHEET.md` for sources and licences). Run every command from the repository root with `python -X utf8 -m`.
 
 | Study | Command | Reads | Committed report | Run id | Claims |
 |---|---|---|---|---|---|
-| Unit 1 audit | `scripts.data_audit.unit1_audit --out OUT` | the tracked 600 MW workbook | `reports/data_audit/unit1_audit.*` | `20261119T104156Z-d21534a9` | D07, D10 |
-| Unit 1 forecast vs persistence | `scripts.forecasting_eval.unit1_eval --out OUT` | the tracked 600 MW workbook (1,000 bootstrap draws by default) | `reports/forecasting/unit1_forecast_eval.*` | `20261119T111310Z-770edf73` | R-01, R-02 |
+| Unit 1 audit | `scripts.data_audit.unit1_audit --out OUT` | the excluded 600 MW workbook | `reports/data_audit/unit1_audit.*` | `20261119T104156Z-d21534a9` | D07, D10 |
+| Unit 1 forecast vs persistence | `scripts.forecasting_eval.unit1_eval --out OUT` | the excluded 600 MW workbook (1,000 bootstrap draws by default) | `reports/forecasting/unit1_forecast_eval.*` | `20261119T111310Z-770edf73` | R-01, R-02 |
+| Unit 1 delta benchmark | `scripts.forecasting_eval.delta_benchmark --xlsx "<workbook>"` | the excluded 600 MW workbook | `reports/forecasting/delta_benchmark.json` | `20261213T123212Z-3360b331` | U1-DELTA |
 | Unit 2 audit | `scripts.data_audit.gas_turbine_audit --merged-repo <MERGED> --out OUT` | UCI gas-turbine CSVs | `reports/data_audit/gas_turbine_audit.*` | `20261119T105826Z-f8fd7cf2` | |
 | Unit 2 TEY sensor card | `scripts.virtual_sensors.tey_eval --merged-repo <MERGED> --out OUT` | UCI gas-turbine CSVs, `config/tey_protocol.json` | `reports/virtual_sensors/unit2_tey_card.*` | `20261119T123123Z-69e924b3` | U2-01 to U2-05 |
-| Unit 1 sensor study (steam to power, oxygen, air preheater) | `scripts.virtual_sensors.unit1_sensor_eval --out OUT` | the tracked 600 MW workbook, `config/unit1_sensor_protocol.json` | `reports/virtual_sensors/unit1_sensor_card.*` | `20261123T202000Z-82eae56d` | U1-02 to U1-04 |
+| Unit 1 sensor study (steam to power, oxygen, air preheater) | `scripts.virtual_sensors.unit1_sensor_eval --out OUT` | the excluded 600 MW workbook, `config/unit1_sensor_protocol.json` | `reports/virtual_sensors/unit1_sensor_card.*` | `20261123T202000Z-82eae56d` | U1-02 to U1-04 |
 | Outage register audit | `scripts.data_audit.outage_register_audit --register-dir <REGISTER> [--merged-repo <MERGED>] [--skip-census] --out OUT` | the register; the census needs poppler's `pdftotext` on PATH | `reports/data_audit/outage_register_audit.*` | `20261119T105748Z-6cb3329a` | |
 | Elia risk evaluation | `scripts.outage_risk.evaluate --ods202 <ods202.csv> --ods039 <ods039.csv> --out OUT` | Elia ODS202 and ODS039, snapshot of 2026-10-06 (`config/elia_snapshot.json`) | `reports/outage_risk/elia_risk_evaluation.*` | `20261119T100525Z-79156adb` | E01 to E07, D01 |
 | Elia robustness | `scripts.outage_risk.robustness --ods202 <ods202.csv> --ods039 <ods039.csv> --out OUT` | the same, `config/elia_protocol.json` | `reports/outage_risk/elia_robustness.*` | `20261119T120944Z-45d51270` | E08 to E13 |
