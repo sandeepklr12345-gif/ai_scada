@@ -4,11 +4,9 @@
 
 AI-SCADA is a safe, simulation-only 600 MW steam-plant digital twin with a 4 Hz scheduler, optional Rust IF97 physics via PyO3, an ISA-101-inspired 3D/2D HMI and reproducible studies with verifiable provenance.
 
-**45-second demo** · [Recording guide](docs/media/RECORDING.md) · [Walk through the simulator](docs/AI_SCADA_Project_Report.md#demonstration)
-
-<!-- Replace the demo links above when docs/media/demo.gif is ready.
 ![3D plant telemetry, a stale transformer meter and a locked control loop](docs/media/demo.gif)
--->
+
+**45-second simulator replay** | [Recording guide](docs/media/RECORDING.md) | [Walk through the simulator](docs/AI_SCADA_Project_Report.md#demonstration)
 
 <a id="quick-start"></a>
 
