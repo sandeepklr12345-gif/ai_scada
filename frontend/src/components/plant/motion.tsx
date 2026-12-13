@@ -92,7 +92,7 @@ export function RisingVapor({
   const instances = useRef<THREE.InstancedMesh>(null)
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const puffColor = useMemo(() => new THREE.Color(), [])
-  const texture = useMemo(createVaporTexture, [])
+  const texture = useMemo(() => createVaporTexture(), [])
   useEffect(() => () => texture.dispose(), [texture])
 
   const age = useRef(0)
