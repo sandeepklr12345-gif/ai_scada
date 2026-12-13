@@ -109,6 +109,7 @@ export function TransformerBlocks({ data }: { data: SimTransformer | null }) {
       </InspectorBlock>
     )
   }
+  const outlook = data.thermal_outlook
   const spill = data.spill_forecast
   const v = data.view
   const open = data.advice.filter((a) => a.status === 'OPEN')
@@ -128,6 +129,20 @@ export function TransformerBlocks({ data }: { data: SimTransformer | null }) {
           {spill.rate_kg_h != null && <InspectorRow label="Accumulation rate" value={spill.rate_kg_h.toFixed(2)} unit="kg/h" />}
           {spill.seconds_to_limit != null && (
             <InspectorRow label="Time to limit at this rate" value={String(spill.seconds_to_limit)} unit="s" />
+          )}
+        </InspectorBlock>
+      )}
+      {outlook && (
+        <InspectorBlock title="Insulation ageing outlook" origin="DERIVED">
+          <TextRow label="Thermal review" text={{
+            unavailable: 'Waiting for reliable winding readings and a valid cooling model.',
+            collecting: 'Collecting five consecutive minutes of valid readings.',
+            normal: 'Projected ageing is within one reference day.',
+            accelerated: 'Projected ageing exceeds one reference day. Review loading and cooling trends.',
+          }[outlook.status]} />
+          {outlook.equivalent_hours != null && (
+            <InspectorRow label="Equivalent ageing over 24 h at the recent rate"
+              value={outlook.equivalent_hours.toFixed(2)} unit="h" />
           )}
         </InspectorBlock>
       )}

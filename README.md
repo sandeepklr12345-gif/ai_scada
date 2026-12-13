@@ -9,7 +9,7 @@ AI_SCADA is a power-plant AI project with two halves that share one dashboard:
 
 ## Transformer predictive maintenance
 
-In **Plant**, select **Step-up transformer** to see the cooling monitor, interruption history and **Oil leak outlook**. After one minute of consistent simulated oil accumulation, the inspector estimates time to the configured access-area warning. A changing trend suspends the estimate. The countdown describes the current leak scenario.
+In **Plant**, select **Step-up transformer** to see the cooling monitor, interruption history and **Oil leak outlook**. After one minute of consistent simulated oil accumulation, the inspector estimates time to the configured access-area warning. A changing trend suspends the estimate. The countdown describes the current leak scenario. The insulation outlook projects 24 hours of relative thermal wear from five minutes of valid winding readings.
 
 [Project report and demo](docs/AI_SCADA_Project_Report.md) | [PowerPoint presentation](docs/AI_SCADA_Presentation.pptx) | [Cooling study](reports/simulated_transformer/cooling_study.md)
 
