@@ -1,25 +1,48 @@
 import { useSyncExternalStore } from 'react'
 
-/* Hash routes written by hand. A view belongs to one source, so the source is never a separate setting that could
-   disagree with the page: the simulated plant (#/home, #/plant, #/controls, #/trends, #/sim-forecast, #/health, #/sim-alarms, #/faults, #/sim-checks) or the historical replay
-   (#/overview, #/forecast, #/alarms, #/sensor-cards[/unit1|/unit2],
-   #/outage-risk, #/lineage[/<run id>], #/details). An empty or unknown hash is the home page (#/home),
-   which has its own page frame. */
+// Navigation, titles and source selection all use the same route IDs.
+export const simulationPages = {
+  home: 'Home',
+  plant: 'Plant',
+  grid: 'Grid',
+  controls: 'Controls',
+  trends: 'Trends',
+  'sim-forecast': 'Forecasts',
+  health: 'Machine health',
+  'sim-alarms': 'Alarms',
+  faults: 'Faults',
+  'sim-checks': 'AI checks',
+  'sim-details': 'Details',
+} as const
 
-export type SimViewId = 'home' | 'plant' | 'grid' | 'controls' | 'trends' | 'sim-forecast' | 'health' | 'sim-alarms' | 'faults' | 'sim-checks' | 'sim-details'
-export type ReplayViewId = 'overview' | 'forecast' | 'alarms' | 'sensor-cards' | 'outage-risk' | 'lineage' | 'details'
+export const researchPages = {
+  overview: 'Plant overview',
+  forecast: 'Load forecast',
+  alarms: 'Alarms and decisions',
+  'sensor-cards': 'Sensor cards',
+  'outage-risk': 'Outage risk',
+  lineage: 'Lineage',
+  details: 'Details',
+} as const
+
+export type SimViewId = keyof typeof simulationPages
+export type ReplayViewId = keyof typeof researchPages
 export type ViewId = SimViewId | ReplayViewId
 export type SourceId = 'simulation' | 'replay'
 export type Route = { view: ViewId; param: string | null }
 
-const SIM_VIEWS: readonly ViewId[] = ['home', 'plant', 'grid', 'controls', 'trends', 'sim-forecast', 'health', 'sim-alarms', 'faults', 'sim-checks', 'sim-details']
-const VIEWS: readonly ViewId[] = [...SIM_VIEWS, 'overview', 'forecast', 'alarms', 'sensor-cards', 'outage-risk', 'lineage', 'details']
-export const sourceOf = (view: ViewId): SourceId => (SIM_VIEWS.includes(view) ? 'simulation' : 'replay')
+export const pageTitles = { ...simulationPages, ...researchPages, 'sim-alarms': 'Alarms and log', faults: 'Fault injection' }
+export const sourceOf = (view: ViewId): SourceId => Object.hasOwn(simulationPages, view) ? 'simulation' : 'replay'
 
 export function parseRoute(hash: string): Route {
   const [name, param] = hash.replace(/^#\/?/, '').split('/')
-  const view = VIEWS.find((id) => id === name) ?? 'home'
-  return { view, param: param ? decodeURIComponent(param) : null }
+  const view = Object.hasOwn(pageTitles, name) ? name as ViewId : 'home'
+  try {
+    return { view, param: param ? decodeURIComponent(param) : null }
+  } catch {
+    // A malformed bookmark must not prevent the shell from rendering.
+    return { view, param: null }
+  }
 }
 
 export const hrefOf = (view: ViewId, param?: string | null): string => `#/${view}${param ? `/${encodeURIComponent(param)}` : ''}`

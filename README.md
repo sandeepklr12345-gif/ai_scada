@@ -1,72 +1,68 @@
-# AI_SCADA
+# AI-SCADA
 
-AI_SCADA is a power-plant AI project with two halves that share one dashboard:
+Run a simulated 600 MW coal-fired unit and follow power from the generator through a step-up transformer to three customer zones. The dashboard shows how control changes, equipment faults and maintenance decisions affect generation and delivery.
 
-- **Simulated plant.** A virtual 600 MW-class coal-fired steam unit. It has its own physics, six control loops, alarms, trips and machine wear, plus three AI layers: forecasts, machine health with outage chance, and decision proposals. Operators sign in to run it.
-- **Research (replay).** The published studies. Power forecasting for a real 600 MW unit is run on a historical data replay over MQTT, then FastAPI, then PostgreSQL. It also includes outage-risk, virtual-sensor and fault-detection studies on open data, all under `reports/`.
+[Project report and demo](docs/AI_SCADA_Project_Report.md) | [Presentation](docs/AI_SCADA_Presentation.pptx) | [Dashboard guide](frontend/README.md) | [Reproduce the studies](docs/REPRODUCE.md)
 
-**Safety boundary.** Nothing here connects to a real plant. The replay API has no control path, and the simulator controls only the simulation. The AI never moves a valve: it proposes, and a signed-in operator decides.
-
-## Transformer predictive maintenance
-
-In **Plant**, select **Step-up transformer** to see the cooling monitor, interruption history and **Oil leak outlook**. After one minute of consistent simulated oil accumulation, the inspector estimates time to the configured access-area warning. A changing trend suspends the estimate. The countdown describes the current leak scenario. The insulation outlook projects 24 hours of relative thermal wear from five minutes of valid winding readings.
-
-[Project report and demo](docs/AI_SCADA_Project_Report.md) | [PowerPoint presentation](docs/AI_SCADA_Presentation.pptx) | [Cooling study](reports/simulated_transformer/cooling_study.md)
-
-## Transmission and distribution
-
-Open **Grid** for the simulated 400 kV corridor, receiving station, feeder groups and power balance. The 3D model extends the plant gantry to three customer zones. Instructors can inject individual circuit, station or feeder outages in **Faults**. The [grid demonstration](docs/AI_SCADA_Project_Report.md#grid-demonstration) explains the timing, load assumptions and recovery checks.
-
-## System map
-
-```text
-                         ┌─────────────────────────────────────────┐
-                         │  Dashboard  (React, Vite)  :5173        │
-                         │  Home │ Simulated plant │ Research 🔒   │
-                         └──────────┬──────────────────────┬───────┘
-                                    │                      │
-                 commands + live    │                      │  read-only (passcode token)
-                 state (signed in)  │                      │
-                                    ▼                      ▼
- ┌───────────────────────────────────────────┐   ┌───────────────────────────────────────┐
- │ Simulator service  :8001                  │   │ Replay API (FastAPI)  :8000           │
- │ scripts/simulator/                        │   │ scripts/api/                          │
- │                                           │   │                                       │
- │  engine ──► controls (6 PI loops)         │   │  /forecast ◄── frozen 600 MW models   │
- │    │        alarms, trips, wear           │   │  /decision ◄── decision engine        │
- │    ▼                                      │   │  /runtime, /predictions, /series ─┐   │
- │  plant step ──► thermodynamics (IF97)     │   │  /outage-risk, /lineage,          │   │
- │    │              │                       │   │  /virtual-sensors, /contract      │   │
- │    │              └─► rust/steam (fast    │   │      ▲                            │   │
- │    │                  path, optional)     │   │      └── reports/ (study results) │   │
- │    ▼                                      │   └───────────────────────────────────┼───┘
- │  AI layers: forecast │ outage_ai │ advice │                                       │
- │    │                                      │                                       ▼
- │    ▼                                      │   ┌──────────────────────────────────────┐
- │  store (SQLite history), access (accounts)│   │ PostgreSQL  ai_scada                 │
- └───────────────────────────────────────────┘   │ measurements, ai_predictions         │
-                                                 └──────────────────▲───────────────────┘
-                                                                    │ writes
-   Historical replay CSV ──► MQTT publisher ──► topic ai_scada/scada/600mw ──► AI subscriber
-                                                                     (builds 119 features,
-                                                                      calls /forecast)
-```
+**Simulation only.** The physics engine generates readings. Operator commands affect only the simulator. AI recommendations require human review. A separate, read-only Research workspace replays historical data.
 
 ## Quick start
 
 ### On this computer
 
-Each process listens on 127.0.0.1 only. Run each command from the repository root:
+Use Python 3.11 and Node.js 24 to match CI. From the repository root in PowerShell, install the dependencies once.
+
+```powershell
+python -m venv .venv
+.venv/Scripts/Activate.ps1
+python -m pip install -r requirements-lock.txt
+npm --prefix frontend ci
+```
+
+Start the simulator in that terminal. Open a second terminal at the project root for the dashboard.
 
 | Service | Command | Address |
 |---|---|---|
-| Simulated plant | `python -X utf8 -m scripts.simulator.service` | http://127.0.0.1:8001 |
-| Replay API | `python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000` | http://127.0.0.1:8000 |
-| Dashboard | `npm install` then `npm run dev` in `frontend/` | http://127.0.0.1:5173 |
+| Simulator | `python -X utf8 -m scripts.simulator.service` | http://127.0.0.1:8001 |
+| Dashboard | `npm --prefix frontend run dev` | http://127.0.0.1:5173 |
+| Optional Research API | `python -m uvicorn scripts.api.main:app --host 127.0.0.1 --port 8000` | http://127.0.0.1:8000 |
 
-The simulator pages work without the API, and the Research pages work without the simulator. The Research pages also need the passcode (see [Research passcode](#research-passcode)). Their database-backed views also need PostgreSQL.
+Open **Home** to check generation, alarms and maintenance proposals. To send commands, [create an operator account](#operator-accounts) and sign in on **Controls**. The simulator runs without the historical workbook, GPU, MQTT broker or PostgreSQL. Research uses a [passcode](#research-passcode) and its database views require [PostgreSQL](#postgresql).
 
-### With Docker
+## Explore the simulator
+
+| Page | What to check |
+|---|---|
+| Plant | Select **Step-up transformer** for oil level, cooling, interruptions and maintenance estimates. |
+| Controls | Change setpoints, switch loop modes and pause the simulation. Output entry appears in MANUAL mode. |
+| Grid | Trace the 400 kV circuits through the 400/33/11 kV substation to 80 equivalent feeders. Compare delivered power, losses and unmet demand. |
+| Faults | As an instructor, inject a leak or take one circuit out of service. Follow the [demonstration](docs/AI_SCADA_Project_Report.md#demonstration). |
+| Alarms and AI checks | Review the event log and compare predictions with subsequent simulator outcomes. |
+
+### Transformer predictive maintenance
+
+The oil outlook estimates time to the configured spill warning after a minute of consistent accumulation. The insulation outlook projects 24 hours of equivalent thermal ageing from five minutes of valid readings. Missing or unreliable data can suspend either estimate. Neither forecasts a real failure date. See the [cooling study](reports/simulated_transformer/cooling_study.md).
+
+### Transmission and distribution
+
+The grid model uses simulated transformer export before meter errors. The wider grid absorbs surplus power. At sufficient load, losing one circuit can overload the other and trip the corridor after 30 simulated seconds. The [grid demonstration](docs/AI_SCADA_Project_Report.md#grid-demonstration) covers the assumptions, power balance and recovery.
+
+### System map
+
+```mermaid
+flowchart TD
+  UI["React dashboard"] <-->|Readings and operator commands| Sim["Simulator on port 8001"]
+  Sim --> History["SQLite history"]
+  Sim --> Plant["Thermal plant and transformer"]
+  Plant --> Grid["Transmission and distribution"]
+  UI -->|Read-only Research| API["Replay API on port 8000"]
+  API --> Reports["Models and study results"]
+  API --> DB["PostgreSQL"]
+  CSV["Historical replay"] --> MQTT["MQTT publisher and subscriber"]
+  MQTT --> DB
+```
+
+## Docker alternative
 
 `compose.yaml` runs the same three services in containers on the same addresses, published on 127.0.0.1 only. Stop the local processes first, because they use the same ports.
 
@@ -104,6 +100,7 @@ docker compose up --build -d
 - generator
 - condenser and cooling water
 - feed pump
+- step-up transformer, transmission lines, substation and feeder groups
 
 Steam properties come from IF97. The equations and assumptions are in `docs/simulator_physics.md`. This is an educational simulation, not a validated digital twin of a real unit.
 
@@ -272,35 +269,7 @@ No anomaly detector is bundled, and no code path sends commands to plant equipme
 
 ## Dashboard
 
-`frontend/` is a Vite, React and TypeScript dashboard. Its design is set by `frontend/DESIGN.md` and the tokens in `frontend/design/`. The top bar switches between three areas:
-
-- **Home:** an introduction for visitors.
-- **Simulated plant:**
-  - Plant (3D and drawing views)
-  - Controls
-  - Trends
-  - Forecasts
-  - Machine health
-  - Alarms and log
-  - Fault injection
-  - AI checks
-  - Details
-- **Research** (behind the passcode):
-  - Plant overview, with the replay player and the 3D plant
-  - Load forecast
-  - Alarms and decisions
-  - Sensor cards
-  - Outage risk
-  - Lineage
-  - Details
-
-```powershell
-cd frontend
-npm run build   # type check and production build
-npm run lint
-```
-
-`VITE_API_BASE_URL` and `VITE_SIM_BASE_URL` point the dashboard at another API or simulator address.
+The [frontend guide](frontend/README.md) covers development, checks, service addresses and navigation. The simulation and historical replay use separate services and access controls.
 
 ## Tests and reproducibility
 
@@ -327,125 +296,15 @@ The MQTT checks in `scripts/mqtt/` need a local broker and the replay publisher 
 
 ## File structure
 
-```text
-Ai_Scada/
-├── README.md                      ◄ this file
-├── PRODUCT.md                     product context for the dashboard
-├── LICENSE                        MIT (code only)
-├── SHA256SUMS                     hashes of the raw data files
-├── requirements.txt               Python dependencies
-├── requirements-lock.txt          exact versions used for the checks (Python 3.11.9)
-├── compose.yaml                   Docker: api, simulator, dashboard on 127.0.0.1
-├── start_api.ps1                  start the replay API on loopback
-│
-├── .github/workflows/ci.yml       CI: Python (Ubuntu + Windows) and frontend
-├── docker/
-│   ├── backend.Dockerfile         Rust wheel build stage ─► Python runtime (non-root)
-│   ├── frontend.Dockerfile        node build ─► nginx
-│   └── nginx.conf
-│
-├── config/                        settings and declared study protocols
-│   ├── simulated_plant.json       ─► scripts/simulator/plant.py (equipment assumptions)
-│   ├── simulated_*_protocol.json  ─► simulator AI layer tests
-│   ├── elia_*, elexon_*, cea_*    ─► scripts/outage_risk/
-│   ├── tey_*, unit1_sensor_*      ─► scripts/virtual_sensors/
-│   ├── netl_edx_*                 ─► scripts/fault_detection/
-│   ├── ui_pilot_protocol.json     ─► scripts/ui_pilot/
-│   └── project_paths.py, forecasting_config.py, lane_keys.json
-│
-├── data/raw/                      source data (own licences, see docs/DATASHEET.md)
-│   ├── 600mw/                     ─► 600 MW (Unit 1) models, replay and sensor study
-│   └── uci_ccpp/                  UCI combined-cycle plant data (CC BY 4.0)
-│
-├── models/
-│   ├── forecasting/600mw/         frozen +2/+10/+30 min models + 119-feature manifest ─► /forecast
-│   ├── simulated_forecast/        ─► scripts/simulator/forecast.py
-│   └── simulated_lives/           ─► scripts/simulator/outage_ai.py
-│
-├── rust/steam/                    optional Rust module ai_scada_steam
-│   ├── src/lib.rs                 IF97 states, saturation, drum, plant step ◄─ thermodynamics.py, plant.py
-│   ├── src/coeffs.rs              IF97 coefficients (made by gen_coeffs.py)
-│   └── Cargo.toml, pyproject.toml
-│
-├── scripts/
-│   ├── simulator/                 simulated plant service  :8001
-│   │   ├── service.py             HTTP service ─► engine.py
-│   │   ├── engine.py              time stepping, commands, alarms, trips ─► controls.py, plant.py, wear.py
-│   │   ├── controls.py            six PI loops (AUTO / MANUAL)
-│   │   ├── plant.py               plant physics step ─► thermodynamics.py ─► rust/steam
-│   │   ├── thermodynamics.py      IF97 properties, drum inversion, expansion, pump current
-│   │   ├── wear.py, lives.py      machine wear and simulated lives
-│   │   ├── forecast.py            AI layer 1: forecasts
-│   │   ├── outage_ai.py           AI layer 2: machine health and outage chance
-│   │   ├── advice.py              AI layer 3: proposals for the operator
-│   │   ├── validation.py          live checks of every AI output ─► store.py
-│   │   ├── access.py              operator accounts and roles
-│   │   ├── store.py               SQLite history
-│   │   └── test_*.py
-│   │
-│   ├── api/                       replay API  :8000
-│   │   ├── main.py                FastAPI app ─► all routes below
-│   │   ├── series.py, forecast_scores.py, system_status.py, plant_contract.py
-│   │   ├── outage_risk.py, lineage.py, contract.py ◄─ reports/, docs/claims_register.csv
-│   │   ├── decision_events.py, reviews.py ◄─ scripts/simulator/access.py (shared accounts)
-│   │   ├── research_lock.py       Research passcode
-│   │   └── test_*.py
-│   │
-│   ├── mqtt/                      replay publisher ─► broker ─► AI subscriber ─► /forecast
-│   ├── integration/               runtime feature adapter and builder, source contracts
-│   ├── database/                  PostgreSQL storage helper
-│   ├── decision_support/          decision engine ─► /decision
-│   ├── inference/, modeling/, cleaning/, validation/   forecast pipeline utilities
-│   ├── performance/               runtime benchmark
-│   │
-│   ├── forecasting_eval/          ─► reports/forecasting/
-│   ├── outage_risk/               ─► reports/outage_risk/
-│   ├── virtual_sensors/           ─► reports/virtual_sensors/
-│   ├── fault_detection/           ─► reports/fault_detection/
-│   ├── data_audit/                ─► reports/data_audit/
-│   ├── data_fetch/                Elexon revision download
-│   ├── claims/                    claims register check
-│   ├── provenance/                repro_check, SHA256SUMS
-│   └── ui_pilot/                  dashboard pilot scoring
-│
-├── reports/                       published results (read by the API)
-│   ├── forecasting/  outage_risk/  virtual_sensors/  fault_detection/  data_audit/
-│   └── simulated_forecast/  simulated_lives/
-│
-├── docs/
-│   ├── simulator_physics.md       equations and assumptions of the simulated plant
-│   ├── API_CONTRACT.md            every route and the origin of each field
-│   ├── MODEL_CARD_unit1_forecast.md, SENSOR_CARD_unit2_tey.md
-│   ├── DATASHEET.md               data sources and licences
-│   ├── REPRODUCE.md, BASELINE.md, claims_register.csv
-│   └── FRONTEND_SPEC.md, UI_PILOT.md
-│
-└── frontend/                      dashboard  :5173  ─► :8001 (simulator), :8000 (API)
-    ├── DESIGN.md                  visual system
-    ├── design/                    tokens.json ─► src/design/tokens.css (build-tokens.mjs)
-    ├── scripts/                   token build and contrast check
-    └── src/
-        ├── app/                   shell, top bar, routing, Research lock
-        ├── home/                  Home page
-        ├── sim/                   simulated-plant screens ─► sim client ─► :8001
-        ├── views/                 Research screens ─► api client ─► :8000
-        ├── components/plant/      3D plant (boiler, turbine, generator, condenser...)
-        ├── design/                tokens, theme and shared components
-        └── api/                   API client
-```
-
-Arrows read as "feeds" or "is read by". The root `.gitignore` keeps generated content under `data/` out of git. A clean checkout may need local feature data before the replay workflows can run.
-
-## Setup
-
-```powershell
-python -m venv .venv
-.venv/Scripts/Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements-lock.txt
-```
-
-`requirements-lock.txt` pins the versions the checks ran with (Python 3.11.9). `requirements.txt` gives looser ranges. The MQTT subscriber uses the Paho MQTT 2.x callback API. No GPU libraries are needed.
+| Path | Contents |
+|---|---|
+| [scripts/simulator](scripts/simulator/) | Plant and grid physics, controls, fault scenarios, maintenance models and tests |
+| [frontend](frontend/) | React, TypeScript, Vite and the Three.js plant scene |
+| [scripts/api](scripts/api/) | Research API and replay endpoints |
+| [scripts/mqtt](scripts/mqtt/) | Historical replay publisher and subscriber |
+| [reports](reports/) | Study results, protocols and evaluation metrics |
+| [docs](docs/) | Project report, presentation, physics assumptions and reproducibility guides |
+| [rust/steam](rust/steam/) | Optional accelerated steam calculations |
 
 ### Data not included
 
@@ -457,7 +316,7 @@ The 600 MW one-week workbook is not in this repository because it has no recorde
 - The MQTT publisher replays historical data. It is not live plant SCADA.
 - PostgreSQL holds replay and reference data only.
 - The frozen 600 MW models do not beat persistence on their own test folds.
-- No anomaly or fault detector is bundled. The decision engine acts on a state that the caller supplies.
+- The replay decision engine uses caller-supplied state. The transformer cooling detector runs in the simulator.
 - The simulated plant is an educational model with assumed controls, limits and wear. Its AI results come from simulated failures only.
 - The header's database and replay-feed status come from `/system/status`. The MQTT broker itself is not tested.
 
