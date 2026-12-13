@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { Box, Cylinder, Foundation, InstancedBoxes, SelectionBounds, metal } from './industrial'
+import { Box, Cylinder, Foundation, InstancedBoxes, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import type { BoxPlacement } from './industrial'
 import { rotorRate } from './drive'
 

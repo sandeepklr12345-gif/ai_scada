@@ -47,7 +47,7 @@ function Balance({ grid }: { grid: GridState }) {
 export function GridView() {
   const state = useSimState()
   const [scene, setScene] = useState(webglAvailable)
-  useSceneDrive(dataOf(state))
+  useSceneDrive(scene ? dataOf(state) : null)
   return (
     <SimulatorGate state={state}>
       {({ grid }) => grid ? (

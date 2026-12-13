@@ -17,11 +17,11 @@ export function useSceneDrive(data: SimState | null) {
   const groups = data?.transformer?.groups
   useEffect(() => {
     setTransformerReadings(t)
-    return () => setTransformerReadings()
   }, [t])
   useEffect(() => setCoolerFans(moving && groups ? groups.map((g) => g.running) : null), [moving, groups])
   useEffect(
     () => () => {
+      setTransformerReadings()
       setPlantDrive(null)
       setCoolerFans(null)
     },

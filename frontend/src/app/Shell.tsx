@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { lockResearch, POLL_REPLAY_MS, useResearchLock, useResource } from '../api/client'
 import type { Health, RuntimeLatest, SystemStatus } from '../api/types'
@@ -9,54 +9,32 @@ import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
 import { CommandBar, UnitStrip } from '../sim/parts'
 import { ControlsView } from '../sim/ControlsView'
-import { SimDetailsView } from '../sim/DetailsView'
-import { FaultsView } from '../sim/FaultsView'
-import { HealthView } from '../sim/HealthView'
-import { GridView } from '../sim/GridView'
-import { PlantView } from '../sim/PlantView'
-import { SimAlarmsView } from '../sim/SimAlarmsView'
-import { TrendsView } from '../sim/TrendsView'
-import { SimForecastView } from '../sim/ForecastView'
-import { ValidationView } from '../sim/ValidationView'
-import { Alarms } from '../views/Alarms'
-import { Details } from '../views/Details'
-import { Forecast } from '../views/Forecast'
-import { Lineage } from '../views/Lineage'
-import { OutageRisk } from '../views/OutageRisk'
-import { Overview } from '../views/Overview'
-import { SensorCards } from '../views/SensorCards'
 import { localClock, replayTime } from './format'
 import { ResearchLockScreen } from './ResearchLock'
-import { hrefOf, sourceOf, useRoute } from './route'
+import { hrefOf, pageTitles, researchPages, sourceOf, useRoute } from './route'
 import { TopBar } from './TopBar'
 import { ViewBoundary } from './ViewBoundary'
 import type { Route, ViewId } from './route'
 import './shell.css'
 
-type Item = { view: ViewId; label: string }
-const SIM_PAGES: Item[] = [
-  { view: 'plant', label: 'Plant' },
-  { view: 'grid', label: 'Grid' },
-  { view: 'controls', label: 'Controls' },
-  { view: 'trends', label: 'Trends' },
-  { view: 'sim-forecast', label: 'Forecasts' },
-  { view: 'health', label: 'Machine health' },
-  { view: 'sim-alarms', label: 'Alarms and log' },
-  { view: 'faults', label: 'Fault injection' },
-  { view: 'sim-checks', label: 'AI checks' },
-  { view: 'sim-details', label: 'Details' },
-]
-/** The stored replay views, grouped under "Research" in the top bar and listed here as tabs. */
-const RESEARCH: Item[] = [
-  { view: 'overview', label: 'Plant overview' },
-  { view: 'forecast', label: 'Load forecast' },
-  { view: 'alarms', label: 'Alarms and decisions' },
-  { view: 'sensor-cards', label: 'Sensor cards' },
-  { view: 'outage-risk', label: 'Outage risk' },
-  { view: 'lineage', label: 'Lineage' },
-  { view: 'details', label: 'Details' },
-]
-const TITLES = Object.fromEntries([...SIM_PAGES, ...RESEARCH].map((item) => [item.view, item.label])) as Record<ViewId, string>
+const SimDetailsView = lazy(() => import('../sim/DetailsView').then((m) => ({ default: m.SimDetailsView })))
+const FaultsView = lazy(() => import('../sim/FaultsView').then((m) => ({ default: m.FaultsView })))
+const HealthView = lazy(() => import('../sim/HealthView').then((m) => ({ default: m.HealthView })))
+const GridView = lazy(() => import('../sim/GridView').then((m) => ({ default: m.GridView })))
+const PlantView = lazy(() => import('../sim/PlantView').then((m) => ({ default: m.PlantView })))
+const SimAlarmsView = lazy(() => import('../sim/SimAlarmsView').then((m) => ({ default: m.SimAlarmsView })))
+const TrendsView = lazy(() => import('../sim/TrendsView').then((m) => ({ default: m.TrendsView })))
+const SimForecastView = lazy(() => import('../sim/ForecastView').then((m) => ({ default: m.SimForecastView })))
+const ValidationView = lazy(() => import('../sim/ValidationView').then((m) => ({ default: m.ValidationView })))
+const Alarms = lazy(() => import('../views/Alarms').then((m) => ({ default: m.Alarms })))
+const Details = lazy(() => import('../views/Details').then((m) => ({ default: m.Details })))
+const Forecast = lazy(() => import('../views/Forecast').then((m) => ({ default: m.Forecast })))
+const Lineage = lazy(() => import('../views/Lineage').then((m) => ({ default: m.Lineage })))
+const OutageRisk = lazy(() => import('../views/OutageRisk').then((m) => ({ default: m.OutageRisk })))
+const Overview = lazy(() => import('../views/Overview').then((m) => ({ default: m.Overview })))
+const SensorCards = lazy(() => import('../views/SensorCards').then((m) => ({ default: m.SensorCards })))
+
+const RESEARCH = Object.entries(researchPages).map(([view, label]) => ({ view: view as ViewId, label }))
 
 function View({ route }: { route: Route }): ReactNode {
   switch (route.view) {
@@ -208,7 +186,7 @@ export default function Shell() {
   // The view changes the title and moves focus to the view; the first load leaves focus where the browser puts it, at the top.
   const shown = useRef<ViewId | null>(null)
   useEffect(() => {
-    document.title = `${TITLES[route.view]} · AI-SCADA`
+    document.title = `${pageTitles[route.view]} · AI-SCADA`
     if (shown.current !== null && shown.current !== route.view) main.current?.focus({ preventScroll: true })
     shown.current = route.view
   }, [route.view])
@@ -218,11 +196,13 @@ export default function Shell() {
       <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()} />
       {source === 'simulation' ? <SimulationStatus view={route.view} /> : locked ? null : <ReplayStatus view={route.view} />}
       <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
-        <h1 id="view-title" className="ds-visually-hidden">{TITLES[route.view]}</h1>
+        <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
         {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
         {locked ? <ResearchLockScreen reason={research.reason} /> : (
           <ViewBoundary key={route.view}>
-            <View route={route} />
+            <Suspense fallback={<p role="status">Loading {pageTitles[route.view]}...</p>}>
+              <View route={route} />
+            </Suspense>
           </ViewBoundary>
         )}
       </main>

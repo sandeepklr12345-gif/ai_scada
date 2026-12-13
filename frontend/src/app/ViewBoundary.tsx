@@ -17,7 +17,7 @@ export class ViewBoundary extends Component<{ children: ReactNode }, { message: 
   render() {
     return this.state.message === null ? this.props.children : (
       <div className="vw-failed-view" role="alert">
-        <NotConnected reason={`This view could not be drawn (${this.state.message}). Nothing is shown in its place.`} />
+        <NotConnected reason={`Unable to display this page (${this.state.message}). Reload to retry.`} />
       </div>
     )
   }

@@ -99,7 +99,7 @@ cd frontend
 npm run dev
 ```
 
-1. Open http://127.0.0.1:5173 and sign in as an instructor. Start from a fresh simulation and let it run for at least one minute.
+1. Open [Home](http://127.0.0.1:5173/#/home) and check the unit status. Go to **Controls** and sign in as an instructor. Let a fresh simulation run for at least one minute.
 2. In **Faults**, inject the slow transformer oil leak. For the combined scenario, also inject the stale export meter and low export reading. Record the simulation clock at each injection.
 3. In **Plant → List**, select **Step-up transformer** and return to **3D**. Read **Oil leak outlook**. Around one minute into the leak, expect about 3.6 kg/h and 190 seconds to the limit. Allow for display polling.
 4. Check **Alarms**. The containment indication appears around leak second 114 and the access-area warning around second 250. Stale export readings should be labelled in the inspector.
@@ -110,7 +110,7 @@ npm run dev
 
 1. Open **Grid** with the generator running near 550 MW. The two circuits each carry about 285 A. A typical 375.398 MW local transfer supplies 360 MW after 1.757 MW transmission, 7.435 MW station and 6.206 MW feeder losses.
 2. In **Faults**, inject the simulated circuit B outage. Return to **Grid**. Circuit A now carries about 573 A. The receiving voltage estimate drops from 393.92 to 388.26 kV. The overload countdown shows time remaining while the condition persists.
-3. Observe the corridor trip after 30 simulation seconds. With 360 MW unmet, each additional ten seconds adds 1 MWh of unserved energy. Review the sequence in **Alarms and log**.
+3. Observe the corridor trip after 30 simulation seconds. With 360 MW unmet, each additional ten seconds adds 1 MWh of unserved energy. Review the sequence in **Alarms**.
 4. Clear the circuit B outage. Verify that delivery recovers and the accumulated energy remains visible. Inject only an industrial feeder outage. Residential and commercial customers together receive 210 MW, leaving 150 MW unmet. Clear the outage to restore full service.
 5. Compare **Plant** and **Grid**. The two views show the same simulated substation path. The grid table also works without 3D rendering.
 

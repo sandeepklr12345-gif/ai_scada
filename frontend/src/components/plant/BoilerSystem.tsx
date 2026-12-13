@@ -1,4 +1,5 @@
-import { BoltedFlange, Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, Member, SelectionBounds, metal } from './industrial'
+import { BoltedFlange, Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, Member, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import type { BoxPlacement, CylinderPlacement } from './industrial'
 import { FireboxGlow } from './motion'
 

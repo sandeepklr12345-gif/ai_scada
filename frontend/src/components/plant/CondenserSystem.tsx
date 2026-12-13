@@ -1,4 +1,5 @@
-import { BoltedFlange, Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, SelectionBounds, metal } from './industrial'
+import { BoltedFlange, Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import type { BoxPlacement, CylinderPlacement } from './industrial'
 
 const condenserFins: BoxPlacement[] = Array.from({ length: 17 }, (_, index) => ({

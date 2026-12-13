@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { Box, Cylinder, Foundation, InstancedBoxes, Member, Pipe, SelectionBounds, metal, type BoxPlacement, type Vec3 } from './industrial'
+import { Box, Cylinder, Foundation, InstancedBoxes, Member, Pipe, SelectionBounds, type BoxPlacement, type Vec3 } from './industrial'
+import { metal } from './materials'
 import { FlowingParticles } from './motion'
 
 const coalTransferRoute: Vec3[] = [

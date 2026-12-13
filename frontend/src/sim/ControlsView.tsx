@@ -26,9 +26,9 @@ function Entry(props: { label: string; unit: string; current: number; low: numbe
   const send = (to: number) => sendCommand(action, { ...args, value: Number(to.toFixed(3)) })
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!valid || reason !== null) return
+    if (busy || !valid || reason !== null) return
     void send(value).then((accepted) => {
-      if (accepted) setDraft('')
+      if (accepted) setDraft((currentDraft) => currentDraft === draft ? '' : currentDraft)
     })
   }
   return (
@@ -111,11 +111,13 @@ function Faceplate({ loop, data, target }: { loop: SimLoop; data: SimState; targ
           <CommandButton label="Follow the load curve" action="follow" args={{ loop: loop.id }} blocked={loop.setpoint_source === 'CURVE' ? 'Already following the curve' : null} name={`${loop.title}: follow the load curve`} />
         ) : null}
       </div>
-      <div className="sim-face-set">
-        <span className="t-chip">{loop.output_name}</span>
-        <Entry label={loop.output_name} unit="%" current={loop.output} low={0} high={100} steps={[1, 5]} blocked={sequence ?? (manual ? null : 'Switch to MANUAL to move the valve by hand')} action="output" args={{ loop: loop.id }} />
-      </div>
-      <p className="sim-face-note t-caption">{sequence ?? (manual ? 'MANUAL: valve held by hand.' : 'AUTO: controller moves the valve.')}</p>
+      {manual && (
+        <div className="sim-face-set">
+          <span className="t-chip">{loop.output_name}</span>
+          <Entry label={loop.output_name} unit="%" current={loop.output} low={0} high={100} steps={[1, 5]} blocked={sequence} action="output" args={{ loop: loop.id }} />
+        </div>
+      )}
+      {sequence && <p className="sim-face-note t-caption">{sequence}</p>}
     </article>
   )
 }
@@ -154,7 +156,7 @@ export function ControlsView() {
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
-          <Sheet title="Controls" meta={<span className="t-caption ds-muted">No AI moves a valve.</span>}>
+          <Sheet title="Controls">
             <div className="sim-controls">
               <div className="sim-choice">
                 <span className="t-chip">Unit</span>

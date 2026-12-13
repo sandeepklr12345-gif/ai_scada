@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { Box, InstancedCylinders, Member, SelectionBounds, metal } from './industrial'
+import { Box, InstancedCylinders, Member, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import type { CylinderPlacement } from './industrial'
 import { RisingVapor } from './motion'
 

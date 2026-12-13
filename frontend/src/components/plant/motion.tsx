@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { current, running } from './drive'
@@ -36,7 +36,8 @@ export function FlowingParticles({
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const sample = useMemo(() => new THREE.Vector3(), [])
   const tangent = useMemo(() => new THREE.Vector3(), [])
-  const offsetVector = useMemo(() => new THREE.Vector3(...offset), [offset])
+  const [dx, dy, dz] = offset
+  const offsetVector = useMemo(() => new THREE.Vector3(dx, dy, dz), [dx, dy, dz])
   const travelAxis = useMemo(() => new THREE.Vector3(0, 1, 0), [])
 
   const phase = useRef(0)
@@ -92,12 +93,16 @@ export function RisingVapor({
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const puffColor = useMemo(() => new THREE.Color(), [])
   const texture = useMemo(() => createVaporTexture(), [])
+  useEffect(() => () => texture.dispose(), [texture])
 
   const age = useRef(0)
   useFrame(({ camera }, delta) => {
     const mesh = instances.current
     if (!mesh) return
     const on = running(current[drive])
+    // Avoid rebuilding and uploading invisible instances while the drive is stopped.
+    mesh.visible = on > 0
+    if (!mesh.visible) return
     age.current += Math.min(delta, MAX_DELTA) * speed * Math.max(0.4, current[drive])
     const elapsed = age.current
     for (let i = 0; i < count; i += 1) {
@@ -111,7 +116,7 @@ export function RisingVapor({
         drift[2] * phase + Math.cos(elapsed * 0.74 + i * 1.17) * spread * 0.78,
       )
       dummy.quaternion.copy(camera.quaternion)
-      dummy.rotation.z += sway * 0.055
+      dummy.rotateZ(sway * 0.055)
       const irregular = 1 + turbulence * 0.08
       dummy.scale.set(
         on * radius * (0.92 + phase * 1.9) * irregular,

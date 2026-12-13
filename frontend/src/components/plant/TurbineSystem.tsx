@@ -7,9 +7,9 @@ import {
   Foundation,
   InstancedCylinders,
   SelectionBounds,
-  metal,
   type CylinderPlacement,
 } from './industrial'
+import { metal } from './materials'
 import { rotorRate } from './drive'
 
 const turbineStages = [

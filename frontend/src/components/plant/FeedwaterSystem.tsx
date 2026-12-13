@@ -1,4 +1,5 @@
-import { Box, Cylinder, Foundation, SelectionBounds, metal } from './industrial'
+import { Box, Cylinder, Foundation, SelectionBounds } from './industrial'
+import { metal } from './materials'
 import { RotatingPumpCoupling } from './motion'
 
 function FeedwaterPump({
