@@ -6,13 +6,13 @@ import { useSyncExternalStore } from 'react'
    #/outage-risk, #/lineage[/<run id>], #/details). An empty or unknown hash is the home page (#/home),
    which has its own page frame. */
 
-export type SimViewId = 'home' | 'plant' | 'controls' | 'trends' | 'sim-forecast' | 'health' | 'sim-alarms' | 'faults' | 'sim-checks' | 'sim-details'
+export type SimViewId = 'home' | 'plant' | 'grid' | 'controls' | 'trends' | 'sim-forecast' | 'health' | 'sim-alarms' | 'faults' | 'sim-checks' | 'sim-details'
 export type ReplayViewId = 'overview' | 'forecast' | 'alarms' | 'sensor-cards' | 'outage-risk' | 'lineage' | 'details'
 export type ViewId = SimViewId | ReplayViewId
 export type SourceId = 'simulation' | 'replay'
 export type Route = { view: ViewId; param: string | null }
 
-const SIM_VIEWS: readonly ViewId[] = ['home', 'plant', 'controls', 'trends', 'sim-forecast', 'health', 'sim-alarms', 'faults', 'sim-checks', 'sim-details']
+const SIM_VIEWS: readonly ViewId[] = ['home', 'plant', 'grid', 'controls', 'trends', 'sim-forecast', 'health', 'sim-alarms', 'faults', 'sim-checks', 'sim-details']
 const VIEWS: readonly ViewId[] = [...SIM_VIEWS, 'overview', 'forecast', 'alarms', 'sensor-cards', 'outage-risk', 'lineage', 'details']
 export const sourceOf = (view: ViewId): SourceId => (SIM_VIEWS.includes(view) ? 'simulation' : 'replay')
 

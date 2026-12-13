@@ -13,6 +13,10 @@ In **Plant**, select **Step-up transformer** to see the cooling monitor, interru
 
 [Project report and demo](docs/AI_SCADA_Project_Report.md) | [PowerPoint presentation](docs/AI_SCADA_Presentation.pptx) | [Cooling study](reports/simulated_transformer/cooling_study.md)
 
+## Transmission and distribution
+
+Open **Grid** for the simulated 400 kV corridor, receiving station, feeder groups and power balance. The 3D model extends the plant gantry to three customer zones. Instructors can inject individual circuit, station or feeder outages in **Faults**. The [grid demonstration](docs/AI_SCADA_Project_Report.md#grid-demonstration) explains the timing, load assumptions and recovery checks.
+
 ## System map
 
 ```text

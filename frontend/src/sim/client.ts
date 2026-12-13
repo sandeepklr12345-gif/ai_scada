@@ -19,7 +19,36 @@ export type SimLoop = {
 }
 export type SimAlarm = { id: string; text: string; severity: string; state: 'ACTIVE' | 'CLEARED'; acknowledged: boolean; since_s: number; tag: string; limit: number; value: number }
 export type SimMachine = { id: string; title: string; part: string; service_hours: number; starts: number; failed: boolean; maintenance_hours_left: number | null }
+export type GridState = {
+  export_mw: number
+  other_grid_mw: number
+  sent_mw: number
+  receiving_kv: number | null
+  circuits: boolean[]
+  loading_pct: number
+  amps: number
+  trip_in_s: number | null
+  tripped: boolean
+  station_available: boolean
+  line_loss_mw: number
+  station_loss_mw: number
+  feeder_loss_mw: number
+  delivered_mw: number
+  unserved_mw: number
+  unserved_mwh: number
+  zones: {
+    name: string
+    connected: boolean
+    end_kv: number | null
+    feeders: number
+    demand_mw: number
+    delivered_mw: number
+    loss_mw: number
+    amps: number
+  }[]
+}
 export type SimState = {
+  grid?: GridState
   run: string; running: boolean; fault: string | null; clock_s: number; wear_hours: number; speed: number; wear_factor: number; paused: boolean
   state: UnitState; stage: string | null
   first_out: { id: string; text: string; clock_s: number; value: number | null; limit: number | null } | null

@@ -11,6 +11,8 @@ import CondenserSystem from './CondenserSystem'
 import CoolingSystem from './CoolingSystem'
 import FeedwaterSystem from './FeedwaterSystem'
 import Generator from './Generator'
+import type { GridState } from '../../sim/client'
+import { GridNetwork } from './GridNetwork'
 import StepUpTransformer from './StepUpTransformer'
 import ProcessPipes from './ProcessPipes'
 import TurbineSystem from './TurbineSystem'
@@ -59,7 +61,7 @@ function PaletteSync({ palette }: { palette: PlantPalette }) {
   return null
 }
 
-function PlantControls() {
+function PlantControls({ gridFocus }: { gridFocus: boolean }) {
   const controls = useRef<OrbitControlsImpl>(null)
   const { gl } = useThree()
 
@@ -81,7 +83,7 @@ function PlantControls() {
     <OrbitControls
       ref={controls}
       makeDefault
-      target={[0, 8.4, -0.8]}
+      target={gridFocus ? [32, 3.6, 9.6] : [0, 8.4, -0.8]}
       enableDamping
       dampingFactor={0.08}
       enableRotate
@@ -139,6 +141,8 @@ function PlantModel({
 }
 
 function ThermalPowerPlant({
+  grid,
+  gridFocus = false,
   selection,
   onSelectionChange,
   still = false,
@@ -146,6 +150,8 @@ function ThermalPowerPlant({
   onFirstFrame,
   labels,
 }: {
+  grid?: GridState
+  gridFocus?: boolean
   selection: EquipmentSelection | null
   onSelectionChange: (selection: EquipmentSelection | null) => void
   /** True when the person asked for reduced motion: the scene then draws only when something changes. */
@@ -161,7 +167,7 @@ function ThermalPowerPlant({
   return (
     <Canvas
       camera={{
-        position: [27, 26, 30],
+        position: gridFocus ? [43, 25, 51] : [27, 26, 30],
         fov: 34,
         near: 0.1,
         far: 180,
@@ -211,9 +217,10 @@ function ThermalPowerPlant({
           infiniteGrid
         />
         <PlantModel selected={selection} setSelected={onSelectionChange} />
-        <LabelProjector targets={labels} />
+        {grid && <GridNetwork grid={grid} />}
+        {!gridFocus && <LabelProjector targets={labels} />}
         {onFirstFrame ? <FirstFrame onFrame={onFirstFrame} /> : null}
-        <PlantControls />
+        <PlantControls gridFocus={gridFocus} />
         <PaletteSync palette={palette} />
       </PlantPaletteContext.Provider>
     </Canvas>

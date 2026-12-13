@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
-import { setCoolerFans, setPlantDrive, setTransformerReadings } from '../components/plant/drive'
+import { useSceneDrive } from './useSceneDrive'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { InspectorBlock, InspectorRow, Readout, Sheet } from '../design/components'
 import { saveMode, savedMode, webglAvailable } from '../views/environment'
@@ -70,33 +70,6 @@ const makeTaps = (data: SimState, units: Units): Taps => ({
   waterTemperature: tap(data, units, 'cw_out', 'WATER OUT'),
 })
 
-/** The scene moves with the simulated flows and speeds; it stands still when the plant does, and while time is paused.
-    Each cooler fan turns from its group's running signal only, so a group commanded on but not running stands still. */
-function useSceneDrive(data: SimState | null) {
-  const t = data?.tags
-  const moving = data !== null && !data.paused && data.running
-  useEffect(() => {
-    const share = (value: number | undefined, full: number) => (moving ? Math.max(0, (value ?? 0) / full) : 0)
-    setPlantDrive({
-      boilerLoad: share(t?.coal_flow, 300), steamFlow: share(t?.steam_flow, 2000), turbineSpeed: share(t?.turbine_speed, 3000) * 0.7,
-      feedwaterFlow: share(t?.feedwater_flow, 2000), coalFlow: share(t?.coal_flow, 300), coolingFlow: share(data?.valves.cooling, 100),
-    })
-  }, [t, moving, data?.valves.cooling])
-  const groups = data?.transformer?.groups
-  useEffect(() => {
-    setTransformerReadings(t)
-    return () => setTransformerReadings()
-  }, [t])
-  useEffect(() => setCoolerFans(moving && groups ? groups.map((g) => g.running) : null), [moving, groups])
-  useEffect(
-    () => () => {
-      setPlantDrive(null)
-      setCoolerFans(null)
-    },
-    [],
-  )
-}
-
 function Inspector(props: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null; ahead: Ahead; transformer: SimTransformer | null }) {
   const { id, data, units, health, ahead, transformer } = props
   const { tags, machine: machineId } = READINGS[id]
@@ -137,7 +110,10 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
         </InspectorBlock>
       ) : null}
       {id === 'StepUpTransformer' ? (
-        <TransformerBlocks data={transformer} />
+        <>
+          {data.grid && <a className="t-body-sm" href="#/grid">Follow export to the substation and feeders</a>}
+          <TransformerBlocks data={transformer} />
+        </>
       ) : machine ? (
         <InspectorBlock title="Machine" origin="SIMULATED">
           <InspectorRow label="Wearing part" value={machine.part} />
@@ -232,6 +208,7 @@ export function PlantView() {
                 ) : null}
                 {mode === '3d' ? (
                   <Plant3D
+                    grid={data.grid}
                     selection={selection}
                     onSelect={setSelection}
                     caption="Animation follows the simulation. Nothing here was measured."

@@ -10,6 +10,7 @@ import type { ViewId } from './route'
 const PAGES: { view: ViewId; label: string }[] = [
   { view: 'home', label: 'Home' },
   { view: 'plant', label: 'Plant' },
+  { view: 'grid', label: 'Grid' },
   { view: 'controls', label: 'Controls' },
   { view: 'trends', label: 'Trends' },
   { view: 'sim-forecast', label: 'Forecasts' },

@@ -1,4 +1,4 @@
-# AI-SCADA | Predictive maintenance for a simulated thermal plant
+# AI-SCADA | Thermal generation, predictive maintenance and grid delivery
 
 **Project report and demonstration guide** · [Editable presentation](AI_SCADA_Presentation.pptx) · [Setup](../README.md#quick-start)
 
@@ -6,12 +6,15 @@
 
 AI-SCADA combines a 600 MW-class thermal plant simulator, an interactive 3D dashboard and a separate historical research workspace. The simulator lets an instructor introduce repeatable equipment faults while an operator follows their consequences. The transformer case study asks whether the operator can anticipate a spill warning while a separate export meter stops updating. In six fixed-rate trials, a one-minute trend projected the configured warning 190 seconds ahead. The calculation uses physics-engine readings. Its accuracy depends on the assumed accumulation rate remaining stable.
 
+A second case study follows power through two parallel transmission circuits to 80 equivalent feeders. A sustained single-circuit overload interrupts local supply in this scenario. The dashboard tracks delivery, losses and unserved energy through recovery.
+
 ## Design and data flow
 
 | Layer | Input and computation | Output |
 | --- | --- | --- |
 | Plant | Fuel, steam, turbine, generator and control-loop state advance in one-second steps. | Generator output, equipment readings and operating state |
 | Step-up transformer | Generator output less auxiliary demand supplies a simulated 720 MVA, 21/400 kV transformer. | Export, electrical losses, oil temperature, winding temperature, ageing rate and oil inventory |
+| Transmission and distribution | Two 400 kV circuits carry local demand to a 400/33/11 kV receiving station. | Circuit current, voltage, losses, supply by zone and cumulative energy unserved |
 | Monitoring | Forecasts, simulated machine lives, cooling residuals and access-area oil trends | Maintenance proposals, estimated time to a warning and alarm history |
 | Operator dashboard | React and Three.js render the plant. FastAPI serves simulator state and accepts role-checked simulation commands. | Plant inspector, trends, operator decisions and SQLite history |
 | Research replay | Historical measurements travel through MQTT, a subscriber and the research API to PostgreSQL. | Read-only research views and comparisons with baselines |
@@ -52,10 +55,26 @@ After 60 seconds of leakage, the mass is 0.06 kg. At 0.001 kg/s, the remaining 0
 
 The simulator exposes the result at `GET /sim/transformer` under `spill_forecast`. The fields are `status`, `limit_kg`, `rate_kg_h` and `seconds_to_limit`. A null time means the interface should suppress the countdown. Operators retain control of simulated decisions.
 
+### Transmission and distribution model
+
+The [network model](../scripts/simulator/grid.py) uses the step-up transformer’s simulated electrical export before measurement errors. It allocates enough power for local demand and losses when available. The wider grid takes the surplus at the sending bus. When supply falls short, the available feeder input is divided in proportion to each connected group’s requested input. The model assumes zero imports, a regulated 11 kV bus and two 99% efficient transformation stages.
+
+| Branch | Number in parallel | Demand | Per-phase series impedance per branch |
+| --- | ---: | ---: | ---: |
+| Transmission | 2 | Local demand plus losses | 3.6 + j30 Ω |
+| Industrial | 30 | 150 MW | 0.35 + j0.30 Ω |
+| Residential | 30 | 120 MW | 0.48 + j0.30 Ω |
+| Commercial | 20 | 90 MW | 0.40 + j0.30 Ω |
+
+For a balanced group of n equal branches, with total input P in MW, line voltage V in kV and lagging power factor 0.95, per-branch current in amperes is 1000 P / (√3 n V × 0.95). Real loss in MW is 3 n I² R / 1,000,000. The solver uses the smaller current solution to meet requested delivery. It estimates receiving voltage from the magnitude of the sending phase voltage minus the complex series drop, converted back to line voltage. With no transfer, voltage estimates are withheld.
+
+The simulation records the integral of unmet MW over simulated hours. After 30 continuous seconds above the illustrative 450 A circuit limit, the corridor trips. Restoring both circuits resets that simulated trip. These assumptions represent a balanced steady-state equivalent with a timer. Frequency dynamics, reactive power control, line shunts and detailed transient stability require further modelling.
+
 ## Results and interpretation
 
 | Evaluation | Observed result | Interpretation |
 | --- | --- | --- |
+| [Grid checks](../scripts/simulator/test_grid.py) | All 64 outage combinations across five export levels preserved the real-power balance. | The checks cover allocation, losses and unmet demand for the specified network. |
 | [Cooling study](../reports/simulated_transformer/cooling_study.md) | Thermal detector flagged 59 of 60 radiator-fouling trials and 57 of 60 blocked-cooler trials. It also raised 52 alarms in 3,847 healthy simulated days. | Earlier detection has a false-alarm cost. The separate drift check matters because temperature drift also triggers the thermal detector. |
 | [Paired fault sweep](../reports/simulated_transformer/fault_sweep.csv) | 24 fault trials plus six healthy controls produced 30 expected alarm records. The watched alarms stayed quiet in the paired controls. | A leak has two expected alarms. Row count therefore exceeds fault count. |
 | [Spill forecast](../scripts/simulator/test_transformer_maintenance.py) | Six combinations of 350 and 550 MW with seeds 17, 23 and 31 projected 190 seconds remaining at leak second 60. The warning activated at second 250. | All six share one deterministic leak rate. This checks the implementation across loads and seeds. |
@@ -81,10 +100,18 @@ npm run dev
 5. After 300 simulated seconds, clear the leak and the stale-meter fault. Leave the low reading active. Confirm the power-difference warning returns while the spill persists. Clear the bias and watch the electrical warning clear. Accumulated oil stays in the scenario.
 6. For a second demonstration, stop a leak before the threshold. Check that the countdown disappears. Restart the leak and wait for a new stable trend.
 
+### Grid demonstration
+
+1. Open **Grid** with the generator running near 550 MW. The two circuits each carry about 285 A. A typical 375.398 MW local transfer supplies 360 MW after 1.757 MW transmission, 7.435 MW station and 6.206 MW feeder losses.
+2. In **Faults**, inject the simulated circuit B outage. Return to **Grid**. Circuit A now carries about 573 A. The receiving voltage estimate drops from 393.92 to 388.26 kV. The overload countdown shows time remaining while the condition persists.
+3. Observe the corridor trip after 30 simulation seconds. With 360 MW unmet, each additional ten seconds adds 1 MWh of unserved energy. Review the sequence in **Alarms and log**.
+4. Clear the circuit B outage. Verify that delivery recovers and the accumulated energy remains visible. Inject only an industrial feeder outage. Residential and commercial customers together receive 210 MW, leaving 150 MW unmet. Clear the outage to restore full service.
+5. Compare **Plant** and **Grid**. The two views show the same simulated substation path. The grid table also works without 3D rendering.
+
 ### Reproduction
 
 ```powershell
-python -m pytest -q scripts/simulator/test_transformer_maintenance.py scripts/simulator/test_transformer_mixed_faults.py scripts/simulator/test_transformer_live.py
+python -m pytest -q scripts/simulator/test_grid.py scripts/simulator/test_transformer_maintenance.py scripts/simulator/test_transformer_mixed_faults.py scripts/simulator/test_transformer_live.py
 python -m scripts.simulator.transformer_fault_sweep
 ```
 
