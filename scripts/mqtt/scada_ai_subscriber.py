@@ -17,6 +17,7 @@ from __future__ import annotations
 
 
 import argparse
+import getpass
 
 import json
 
@@ -78,7 +79,9 @@ MQTT_PORT = 1883
 
 MQTT_TOPIC = "ai_scada/scada/600mw"
 
-FASTAPI_URL = "http://127.0.0.1:8000/decision"
+API_BASE = "http://127.0.0.1:8000"
+FASTAPI_URL = API_BASE + "/decision"
+SESSION_URL = API_BASE + "/research/session"
 
 HTTP_TIMEOUT_SECONDS = 10
 
@@ -133,6 +136,7 @@ class ScadaAIMqttSubscriber:
 
 
         self.max_messages = max_messages
+        self.research = requests.Session()
 
         self.adapter = ReplayRuntimeFeatureAdapter600MW()
 
@@ -764,9 +768,8 @@ class ScadaAIMqttSubscriber:
 
         try:
 
-            response = requests.post(
-
-                FASTAPI_URL,
+            response = self.research.post(
+                FASTAPI_URL, allow_redirects=False,
 
                 json={"features": generated_feature_dict},
 
@@ -801,6 +804,10 @@ class ScadaAIMqttSubscriber:
             return
 
 
+
+        if http_status == 401:
+            print("Research session closed. Restart the subscriber to sign in again.", flush=True)
+            self.client.disconnect()
 
         if http_status != 200:
 
@@ -1279,6 +1286,17 @@ class ScadaAIMqttSubscriber:
 
 
 
+def unlock_research(session: requests.Session) -> None:
+    """Use the same short-lived, in-memory Research session as the dashboard."""
+    response = session.post(
+        SESSION_URL, json={"passcode": getpass.getpass("Research passcode: ")},
+        timeout=HTTP_TIMEOUT_SECONDS, allow_redirects=False,
+    )
+    if response.status_code != 200 or not response.json().get("token"):
+        raise RuntimeError("Research sign-in failed. Check the API and Research passcode.")
+    session.headers["X-Research-Token"] = response.json()["token"]
+
+
 def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1325,6 +1343,7 @@ def main() -> None:
 
     try:
 
+        unlock_research(subscriber.research)
         subscriber.client.connect(MQTT_HOST, MQTT_PORT, keepalive=60)
 
         subscriber.client.loop_forever()
@@ -1349,6 +1368,12 @@ def main() -> None:
 
             pass
 
+        if "X-Research-Token" in subscriber.research.headers:
+            try:
+                subscriber.research.post(SESSION_URL + "/end", timeout=HTTP_TIMEOUT_SECONDS, allow_redirects=False)
+            except requests.RequestException:
+                print("Could not close the Research session. It will expire automatically.", flush=True)
+        subscriber.research.close()
         subscriber.print_summary()
 
         print("MQTT connection closed.", flush=True)

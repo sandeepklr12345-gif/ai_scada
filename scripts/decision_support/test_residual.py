@@ -57,3 +57,23 @@ def test_api_runs_frozen_models_and_rules_when_optional_store_is_down(monkeypatc
         assert ("DECISION_EVENT_NOT_STORED" in body["contract"]["quality"]) == bool(count)
         assert body["contract"]["lineage"]["rules_evaluation_run"] is None
         assert set(body["forecast"]) >= {"power_2min", "power_10min", "power_30min"}
+
+
+def test_research_lock_protects_replay_decisions(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from scripts.api import main, research_lock
+
+    lock = research_lock.Lock(tmp_path / "test.json", iterations=1000)
+    lock.set_passcode("test-only")
+    monkeypatch.setattr(research_lock._Wiring, "lock", lock)
+    features = dict.fromkeys(main.forecasting_engine.features, 0.0)
+    features.update(readings())
+    with TestClient(main.app) as client:
+        assert client.post("/decision", json={"features": features}).status_code == 401
+        token = client.post("/research/session", json={"passcode": "test-only"}).json()["token"]
+        client.headers["X-Research-Token"] = token
+        response = client.post("/decision", json={"features": features})
+        assert response.status_code == 200
+        assert response.json()["decision"]["decision_level"] == "LEVEL_1"
+        client.post("/research/session/end")
+        assert client.post("/decision", json={"features": features}).status_code == 401
