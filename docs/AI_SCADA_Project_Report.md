@@ -43,6 +43,12 @@ The plant forecasts eight process values 2, 10 and 30 minutes ahead. The interfa
 
 The cooling monitor fits expected top-oil temperature to healthy simulated history. A cumulative sum of positive temperature deviations indicates sustained overheating relative to the model. A separate winding-to-oil check helps identify reading drift. Commanded and running cooler signals provide a direct check. See the [cooling evaluation](../reports/simulated_transformer/cooling_study.md).
 
+### Insulation ageing outlook
+
+Each second, the simulator converts the winding reading to a relative rate using 2^((temperature − 98) / 6). The inspector averages 300 consecutive valid rates and multiplies by 24 to project the equivalent ageing hours in the next day if that rate continues. More than 24 equivalent hours prompts a review of the simulated loading and cooling trends. A missing model, suspect temperature, invalid oil range, de-energisation or time gap suppresses the estimate.
+
+A constant 92 °C gives 12 equivalent hours, 98 °C gives 24 and 104 °C gives 48. Spending equal time at 92 and 104 °C gives 30 equivalent hours. Averaging the temperatures first would give only 24. The [outlook tests](../scripts/simulator/test_thermal_outlook.py) check these examples, gaps and the low-inventory condition. The result measures relative thermal exposure under the simulated ageing law. A remaining-life estimate would require additional evidence about initial insulation condition and end of life.
+
 ### Forecasting the spill warning
 
 The [oil scenario](../config/transformer_oil.json) starts with 60,000 kg of oil. A 0.01 kg/s leak sends 90% to the containment tray. The remaining 0.001 kg/s accumulates in the access area. The 0.25 kg warning level is a scenario setting.
@@ -111,7 +117,7 @@ npm run dev
 ### Reproduction
 
 ```powershell
-python -m pytest -q scripts/simulator/test_grid.py scripts/simulator/test_transformer_maintenance.py scripts/simulator/test_transformer_mixed_faults.py scripts/simulator/test_transformer_live.py
+python -m pytest -q scripts/simulator/test_thermal_outlook.py scripts/simulator/test_grid.py scripts/simulator/test_transformer_maintenance.py scripts/simulator/test_transformer_mixed_faults.py scripts/simulator/test_transformer_live.py
 python -m scripts.simulator.transformer_fault_sweep
 ```
 

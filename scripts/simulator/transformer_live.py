@@ -29,7 +29,7 @@ from scipy import stats
 from scripts.simulator import transformer as X
 from scripts.simulator import transformer_monitor as M
 from scripts.simulator.engine import GT_TAGS, Engine, Refused
-from scripts.simulator.transformer_maintenance import SpillForecast
+from scripts.simulator.transformer_maintenance import SpillForecast, ThermalOutlook
 
 ROOT = Path(__file__).resolve().parents[2]
 FROZEN = ROOT / "models" / "simulated_transformer" / "cooling_thresholds.json"
@@ -113,6 +113,7 @@ class Cooling:
     under the runner's lock. ``enabled=False`` keeps it off (tests of other parts, and a service without it)."""
 
     def __init__(self, engine: Engine, seed: int, enabled: bool = True, frozen: Path = FROZEN, report: Path = REPORT) -> None:
+        self.thermal_outlook = ThermalOutlook()
         self.spill = SpillForecast(engine.gt_oil.cfg["access_area_warning_kg"])
         self.seed, self.gt_cfg = seed, engine.gt_cfg  # the engine's seed: its transformer's hidden offsets come from it
         self.missing: Optional[str] = None if enabled else "no cooling monitor is connected"
@@ -171,6 +172,13 @@ class Cooling:
             self.minute_has_other_fault = False
             self.minute_extrapolated = False
         self.minute_extrapolated |= e.gt_oil.thermal_model_extrapolated
+        low, high = self.cfg["monitor"]["ranges"]["gt_winding_c"]
+        valid = (e.gt_energised and not self.minute_extrapolated and self.fault is None
+                 and self.view is not None and self.view["status"] in ("NORMAL", "COOLING_WARNING")
+                 and self.view["expected_top_oil_c"] is not None
+                 and self.view["detectors"].get("sensor") is None
+                 and low <= e.tags.get("gt_winding_c", math.nan) <= high)
+        self.thermal_outlook.update(e.clock_s, e.tags.get("gt_ageing_rate"), valid)
         self._faults(e)
         self.minute_has_other_fault |= self.other_transformer_fault
 
@@ -290,7 +298,8 @@ class Cooling:
     def show(self, e: Engine) -> Dict[str, Any]:
         mon = self.cfg["monitor"]
         return {"note": NOTE, "monitor": self.state(), "energised": e.gt_energised,
-                "spill_forecast": self.spill.view(),
+                "spill_forecast": self.spill.view(e.clock_s),
+                "thermal_outlook": self.thermal_outlook.view(e.clock_s),
                 "previous_interruptions": list(e.previous_transformer_interruptions),
                 "latest_interruption": e.transformer_outage_view(),
                 "thermal_model_extrapolated": e.gt_oil.thermal_model_extrapolated,

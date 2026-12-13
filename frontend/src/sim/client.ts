@@ -149,6 +149,10 @@ export type CoolingStudy = {
 }
 type TransformerInterruption = { cause: string; start_s: number; end_s: number | null; pre_trip_mw: number; duration_s: number; estimated_mwh: number }
 export type SimTransformer = {
+  thermal_outlook?: {
+    status: 'unavailable' | 'collecting' | 'normal' | 'accelerated'
+    equivalent_hours: number | null
+  }
   spill_forecast?: {
     status: 'collecting' | 'steady' | 'rising' | 'reached' | 'missing'
     limit_kg: number

@@ -26,10 +26,10 @@ class SpillForecast:
             self.samples.clear()
         self.samples.append(mass_kg)
 
-    def view(self) -> dict:
+    def view(self, clock_s: Optional[float] = None) -> dict:
         result = {"status": "collecting", "limit_kg": self.limit_kg,
                   "seconds_to_limit": None, "rate_kg_h": None}
-        if not self.samples:
+        if not self.samples or (clock_s is not None and self.last_s != clock_s):
             return {**result, "status": "missing"}
         latest = self.samples[-1]
         if latest >= self.limit_kg:
@@ -49,3 +49,31 @@ class SpillForecast:
             return result
         return {**result, "status": "rising", "rate_kg_h": round(slope * 3600, 4),
                 "seconds_to_limit": max(1, round((self.limit_kg - latest) / slope))}
+
+
+class ThermalOutlook:
+    """Project equivalent ageing hours from the last five valid simulation minutes."""
+
+    WINDOW_S = 300
+
+    def __init__(self):
+        self.rates = deque(maxlen=self.WINDOW_S)
+        self.last_s = None
+
+    def update(self, clock_s, rate, valid):
+        if self.last_s is None or clock_s != self.last_s + 1:
+            self.rates.clear()
+        self.last_s = clock_s
+        if not valid or rate is None or not math.isfinite(rate) or rate < 0:
+            self.rates.clear()
+            return
+        self.rates.append(rate)
+
+    def view(self, clock_s):
+        if clock_s != self.last_s or not self.rates:
+            return {"status": "unavailable", "equivalent_hours": None}
+        if len(self.rates) < self.WINDOW_S:
+            return {"status": "collecting", "equivalent_hours": None}
+        # Average the instantaneous rates. Ageing is nonlinear in temperature.
+        hours = 24 * math.fsum(self.rates) / self.WINDOW_S
+        return {"status": "accelerated" if hours > 24 else "normal", "equivalent_hours": hours}
