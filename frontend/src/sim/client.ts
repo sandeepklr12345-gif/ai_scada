@@ -98,6 +98,7 @@ export type SimForecastTag = {
 }
 export type SimForecastWarning = { id: string; tag: string; minutes: number; limit: number; point: number; low: number; high: number; severity: string; text: string }
 export type SimForecast = {
+  run?: string; data_mode?: string
   clock_s: number; state: UnitState; layer: 1; status: string; note: string; horizons_minutes: number[]; origin_clock_s: number | null
   step_minutes: number; model: string
   tags: SimForecastTag[]; warnings: SimForecastWarning[]; limits: Record<'reading' | 'interval' | 'source' | 'live', string>

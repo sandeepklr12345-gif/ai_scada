@@ -18,9 +18,13 @@ function sumMW(values: number[]) {
 export function overviewReadings(state: Resource<SimState>) {
   const snapshot = state.status === 'ok' ? state.data : null
   const data = snapshot?.running ? snapshot : null
+  const unavailable = state.status === 'error' ? 'Disconnected' : snapshot ? 'Simulator stopped' : 'Connecting'
+  return plantReadings(data, unavailable)
+}
+
+export function plantReadings(data: SimState | null, unavailable = 'Unavailable') {
   const grid = data?.grid
   const tags = data?.tags
-  const unavailable = state.status === 'error' ? 'Disconnected' : snapshot ? 'Simulator stopped' : 'Connecting'
   const requested = grid?.zones
   const complete = Array.isArray(requested) && requested.length === zones.length &&
     zones.every(name => requested.some(zone => zone?.name === name))

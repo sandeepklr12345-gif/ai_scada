@@ -1,3 +1,6 @@
+import { forecastEvidence } from './forecastEvidence'
+import { Info } from '../learn/Learning'
+import { glossary } from '../learn/glossary'
 import { ChartFrame, Missing, Page, Section } from '../design/Operator'
 import { dataOf } from '../api/client'
 import { linePath, niceScale } from '../views/chart'
@@ -34,8 +37,8 @@ function FanPlot({ tag, rows, now, origin, size }: FanProps & { size: Size }) {
   const to = now + 30 * 60
   const x = (clock: number) => L + ((clock - from) / (to - from)) * (W - L - R)
   const y = (v: number) => T + (H - T - B) * (1 - (v - scale.lo) / (scale.hi - scale.lo))
-  const last = values.length > 0 ? values[values.length - 1] : null
-  const lastClock = rows.length > 0 ? rows[rows.length - 1].clock_s : now
+  const last = tag.now
+  const lastClock = origin ?? now
   const band = ahead.length > 0 && last !== null
     ? `M${x(lastClock)},${y(last)} ${ahead.map((f) => `L${x(f.at)},${y(f.high)}`).join(' ')} ${[...ahead].reverse().map((f) => `L${x(f.at)},${y(f.low)}`).join(' ')} Z`
     : null
@@ -82,9 +85,9 @@ function FanNumbers({ tag }: { tag: SimForecastTag }) {
       </thead>
       <tbody>
         <tr>
-          <th scope="row" className="dx-body">Now</th>
+          <th scope="row" className="dx-body">At forecast</th>
           <td className="dx-value vw-num">{simValue(tag.now, tag.unit) ?? '–'}</td>
-          <td className="dx-small vw-num">measured</td>
+          <td className="dx-small vw-num">2 min mean</td>
           <td className="dx-small">plant</td>
         </tr>
         {tag.forecasts.map((f) => (
@@ -132,21 +135,19 @@ function Fan(props: FanProps) {
 const errorText = (value: number | null, unit: string) => (value === null ? '–' : `${simValue(value, unit)}`)
 
 function TagTable({ forecast }: { forecast: SimForecast }) {
-  const middle = forecast.horizons_minutes[Math.floor(forecast.horizons_minutes.length / 2)]
   return (
     <div className="vw-scroll" tabIndex={0} role="region" aria-label="Forecasts by tag">
       <table className="vw-table sim-table">
         <thead>
           <tr>
             <th scope="col" className="dx-h3">Value</th>
-            <th scope="col" className="dx-h3 vw-num">Now</th>
+            <th scope="col" className="dx-h3 vw-num">At forecast</th>
             {forecast.horizons_minutes.map((m) => <th key={m} scope="col" className="dx-h3 vw-num">+{m} min</th>)}
-            <th scope="col" className="dx-h3 vw-num">Live error at +{middle} min, AI / persistence</th>
+            {forecast.horizons_minutes.map(m => <th key={'score' + m} scope="col" className="dx-h3 vw-num">+{m} min MAE, AI / persistence</th>)}
           </tr>
         </thead>
         <tbody>
           {forecast.tags.map((tag) => {
-            const live = tag.live.find((l) => l.minutes === middle)
             return (
               <tr key={tag.id}>
                 <th scope="row" className="dx-body">{tag.title} <span className="dx-small">{tag.unit}</span></th>
@@ -161,7 +162,10 @@ function TagTable({ forecast }: { forecast: SimForecast }) {
                     </td>
                   )
                 })}
-                <td className="dx-value vw-num">{live && live.n > 0 ? <>{errorText(live.mae_ai, tag.unit)} / {errorText(live.mae_persistence, tag.unit)} <span className="dx-small">n {live.n}</span></> : <span className="dx-small">none scored yet</span>}</td>
+                {forecast.horizons_minutes.map(m => {
+                  const live = tag.live.find(l => l.minutes === m)
+                  return <td key={'score' + m} className="dx-value vw-num">{live && live.n > 0 ? <>{errorText(live.mae_ai, tag.unit)} / {errorText(live.mae_persistence, tag.unit)} <span className="dx-small">n {live.n}</span></> : <span className="dx-small">none scored yet</span>}</td>
+                })}
               </tr>
             )
           })}
@@ -174,7 +178,7 @@ function TagTable({ forecast }: { forecast: SimForecast }) {
 export function SimForecastView() {
   const state = useSimState()
   const resource = useSim<SimForecast>('forecast', POLL_LOG_MS)
-  const forecast = dataOf(resource)
+  const forecast = forecastEvidence(dataOf(resource), dataOf(state))
   const ids = forecast?.tags.map((t) => t.id).join(',') ?? null
   const series = dataOf(useSim<SimSeries>(ids ? `series?tags=${ids}&minutes=${PAST_MIN}&points=180` : null, POLL_LOG_MS))
   return (
@@ -184,6 +188,7 @@ export function SimForecastView() {
           <Page title="Forecasts" meta="Expected values and uncertainty ranges" />
           <Section title="AI layers"><AiLayers here="sim-forecast" /></Section>
           {!forecast ? (
+            resource.status === 'ok' ? <Missing reason="Waiting for a forecast from this run" /> :
             resource.status === 'error' ? <Missing reason={`Forecasts: ${resource.message}`} /> : <p className="dx-small vw-loading" role="status">Loading forecasts…</p>
           ) : (
             <>
@@ -191,8 +196,15 @@ export function SimForecastView() {
                 <strong className="dx-small">{forecast.status === 'ready' ? 'Forecasting' : 'Not forecasting'}</strong>{' '}
                 {forecast.status === 'ready' ? `Last forecast at ${simClock(forecast.origin_clock_s)} of the simulation clock, one every ${forecast.step_minutes} simulated minutes. ${forecast.model}.` : `${forecast.status.charAt(0).toUpperCase()}${forecast.status.slice(1)}.`}
               </p>
+              <p className="dx-body">Each estimate starts from a two-minute average. Persistence <Info term={glossary.find(t => t.title === 'Persistence')!} /> carries that average forward when the model has no passing test.
+                Mean absolute error (MAE) <Info term={glossary.find(t => t.title === 'Mean absolute error')!} /> compares completed forecasts in the units of the reading. Lower is better. The count shows how many have been scored.</p>
+              <details className="trend-choices">
+                <summary>Where these forecasts come from</summary>
+                <p>The simulator uses {forecast.model}. Review <a className="dx-link" href="#/sim-checks">model checks for this simulator</a>.</p>
+                <p>The separate 600 MW research study found lower average error for persistence at all three horizons. See the <a className="dx-link" href="https://github.com/sandeepklr12345-gif/ai_scada/blob/main/docs/MODEL_CARD_unit1_forecast.md">research model card and chronological benchmark</a>.</p>
+              </details>
               <Section title="Warnings for decision support">
-                {forecast.warnings.length === 0 ? (
+                {forecast.status !== 'ready' ? <p>Forecast warnings unavailable.</p> : forecast.warnings.length === 0 ? (
                   <p className="dx-body vw-note">No forecast crosses an alarm limit. Only forecasts that passed their test can raise a warning.</p>
                 ) : (
                   <ul className="sfc-warnings">
@@ -202,7 +214,7 @@ export function SimForecastView() {
               </Section>
               <Section title="Process values"><TagTable forecast={forecast} /></Section>
               <div className="sim-charts">
-                {forecast.tags.map((tag) => <Fan key={tag.id} tag={tag} rows={series?.rows ?? []} now={data.clock_s} origin={forecast.origin_clock_s} />)}
+                {forecast.tags.map((tag) => <Fan key={tag.id} tag={tag} rows={series?.run === data.run ? series.rows.filter(row => row.clock_s <= data.clock_s) : []} now={data.clock_s} origin={forecast.origin_clock_s} />)}
               </div>
               <ul className="dx-small sfc-notes">
                 {Object.values(forecast.limits).map((text) => <li key={text}>{text}</li>)}

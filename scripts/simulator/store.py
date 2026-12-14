@@ -138,8 +138,10 @@ class Store:
         with self._lock:
             return [dict(r) for r in self._db.execute(sql, args)]
 
-    def events(self, limit: int, kind: Optional[str] = None) -> List[Dict[str, Any]]:
+    def events(self, limit: int, kind: Optional[str] = None, until_s: Optional[float] = None) -> List[Dict[str, Any]]:
         sql, args = "SELECT id, utc, clock_s, kind, text FROM events WHERE run = ?", [self.run]
+        if until_s is not None:
+            sql, args = sql + " AND clock_s <= ?", args + [until_s]
         if kind:
             sql, args = sql + " AND kind = ?", args + [kind]
         return self._rows(sql + " ORDER BY id DESC LIMIT ?", args + [limit])
@@ -149,10 +151,12 @@ class Store:
                           [self.run, limit])
         return [{**r, "args": json.loads(r["args"])} for r in rows]
 
-    def series(self, tags: Sequence[str], since_s: float, points: int) -> List[Dict[str, Any]]:
+    def series(self, tags: Sequence[str], since_s: float, points: int, until_s: Optional[float] = None) -> List[Dict[str, Any]]:
         """At most ``points`` samples, evenly thinned, newest kept. The caller has checked the tag names."""
         with self._lock:
-            ids = [r[0] for r in self._db.execute("SELECT id FROM samples WHERE run = ? AND clock_s >= ? ORDER BY id", (self.run, since_s))]
+            end = float("inf") if until_s is None else until_s
+            ids = [r[0] for r in self._db.execute(
+                "SELECT id FROM samples WHERE run = ? AND clock_s BETWEEN ? AND ? ORDER BY id", (self.run, since_s, end))]
             stride = max(1, -(-len(ids) // points))
             keep = ids[::-1][::stride][::-1]
             if not keep:

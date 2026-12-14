@@ -1,0 +1,30 @@
+.learn-panel {
+  grid-area: 3 / 2; justify-self: end; z-index: 2; width: min(410px, 100%); min-height: 0;
+  padding: 0 20px 24px; overflow: auto; overflow-wrap: anywhere; color: var(--ink);
+  background: var(--surface); border-left: 1px solid var(--line); font-size: 15px; line-height: 1.45;
+  animation: app-enter var(--motion-base) var(--motion-ease);
+}
+.learn-panel header, .learn-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.learn-panel header { position: sticky; top: 0; background: var(--surface); padding-block: 14px; justify-content: space-between; }
+.learn-panel header button { width: 36px; padding: 0; font-size: 20px; }
+.learn-panel section { border-top: 1px solid var(--line); padding-block: 14px; }
+.learn-panel p { margin-block: 8px 12px; }
+.learn-panel label, .learn-panel form { display: block; margin-block: 14px; }
+.learn-panel input { display: block; width: 100%; margin-top: 6px; }
+.app-pages .learn-links { padding: 6px 0; }
+.learn-info {
+  display: inline-grid; place-items: center; vertical-align: middle; border-radius: 50%; width: 23px; height: 23px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); cursor: pointer; font-size: 14px;
+}
+.learn-definition { display: block; font-size: 14px; font-weight: 400; white-space: normal; line-height: 1.4; padding-block: 8px; }
+.dx-top[data-mode="Operator"] ~ main .learn-inline { display: none; }
+@media (max-width: 1279px) { .learn-panel { grid-area: 4 / 1; } }
+@media (max-width: 1000px), (max-height: 640px) {
+  .learn-panel { position: fixed; inset: auto 0 0 auto; max-height: 55dvh; width: 100%; border-top: 1px solid var(--line); }
+  .learn-info { width: 30px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .learn-panel { animation: none; } }
+
+/* Reserve the same grid cell as the drawer so opening it never moves the workspace. */
+@media (min-width: 1280px) and (min-height: 641px) { .app-main { grid-row: 3; } }
+.overview-title { flex-wrap: wrap; gap: 8px; }

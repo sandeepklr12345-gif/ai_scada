@@ -1,3 +1,4 @@
+import { LearnButton } from '../learn/Learning'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SoundControls } from '../sim/AlarmSound'
@@ -83,7 +84,9 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
   function group(name: keyof typeof pages, ids: ViewId[]) {
     return <details key={name} open={ids.includes(view)}>
       <summary><Icon name={name} />{name}</summary>
-      <div>{ids.map(id => link(id))}</div>
+      <div>{ids.map(id => link(id))}
+        {name === 'AI Insights' && !replay && <LearnButton label="Ask the plant" onOpen={() => setDrawer(false)} />}
+      </div>
     </details>
   }
 
@@ -125,6 +128,7 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
         <div>
           {!operator && link('controls')}
           {link('sim-details')}
+          {!replay && <div className="learn-links"><LearnButton label="Glossary" glossary onOpen={() => setDrawer(false)} /></div>}
           <details open={replay}>
             <summary>Research</summary>
             <div>{research.map(id => link(id))}</div>

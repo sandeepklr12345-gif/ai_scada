@@ -172,3 +172,16 @@
 
 .sim-banner a { color: inherit; text-underline-offset: 3px; }
 .sim-banner a:focus-visible, .sim-banner button:focus-visible { outline-color: currentColor; }
+
+.trend-caption { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-block: 10px; }
+.trend-caption input { width: 7rem; }
+.trend-choices { margin-block: 12px; }
+.trend-choices summary { cursor: pointer; font-weight: 500; }
+.trend-choices label { white-space: normal; }
+.trend-linked:focus-visible { outline: 2px solid var(--color-border-focus); }
+.trend-linked .sim-charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.trend-linked .fc-line { stroke-linecap: round; }
+.trend-event { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 5; }
+.trend-linked tr[aria-current] { background: var(--color-surface-raised); }
+.trend-linked .vw-scroll { max-height: 45vh; }
+.dx .trend-range { flex-wrap: wrap; }
