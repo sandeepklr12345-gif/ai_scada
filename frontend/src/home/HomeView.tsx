@@ -5,6 +5,7 @@ import { hrefOf } from '../app/route'
 import { POLL_LOG_MS, simValue, useSim, useSimState } from '../sim/client'
 import type { SimAdvice, SimAlarm, SimHealth, SimHealthMachine, SimSeries, SimState, SimTags } from '../sim/client'
 import { powerChart } from './powerChart'
+import { priority } from '../sim/alarmModel'
 import { meterIssue } from '../sim/telemetry'
 import { overviewReadings } from './overviewReadings'
 import './home.css'
@@ -24,7 +25,8 @@ const SERIES = `series?tags=power,load_target&minutes=${WINDOW_MIN}&points=180`
 const YEAR_H = 8_760
 
 type Units = Map<string, { unit: string; title: string }>
-type Tone = 'alarm' | 'warn'
+type Tone = 'alarm' | 'warn' | 'info'
+const alarmTone = { 1: 'info', 2: 'warn', 3: 'alarm' } as const
 
 /** The page title is the unit's state, in words, with the next step when the operator has one. */
 function headline(data: SimState): { title: string; lead: string; tone: Tone | null; tag: string | null; next: { href: string; text: string } | null } {
@@ -132,7 +134,7 @@ function needsOf(data: SimState, health: SimHealth | null, units: Units): Need[]
   }
   const alarms: Need[] = data.alarms
     .filter((alarm: SimAlarm) => alarm.state === 'ACTIVE')
-    .map((alarm) => ({ key: `a${alarm.id}`, tone: 'alarm', tag: alarm.acknowledged ? 'Alarm' : 'New alarm', title: alarm.text, text: meterIssue(alarm.tag, data.tags) ?? `Now ${amount(alarm.tag, alarm.value)}, limit ${amount(alarm.tag, alarm.limit)}.`, href: hrefOf('sim-alarms'), link: 'See it in Alarms' }))
+    .map((alarm) => ({ key: `a${alarm.id}`, tone: alarmTone[priority(alarm)], tag: alarm.acknowledged ? 'Alarm' : 'New alarm', title: alarm.text, text: meterIssue(alarm.tag, data.tags) ?? `Now ${amount(alarm.tag, alarm.value)}, limit ${amount(alarm.tag, alarm.limit)}.`, href: hrefOf('sim-alarms'), link: 'See it in Alarms' }))
   const advice: Need[] = (health?.advice ?? [])
     .filter((item: SimAdvice) => item.status === 'OPEN')
     .map((item) => ({ key: `p${item.id}`, tone: adviceTone(item), tag: item.level === 'NOW' ? 'AI proposes service within 7 days' : 'AI proposes service within 30 days', title: item.title, text: `${item.text}.`, href: hrefOf('health'), link: 'Accept or reject in Machine health' }))
@@ -201,17 +203,14 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
   const needs = needsOf(data, health, units)
   const open = new Map((health?.advice ?? []).filter((a) => a.status === 'OPEN').map((a) => [a.machine, adviceTone(a)] as const))
   const alarmed = needs.some((need) => need.tone === 'alarm')
-  const tone: Tone | null = head.tone ?? (needs.length === 0 ? null : alarmed ? 'alarm' : 'warn')
+  const warning = needs.some((need) => need.tone === 'warn')
+  const tone = head.tone ?? (alarmed ? 'alarm' : warning ? 'warn' : needs.length ? 'info' : null)
   const count = `${needs.length} open item${needs.length === 1 ? '' : 's'}`
   const tagText = head.tag ?? (needs.length === 0 ? null : count)
   return (
     <>
       <div className="overview-note">
-        {head.tone === 'alarm' ? (
-          <a className="dx-tag dx-tag--alarm" href={hrefOf('sim-alarms')}>{head.title}. {head.lead}</a>
-        ) : data.alarms.some(a => a.state === 'ACTIVE') ? (
-          <a className="dx-tag dx-tag--alarm" href={hrefOf('sim-alarms')}>Active alarms. Review in Alarms</a>
-        ) : <span className="overview-explain">Select a machine to see what it does and how it is running.</span>}
+        <span className="overview-explain">Select a machine to see what it does and how it is running.</span>
         {needs.length > 0 && <button type="button" className="dx-btn" onClick={() => {
           document.getElementById('dx-needs')?.focus()
         }}>{count} to review</button>}

@@ -1,7 +1,9 @@
 import { isStale, meterIssue, seriesTags } from './telemetry'
 import { stateLabel } from '../design/stateLabel'
 import { ChartFrame, Missing, Page, Section } from '../design/Operator'
-import { useState } from 'react'
+import { acknowledgement, acknowledgementBlock, alarmGroups, alarmKey, filters, priority, priorityLabel, tripKey } from './alarmModel'
+import type { AlarmJump, Filter } from './alarmModel'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import type { Resource } from '../api/client'
@@ -9,7 +11,7 @@ import { linePath, niceScale } from '../views/chart'
 import '../views/views.css'
 import { AdviceList } from './advice'
 import { POLL_LOG_MS, digitsOf, simClock, simValue, useSim, useSimState } from './client'
-import type { SimAlarm, SimCommands, SimEvents, SimHealth, SimSeries, SimTags, SimTransformer } from './client'
+import type { SimAlarm, SimState, SimCommands, SimEvents, SimHealth, SimSeries, SimTags, SimTransformer } from './client'
 import { CoolingAdviceList } from './cooling'
 import { CommandButton, LargeDialog, SimulatorGate } from './parts'
 
@@ -17,10 +19,9 @@ const KINDS = ['ALL', 'TRIP', 'ALARM', 'SEQUENCE', 'COMMAND', 'MAINTENANCE', 'AD
 const LIMIT = 200
 const KIND_LEVEL: Record<string, 2 | 3> = { TRIP: 3, ALARM: 2 }
 
-/** Active and new is the strongest mark; the words say it, the colour only repeats it. */
 function AlarmMark({ alarm }: { alarm: SimAlarm }) {
-  const level = alarm.state === 'ACTIVE' && !alarm.acknowledged ? 2 : 1
-  return <span className={`dx-state dx-state--l${level} dx-small`}>{stateLabel(alarm.state)} · {alarm.acknowledged ? 'Acknowledged' : 'New'}</span>
+  const level = alarm.state === 'ACTIVE' ? priority(alarm) : 1
+  return <span className={`dx-state dx-state--l${level} dx-small`}>{stateLabel(alarm.state)} · {alarm.acknowledged ? 'Acknowledged' : alarm.state === 'ACTIVE' ? 'New' : 'Awaiting acknowledgement'}</span>
 }
 
 function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
@@ -41,13 +42,14 @@ const TREND = { w: 1000, h: 400, l: 64, r: 24, t: 16, b: 28 }
 const LEAD_MIN = 10
 
 /** The alarm's tag from a little before the alarm started until now, with the limit it crossed. */
-function AlarmTrend({ alarm, now, issue }: { alarm: SimAlarm; now: number; issue: string | null }) {
+function AlarmTrend({ alarm, now, issue, run }: { run: string; alarm: SimAlarm; now: number; issue: string | null }) {
   const tag = dataOf(useSim<SimTags>('tags', POLL_SLOW_MS))?.tags.find((t) => t.id === alarm.tag)
   const unit = tag?.unit ?? ''
   const minutes = Math.min(1440, Math.ceil((now - alarm.since_s) / 60) + LEAD_MIN)
   const series = useSim<SimSeries>(`series?tags=${seriesTags([alarm.tag])}&minutes=${minutes}&points=400`, 2_000)
-  const rows = dataOf(series)?.rows ?? []
-  const values = rows.map((row) => isStale(alarm.tag, row) ? null : row[alarm.tag] ?? null)
+  const history = dataOf(series)
+  const rows = history && (!history.run || history.run === run) ? history.rows : []
+  const values = rows.map((row) => isStale(alarm.tag, row) || !Number.isFinite(row[alarm.tag]) ? null : row[alarm.tag] ?? null)
   const known = values.filter((v): v is number => v !== null)
   const low = Math.min(alarm.limit, ...known)
   const high = Math.max(alarm.limit, ...known)
@@ -57,13 +59,12 @@ function AlarmTrend({ alarm, now, issue }: { alarm: SimAlarm; now: number; issue
   const from = now - minutes * 60
   const x = (clock: number) => L + ((clock - from) / (now - from)) * (W - L - R)
   const y = (v: number) => T + (H - T - B) * (1 - (v - scale.lo) / (scale.hi - scale.lo))
-  const peak = known.length > 0 ? (alarm.value >= alarm.limit ? Math.max(...known) : Math.min(...known)) : null
   return (
     <ChartFrame
       title={tag?.title ?? alarm.tag}
       unit={unit}
-      connected={rows.length > 1}
-      reason={series.status === 'error' ? `the history route did not answer (${series.message})` : 'loading the history'}
+      connected={known.length > 1}
+      reason={series.status === 'error' ? `the history route did not answer (${series.message})` : history && known.length < 2 ? 'Insufficient verified readings for this run' : 'loading the history'}
       legend={
         <>
           <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value</span>
@@ -87,9 +88,9 @@ function AlarmTrend({ alarm, now, issue }: { alarm: SimAlarm; now: number; issue
         <path className="fc-line fc-line--measured" d={linePath(values, (i) => x(rows[i].clock_s), y)} />
       </svg>
       <dl className="sim-facts">
-        <div><dt className="dx-small">Value now</dt><dd className="dx-value">{issue ?? `${simValue(alarm.value, unit)} ${unit}`}</dd></div>
+        <div><dt className="dx-small">{alarm.state === 'ACTIVE' ? 'Value now' : 'Value at clearance'}</dt><dd className="dx-value">{issue ?? `${simValue(alarm.value, unit)} ${unit}`}</dd></div>
         <div><dt className="dx-small">Alarm limit</dt><dd className="dx-value">{simValue(alarm.limit, unit)} {unit}</dd></div>
-        <div><dt className="dx-small">{alarm.value >= alarm.limit ? 'Highest' : 'Lowest'} in this window</dt><dd className="dx-value">{peak === null ? '–' : `${simValue(peak, unit)} ${unit}`}</dd></div>
+        <div><dt className="dx-small">Range in this window</dt><dd className="dx-value">{simValue(Math.min(...known), unit)} to {simValue(Math.max(...known), unit)} {unit}</dd></div>
         <div><dt className="dx-small">Alarm started</dt><dd className="dx-value">{simClock(alarm.since_s)}, {alarm.state === 'ACTIVE' ? 'still active' : 'cleared'}, {alarm.acknowledged ? 'acknowledged' : 'not acknowledged'}</dd></div>
       </dl>
     </ChartFrame>
@@ -101,48 +102,107 @@ const missing = (resource: Resource<unknown>, what: string) =>
 
 const argsText = (args: Record<string, unknown>) => Object.entries(args).map(([key, value]) => `${key}=${String(value)}`).join(', ')
 
-export function SimAlarmsView() {
+type Investigation = Extract<AlarmJump, { view: 'sim-alarms' }>
+
+function AlarmList({ data, jump }: { data: SimState; jump?: Investigation }) {
+  const [filter, setFilter] = useState<Filter>('All alarms')
+  const [opened, setOpened] = useState<string | null>(null)
+  const detail = useRef<HTMLDivElement>(null)
+  const groups = alarmGroups(data, filter)
+  const chart = data.alarms.find(a => alarmKey(data.run, a) === opened)
+  const target = jump && jump.run === data.run ? jump.occurrence : null
+  const trip = data.state === 'TRIPPED' && (!jump || target === tripKey(data))
+  const selected = data.alarms.find(a => alarmKey(data.run, a) === target)
+  const [previous, setPrevious] = useState(jump)
+  if (previous !== jump) {
+    setPrevious(jump)
+    setFilter('All alarms')
+  }
+  useEffect(() => { if (jump) detail.current?.focus() }, [jump])
+
+  return (
+    <Section title="Alarms now">
+      {(jump || trip) && (
+        <div ref={detail} tabIndex={-1} className="sim-investigation" aria-label="Investigation" role="region">
+          {trip ? (
+            <>
+              <strong>Unit trip · {data.first_out?.text ?? 'First cause unavailable'}</strong>
+              <p>First out at {simClock(data.first_out?.clock_s) ?? 'unknown time'}. Review the event log and <a href="#/controls">unit controls</a>. Trips have no acknowledgement.</p>
+            </>
+          ) : selected ? (
+            <>
+              <strong>{priorityLabel(selected)} · {selected.text}</strong>
+              <p>{stateLabel(selected.state)} · Started at {simClock(selected.since_s)} · {selected.acknowledged ? 'Acknowledged' : 'Not acknowledged'}</p>
+              <button type="button" className="dx-btn" onClick={() => setOpened(target)}>View alarm trend</button>
+            </>
+          ) : <p>This occurrence is no longer listed. Review the current alarms and event log.</p>}
+        </div>
+      )}
+      <div className="sim-alarm-heading">
+        <div className="dx-toggle" role="group" aria-label="Filter alarms">
+          {filters.map(value => (
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>
+          ))}
+        </div>
+        <span className="dx-small">{data.alarms.filter(a => a.state === 'ACTIVE').length} active across all filters</span>
+      </div>
+      {groups.length === 0 ? (
+        <p className="dx-body vw-note">{data.alarms.length ? 'No alarms match this filter.' : 'No alarm is active or waiting to be acknowledged.'}</p>
+      ) : (
+        <Table caption="Alarms now" head={['Since', 'Priority', 'State', 'Alarm', 'Value', 'Limit', 'Tag', 'Acknowledge']}>
+          {groups.map(group => (
+            <Fragment key={group.key}>
+              {group.alarms.length > 1 && (
+                <tr className="sim-incident"><th colSpan={8}>Transformer cooling · Supply lost · {group.alarms.length} related alarms</th></tr>
+              )}
+              {group.alarms.map(alarm => {
+                const key = alarmKey(data.run, alarm)
+                return (
+                  <tr key={key} className="sim-row--open" onClick={() => setOpened(key)}>
+                    <td className="dx-value-sm">{simClock(alarm.since_s)}</td>
+                    <td><span className={`dx-state dx-state--l${alarm.state === 'ACTIVE' ? priority(alarm) : 1} dx-small`}>{priorityLabel(alarm)}</span></td>
+                    <td><AlarmMark alarm={alarm} /></td>
+                    <td><button type="button" className="sim-rowbutton dx-body" onClick={event => { event.stopPropagation(); setOpened(key) }} title="Click to see its trend">{alarm.text}</button></td>
+                    <td className="dx-value">{meterIssue(alarm.tag, data.tags) ?? alarm.value}{alarm.state === 'CLEARED' && ' at clearance'}</td>
+                    <td className="dx-value-sm">{alarm.limit}</td>
+                    <td className="dx-tag-text">{alarm.tag}</td>
+                    <td onClick={event => event.stopPropagation()}>{alarm.acknowledged ? <span className="dx-small">Acknowledged</span>
+                      : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" blocked={acknowledgementBlock(data.run, alarm)} args={acknowledgement(data.run, alarm)} />}</td>
+                  </tr>
+                )
+              })}
+            </Fragment>
+          ))}
+        </Table>
+      )}
+      <LargeDialog title={chart?.text ?? 'Alarm'} open={!!chart} onClose={() => setOpened(null)}>
+        {() => chart ? <AlarmTrend alarm={chart} now={data.clock_s} run={data.run} issue={meterIssue(chart.tag, data.tags)} /> : null}
+      </LargeDialog>
+    </Section>
+  )
+}
+
+export function SimAlarmsView({ jump }: { jump?: Investigation } = {}) {
   const state = useSimState()
   const [kind, setKind] = useState<(typeof KINDS)[number]>('ALL')
-  const [opened, setOpened] = useState<string | null>(null)
   const events = useSim<SimEvents>(`events?limit=${LIMIT}${kind === 'ALL' ? '' : `&kind=${kind}`}`, POLL_LOG_MS)
   const commands = useSim<SimCommands>(`commands?limit=${LIMIT}`, POLL_LOG_MS)
   const health = useSim<SimHealth>('health', POLL_LOG_MS)
   const healthData = dataOf(health)
   const transformer = useSim<SimTransformer>('transformer', POLL_LOG_MS)
   const transformerData = dataOf(transformer)
-  const eventRows = dataOf(events)?.events
-  const commandRows = dataOf(commands)?.commands
+  const run = dataOf(state)?.run
+  const log = dataOf(events)
+  const audit = dataOf(commands)
+  const eventRows = !log?.run || log.run === run ? log?.events : undefined
+  const commandRows = !audit?.run || audit.run === run ? audit?.commands : undefined
   return (
     <SimulatorGate state={state}>
       {(data) => (
         <div className="sim-view">
           <Page title="Alarms and log" />
 
-          <Section title="Alarms now">
-            {data.alarms.length === 0 ? (
-              <p className="dx-body vw-note">No alarm is active or waiting to be acknowledged.</p>
-            ) : (
-              <Table caption="Alarms now" head={['Since', 'State', 'Alarm', 'Value', 'Limit', 'Tag', 'Acknowledge']}>
-                {data.alarms.map((alarm) => (
-                  <tr key={alarm.id} className="sim-row--open" onClick={() => setOpened(alarm.id)}>
-                    <td className="dx-value-sm">{simClock(alarm.since_s)}</td>
-                    <td><AlarmMark alarm={alarm} /></td>
-                    <td><button type="button" className="sim-rowbutton dx-body" onClick={(event) => { event.stopPropagation(); setOpened(alarm.id) }} title="Click to see its trend">{alarm.text}</button></td>
-                    <td className="dx-value">{meterIssue(alarm.tag, data.tags) ?? alarm.value}</td>
-                    <td className="dx-value-sm">{alarm.limit}</td>
-                    <td className="dx-tag-text">{alarm.tag}</td>
-                    <td onClick={(event) => event.stopPropagation()}>{alarm.acknowledged ? <span className="dx-small">done</span> : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" args={{ alarm: alarm.id }} />}</td>
-                  </tr>
-                ))}
-              </Table>
-            )}
-            {/* Shown while its alarm is listed: an alarm that leaves the list closes its chart. */}
-            {(() => {
-              const alarm = data.alarms.find((a) => a.id === opened)
-              return <LargeDialog title={alarm?.text ?? 'Alarm'} open={alarm !== undefined} onClose={() => setOpened(null)}>{() => (alarm ? <AlarmTrend alarm={alarm} now={data.clock_s} issue={meterIssue(alarm.tag, data.tags)} /> : null)}</LargeDialog>
-            })()}
-          </Section>
+          <AlarmList key={data.run} data={data} jump={jump} />
 
           <Section title="AI advice" aside={<a className="vw-link dx-small" href="#/health">Open Machine health</a>}>
             {healthData ? <AdviceList health={healthData} limit={5} empty="No proposal since the simulator started." /> : missing(health, 'AI advice')}

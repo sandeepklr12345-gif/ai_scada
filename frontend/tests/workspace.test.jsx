@@ -139,3 +139,27 @@ test('overview keeps trip cause and alarm route ahead of the scene without grant
   expect(trip.compareDocumentPosition(view) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(sim.write).not.toHaveBeenCalled()
 })
+
+test('acknowledged critical alert remains visible and Locate and Investigate are read-only', async () => {
+  history.replaceState(null, '', '#/home')
+  sim.desk.mockReturnValue(guest)
+  const critical = { id: 'gt_winding_high', severity: 'CRITICAL', occurrence: 8, since_s: 7,
+    tag: 'gt_winding_c', text: 'Winding hot', state: 'ACTIVE', acknowledged: true, value: 145, limit: 125 }
+  sim.state.mockReturnValue({ ...plant, data: { ...plant.data, alarms: [critical] } })
+  const { rerender } = render(<Shell />)
+  expect(screen.getByRole('alert')).toHaveTextContent(/Critical .*Winding hot .*Acknowledged/)
+  fireEvent.click(button('Locate Step-up transformer'))
+  fireEvent(window, new HashChangeEvent('hashchange'))
+  expect(await screen.findByText(/Raises voltage/, {}, { timeout: 5000 })).toBeVisible()
+  expect(screen.getByRole('alert')).toBeVisible()
+  fireEvent.click(button('Investigate'))
+  fireEvent(window, new HashChangeEvent('hashchange'))
+  expect(await screen.findByRole('region', { name: 'Investigation' }, { timeout: 5000 })).toHaveTextContent('Winding hot')
+  expect(button('View alarm trend')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Acknowledge:/ })).toBeNull()
+  sim.state.mockReturnValue({ status: 'error', message: 'Disconnected', at: new Date() })
+  rerender(<Shell />)
+  expect(screen.getByText(/Alarm monitoring unavailable/)).toBeVisible()
+  expect(screen.queryByText('Winding hot')).toBeNull()
+  expect(sim.write).not.toHaveBeenCalled()
+})

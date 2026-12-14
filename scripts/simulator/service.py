@@ -187,6 +187,17 @@ class Runner:
         with self.lock:
             command_id = self.store.begin_command(self.engine.clock_s, operator, action, args)
             try:
+                # Validate the displayed occurrence under the same lock as the write. Keep the
+                # original arguments in the audit record, including refusals. Older clients
+                # may still submit the original alarm-only command.
+                if action == "acknowledge" and ("run" in args or "occurrence" in args):
+                    alarm_id = args.get("alarm")
+                    alarm = self.engine.alarms.get(alarm_id) if isinstance(alarm_id, str) else None
+                    if (set(args) != {"alarm", "run", "occurrence"} or args["run"] != self.store.run
+                            or type(args["occurrence"]) is not int or alarm is None
+                            or alarm.get("occurrence") != args["occurrence"] or alarm["acknowledged"]):
+                        raise Refused("The alarm changed. Review the current occurrence before acknowledging.")
+                    args = {"alarm": alarm_id}
                 if action == "advice":
                     text, result = self.advisor.decide(self.engine, operator, args), "ACCEPTED"
                 elif action == "cooling_advice":

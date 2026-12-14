@@ -1,4 +1,5 @@
 import { equipmentSignals, type Markers } from './equipmentSignals'
+import type { AlarmJump } from './alarmModel'
 import { meterIssue } from './telemetry'
 import { GroupRows, Measurement, Page, Reading } from '../design/Operator'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -176,7 +177,9 @@ function EquipmentList({ data, units, selected, onSelect, markers }: { markers: 
   )
 }
 
-export function PlantView({ overview = false }: { overview?: boolean }) {
+export function PlantView({ overview = false, jump }: {
+  overview?: boolean; jump?: Extract<AlarmJump, { view: 'plant' }>
+}) {
   const [camera, setCamera] = useState<CameraHandle | null>(null)
   const [labels, setLabels] = useState(true)
   const [inspecting, setInspecting] = useState(false)
@@ -203,6 +206,16 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
     [forecast],
   )
   const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
+  const run = dataOf(state)?.run
+  const locate = jump && jump.run === run ? jump : undefined
+  const [located, setLocated] = useState<typeof locate>()
+  if (locate && locate !== located) {
+    setLocated(locate)
+    setSelection({ id: locate.machine })
+  }
+  useEffect(() => {
+    if (locate) workspace.current?.querySelector<HTMLElement>('.ovw-inspector-toggle')?.focus()
+  }, [locate])
   const transformer = dataOf(useSim<SimTransformer>(selection.id === 'StepUpTransformer' ? 'transformer' : null, POLL_LOG_MS)) ?? null
   const webgl = webglAvailable()
   const [mode, setMode] = useState<PlantMode>(() => {
@@ -336,7 +349,7 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
                 {inspector(data)}
               </aside>
             ) : (
-              <InspectorPanel reveal={selection.id}>
+              <InspectorPanel reveal={selection.id} request={locate}>
                 {inspector(data)}
               </InspectorPanel>
             )}
