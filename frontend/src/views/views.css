@@ -31,7 +31,7 @@
 .vw-strip dd { margin: 0; }
 .vw-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-xl); margin: var(--space-md) 0; }
 .vw-search { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-text-secondary); }
-.vw-search input, .vw-search select { padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); color: var(--color-text-primary); font: inherit; }
+.vw-search input, .vw-search select { padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface-panel); color: var(--color-text-primary); font: inherit; }
 .vw-details { margin-top: var(--space-xl); border-top: 1px solid var(--color-border-default); }
 .vw-details summary { padding: var(--space-sm) 0; cursor: pointer; }
 .vw-details .vw-search { margin: var(--space-sm) 0; }
@@ -81,10 +81,16 @@
 .vw-draw { position: relative; margin-top: var(--space-md); overflow: hidden; border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-surface-panel); }
 .vw-draw svg { display: block; width: 100%; height: auto; }
 .vw-readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: var(--space-2xl); margin-top: var(--space-md); }
-.vw-eqlist { display: grid; gap: 0; margin: var(--space-md) 0 0; padding: 0; overflow: hidden; list-style: none; border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-surface-panel); }
-.vw-eqitem { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-lg); padding: var(--space-sm) var(--space-md); border: 0; border-bottom: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; }
-.vw-eqitem[aria-pressed='true'] { background: var(--color-surface-raised); box-shadow: inset 2px 0 0 var(--color-accent-fill), inset -2px 0 0 var(--color-accent-fill); }
-.vw-eqreading { display: flex; align-items: baseline; gap: var(--space-sm); color: var(--color-text-secondary); }
+.vw-eqlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: var(--space-md) 0 0; padding: 0; list-style: none; }
+.vw-eqitem {
+  display: flex; flex-wrap: wrap; width: 100%; min-height: 44px; align-items: center;
+  justify-content: space-between; gap: var(--space-2xs) var(--space-lg); padding: var(--space-sm) var(--space-lg);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-full);
+  background: var(--color-surface-panel); color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.vw-eqitem[aria-pressed='true'] { background: var(--color-fill-strong); color: var(--color-text-on-strong); }
+.vw-eqreading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); color: var(--color-text-secondary); }
+.vw-eqitem[aria-pressed='true'] .vw-eqreading { color: inherit; }
 
 /* Alarms */
 .alm { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-2xl); align-items: start; }

@@ -27,17 +27,17 @@ const GRAPHIC = 3
 const pairs = [
   ...['text/primary', 'text/secondary', 'text/muted'].flatMap((fg) => surfaces.map((bg) => [fg, bg, TEXT])),
   ['text/on-strong', 'fill/strong', TEXT],
-  ...['accent/text'].flatMap((fg) => surfaces.map((bg) => [fg, bg, TEXT])),
+  ...['accent/text', 'quality/fg', 'severity/l2-fg', 'severity/l3-fg'].flatMap((fg) => surfaces.map((bg) => [fg, bg, TEXT])),
   ['severity/l2-fg', 'severity/l2-bg', TEXT],
   ['severity/l3-fg', 'severity/l3-bg', TEXT],
   ['quality/fg', 'quality/bg', TEXT],
-  ...['border/strong', 'severity/l2-border', 'severity/l3-border', 'quality/border'].flatMap((fg) => surfaces.map((bg) => [fg, bg, GRAPHIC])),
+  ...['border/control', 'border/strong', 'severity/l2-border', 'severity/l3-border', 'quality/border'].flatMap((fg) => surfaces.map((bg) => [fg, bg, GRAPHIC])),
   ...['border/focus'].flatMap((fg) => surfaces.map((bg) => [fg, bg, GRAPHIC])),
   ['severity/l2-border', 'severity/l2-bg', GRAPHIC],
   ['severity/l3-border', 'severity/l3-bg', GRAPHIC],
   ['quality/border', 'quality/bg', GRAPHIC],
   ...['series/measured', 'series/forecast', 'series/residual', 'flow/steam', 'flow/feedwater', 'flow/cooling', 'flow/coal'].flatMap((fg) =>
-    ['surface/inset', 'surface/page'].map((bg) => [fg, bg, GRAPHIC]),
+    surfaces.map((bg) => [fg, bg, GRAPHIC]),
   ),
 ]
 
