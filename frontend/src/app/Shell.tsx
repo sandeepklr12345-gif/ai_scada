@@ -5,13 +5,14 @@ import type { Health, RuntimeLatest, SystemStatus } from '../api/types'
 import type { Resource } from '../api/client'
 import { StatusMenu } from '../design/components'
 import type { ConnectionState } from '../design/components'
-import { POLL_LOG_MS, simClock, useSim, useSimState } from '../sim/client'
+import { POLL_LOG_MS, simClock, useCommandDesk, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
-import { CommandBar, UnitStrip } from '../sim/parts'
+import { CommandBar, EmergencyStop, UnitStrip } from '../sim/parts'
+import { HomeView } from '../home/HomeView'
 import { ControlsView } from '../sim/ControlsView'
 import { localClock, replayTime } from './format'
 import { ResearchLockScreen } from './ResearchLock'
-import { hrefOf, pageTitles, researchPages, sourceOf, useRoute } from './route'
+import { pageTitles, sourceOf, useRoute } from './route'
 import { TopBar } from './TopBar'
 import { ViewBoundary } from './ViewBoundary'
 import type { Route, ViewId } from './route'
@@ -34,10 +35,9 @@ const OutageRisk = lazy(() => import('../views/OutageRisk').then((m) => ({ defau
 const Overview = lazy(() => import('../views/Overview').then((m) => ({ default: m.Overview })))
 const SensorCards = lazy(() => import('../views/SensorCards').then((m) => ({ default: m.SensorCards })))
 
-const RESEARCH = Object.entries(researchPages).map(([view, label]) => ({ view: view as ViewId, label }))
-
 function View({ route }: { route: Route }): ReactNode {
   switch (route.view) {
+    case 'home': return <HomeView />
     case 'grid': return <GridView />
     case 'forecast': return <Forecast />
     case 'alarms': return <Alarms />
@@ -107,11 +107,6 @@ function ReplayStatus({ view }: { view: ViewId }) {
   return (
     <div className="app-sub">
       <div className="app-sub-row">
-        <nav className="app-tabs" aria-label="Research pages">
-          {RESEARCH.map((item) => (
-            <a key={item.view} href={hrefOf(item.view)} aria-current={item.view === view ? 'page' : undefined}>{item.label}</a>
-          ))}
-        </nav>
         {/* The overview carries its own replay clock, next to the plant it dates. */}
         {view === 'overview' ? <span className="app-sub-push" /> : (
           <Facts facts={[
@@ -142,16 +137,21 @@ function simulatorPill(state: Resource<SimState>, lagging: boolean): Pill {
   return { state: 'online', note: lagging ? 'running behind' : undefined }
 }
 
-/** Pages where the operator can send a command; the name field shows only there. */
+/** Keep sign-in forms on command pages. Signed-in users can sign out from any simulator view. */
 const COMMAND_VIEWS: ReadonlySet<ViewId> = new Set(['controls', 'faults', 'health', 'sim-alarms'])
 
 function SimulationStatus({ view }: { view: ViewId }) {
   const state = useSimState()
+  const { operator } = useCommandDesk()
   const status = useSim<SimStatus>('status', POLL_LOG_MS)
   return (
     <div className="app-sub">
       <div className="app-sub-row">
         {state.status === 'ok' ? <UnitStrip data={state.data} /> : null}
+        {!operator && !COMMAND_VIEWS.has(view) && <span className="app-guest">Read-only</span>}
+        {operator && view !== 'controls' && state.status === 'ok' && (
+          <EmergencyStop key={`${view}-${state.data.run}-${operator.id}-${state.data.state}`} state={state.data.state} />
+        )}
         <Facts facts={[
           { label: 'Simulation clock', value: state.status === 'ok' ? simClock(state.data.clock_s) : null },
           { label: 'Updated', value: state.status === 'ok' ? localClock(state.at) : null },
@@ -161,12 +161,12 @@ function SimulationStatus({ view }: { view: ViewId }) {
       {state.status === 'ok' && state.data.grid && view !== 'grid' && (
         state.data.grid.tripped || state.data.grid.trip_in_s !== null || state.data.grid.unserved_mw > 0.01
       ) && (
-        <a className="t-body-sm" href="#/grid">
+        <a className="dx-link dx-small" href="#/grid">
           {state.data.grid.tripped ? 'Grid corridor tripped' : state.data.grid.trip_in_s !== null
             ? 'Grid circuit overloaded' : 'Grid demand unmet'} · View grid
         </a>
       )}
-      {COMMAND_VIEWS.has(view) ? <CommandBar /> : null}
+      {operator || COMMAND_VIEWS.has(view) ? <CommandBar /> : null}
     </div>
   )
 }
@@ -183,18 +183,18 @@ export default function Shell() {
     if (source === 'simulation') void lockResearch()
   }, [source])
 
-  // The view changes the title and moves focus to the view; the first load leaves focus where the browser puts it, at the top.
-  const shown = useRef<ViewId | null>(null)
+  // Preserve first-load focus. Route changes include encoded research parameters.
+  const shown = useRef<Route | null>(null)
   useEffect(() => {
     document.title = `${pageTitles[route.view]} · AI-SCADA`
-    if (shown.current !== null && shown.current !== route.view) main.current?.focus({ preventScroll: true })
-    shown.current = route.view
-  }, [route.view])
+    if (shown.current !== null && shown.current !== route) main.current?.focus({ preventScroll: true })
+    shown.current = route
+  }, [route])
 
   return (
     <div className="dx app-root">
-      <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()} />
-      {source === 'simulation' ? <SimulationStatus view={route.view} /> : locked ? null : <ReplayStatus view={route.view} />}
+      <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
+        status={source === 'simulation' ? <SimulationStatus view={route.view} /> : locked ? null : <ReplayStatus view={route.view} />} />
       <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
         <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
         {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}

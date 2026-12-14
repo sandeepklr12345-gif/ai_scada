@@ -167,6 +167,6 @@ test('light default respects a stored choice and navigation keeps the skip link'
   render(<TopBar view="health" skipLabel="Skip to view" onSkip={skip} />)
   fireEvent.click(screen.getByText('Skip to view'))
   expect(skip).toHaveBeenCalledOnce()
-  fireEvent.click(screen.getByText('Pages'))
+  fireEvent.click(button('Menu'))
   expect(screen.getByText('Machine health')).toHaveAttribute('aria-current', 'page')
 })

@@ -1,8 +1,78 @@
-/* Page frame: the shared top bar (home.css), a slim status line, and the view. Tokens only. */
-.app-root { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); height: 100vh; height: 100dvh; min-height: 0; background: var(--color-surface-page); color: var(--color-text-primary); }
-.app-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
+/* The status row stays above the navigation and every source-specific view. */
+.dx.app-root {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 0;
+}
+.dx-top, .app-status { grid-column: 1 / -1; }
+.dx-top {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  padding: 8px var(--gutter); background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.dx-top .dx-btn, .dx-top .dx-toggle button { min-height: 36px; font-size: 14px; padding-inline: 12px; }
+.dx-brand { color: var(--ink); font-size: 18px; letter-spacing: -.02em; text-decoration: none; }
+.dx-notice { margin-right: auto; color: var(--ink-2); font-size: 14px; }
+.app-menu, .app-pages :is(a, summary) { display: flex; align-items: center; gap: 10px; }
+.app-pages svg, .app-menu svg {
+  width: 17px; height: 17px; flex-shrink: 0; fill: none;
+  stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.app-pages {
+  width: 204px; min-height: 0; overflow: auto; padding: 14px 10px;
+  background: var(--surface); border-right: 1px solid var(--line);
+  animation: app-enter var(--motion-base) var(--motion-ease);
+}
+@keyframes app-enter { from { transform: translateX(-8px); } }
+.app-pages :is(a, summary) {
+  padding: 9px 14px; margin-bottom: 4px; color: var(--ink); font-size: 14px;
+  cursor: pointer; text-decoration: none; border-radius: var(--radius-full);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.app-pages summary::-webkit-details-marker { display: none; }
+.app-pages summary::after {
+  content: ''; width: 6px; height: 6px; margin-left: auto; flex: none;
+  border-right: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg);
+}
+.app-pages details[open] > summary::after { transform: rotate(45deg); }
+.app-pages details div { padding-left: 12px; }
+.app-pages details a, .app-pages details details summary { color: var(--ink-2); }
+.app-pages :is(a, summary):hover { background: var(--color-surface-raised); }
+.app-pages a[aria-current="page"] {
+  color: var(--color-text-on-strong); background: var(--ink); font-weight: 500; transition: none;
+}
+.app-pages details:has([aria-current="page"]) > summary { color: var(--ink); font-weight: 500; }
+.app-main {
+  grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden;
+}
 .app-main > :not(h1) { min-height: 0; overflow: auto; }
 .app-main:focus { outline: none; }
+.app-main > .dx-main { width: 100%; }
+.app-guest { color: var(--ink-2); font-size: 13px; }
+@media (max-width: 1279px) {
+  .dx.app-root { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .app-main { grid-column: 1; grid-row: 4; }
+  .app-pages { width: 100%; max-height: 42dvh; padding: 8px var(--gutter); border: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 1000px), (max-height: 640px) {
+  .dx.app-root { display: block; height: auto; min-height: 100vh; }
+  .app-main { display: block; overflow: visible; }
+  .app-main > :not(h1) { overflow: visible; }
+  .app-pages { width: 100%; max-height: 48dvh; }
+  .app-sub-row .app-facts { margin-left: 0; }
+}
+@media (max-width: 767px) {
+  .dx-top { gap: 6px 8px; }
+  .dx-top .dx-toggle { margin-right: auto; }
+  .dx-top .dx-btn, .dx-top .dx-toggle button { min-height: 44px; padding-inline: 10px; font-size: 13px; }
+  .dx-notice { font-size: 13px; }
+  .app-pages :is(a, summary) { min-height: 44px; }
+  .app-status :is(.sim-desk, .sim-label, .sim-signin, .sim-who, .dx-field) { min-width: 0; max-width: 100%; }
+  .app-status .sim-label { flex-wrap: wrap; }
+  .app-status .sim-who { overflow-wrap: anywhere; }
+}
 
 /* Status line: the clock of the source shown, and one icon for its connections. */
 .app-sub { padding: var(--space-sm) var(--gutter); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-page); }
@@ -14,23 +84,9 @@
 .rl-lock { align-self: start; display: flex; flex-direction: column; gap: var(--space-md); width: min(100% - 2 * var(--space-lg), 34rem); margin: var(--space-4xl) auto; padding: var(--space-2xl); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); }
 .rl-lock > * { margin: 0; }
 .rl-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
-.rl-field { width: 14rem; }
+.rl-field { width: min(14rem, 100%); }
+.rl-form .sim-label { min-width: 0; flex-wrap: wrap; }
 .rl-message { color: var(--color-severity-l2-fg); }
 .app-facts > div { display: flex; align-items: baseline; gap: var(--space-sm); }
 .app-facts dt { color: var(--color-text-muted); font-size: 13px; }
 .app-facts dd { margin: 0; color: var(--color-text-primary); }
-.app-tabs { display: flex; gap: var(--space-2xs); min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.app-tabs a { padding: 4px 12px; border-radius: var(--radius-full); color: var(--color-text-secondary); font-size: 14px; line-height: 20px; text-decoration: none; white-space: nowrap; }
-.app-tabs a[aria-current='page'] { background: var(--color-surface-panel); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-border-default); }
-.app-tabs a:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
-@media (hover: hover) and (pointer: fine) {
-  .app-tabs a:not([aria-current='page']):hover { color: var(--color-text-primary); background: var(--color-surface-raised); }
-}
-
-@media (max-width: 1000px) {
-  .app-root { display: block; height: auto; min-height: 100vh; }
-  .app-main { display: block; overflow: visible; }
-  .app-main > :not(h1) { overflow: visible; }
-  .app-tabs { flex: 1 1 100%; margin-inline: -12px; padding-inline: 12px; }
-  .app-facts { margin-left: 0; }
-}

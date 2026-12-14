@@ -147,7 +147,8 @@ export function CommandButton(props: { label: string; action: string; args?: Rec
 }
 
 /** Emergency stop asks once more: it opens the breaker and cuts the fuel at once. */
-export function EmergencyStop({ blocked }: { blocked: string | null }) {
+export function EmergencyStop({ state }: { state: UnitState }) {
+  const blocked = state === 'TRIPPED' || state === 'OFFLINE' ? `The unit is already ${state}` : null
   const [asking, setAsking] = useState(false)
   const { operator } = useCommandDesk()
   const stopRef = useRef<HTMLButtonElement>(null)

@@ -164,7 +164,7 @@ export function ControlsView() {
                   <CommandButton label="Start" action="start" kind="main" blocked={data.state === 'OFFLINE' ? null : `Start works only from OFFLINE (now ${data.state})`} />
                   <CommandButton label={data.state === 'STARTING' ? 'Cancel start' : 'Stop'} action="stop" blocked={data.state === 'RUNNING' || data.state === 'STARTING' ? null : `The unit is ${data.state}`} />
                   <CommandButton label="Reset trip" action="reset_trip" blocked={data.state === 'TRIPPED' ? null : 'There is no trip to reset'} />
-                  <EmergencyStop blocked={data.state === 'TRIPPED' || data.state === 'OFFLINE' ? `The unit is already ${data.state}` : null} />
+                  <EmergencyStop key={`${data.run}-${data.state}`} state={data.state} />
                 </div>
               </div>
               <Choices label="Simulation speed" action="speed" values={limits?.speeds ?? [data.speed]} current={data.speed} />
