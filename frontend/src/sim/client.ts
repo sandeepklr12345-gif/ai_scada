@@ -49,6 +49,7 @@ export type GridState = {
   }[]
 }
 export type SimState = {
+  data_mode?: string
   grid?: GridState
   run: string; running: boolean; fault: string | null; clock_s: number; wear_hours: number; speed: number; wear_factor: number; paused: boolean
   state: UnitState; stage: string | null
@@ -177,7 +178,7 @@ export type CoolingChecks = {
 }
 
 export const useSim = <T,>(path: string | null, intervalMs: number = POLL_STATE_MS): Resource<T> => useResource<T>(path && `${simBase}/sim/${path}`, intervalMs)
-export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
+export const useSimState = (enabled = true): Resource<SimState> => useSim<SimState>(enabled ? 'state' : null)
 
 /* ---- commands ---- */
 

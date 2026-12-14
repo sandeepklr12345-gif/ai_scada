@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { SoundControls } from '../sim/AlarmSound'
 import { applyTheme, initialTheme } from '../design/theme'
 import { hrefOf, researchPages, simulationPages, sourceOf } from './route'
 import type { ViewId } from './route'
@@ -100,6 +101,7 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
         {(['Explorer', 'Operator'] as const).map(mode =>
           <button key={mode} aria-pressed={layout.mode === mode} onClick={() => setLayout({ ...layout, mode })}>{mode}</button>)}
       </div>
+      <SoundControls />
       <button className="dx-btn" onClick={() => {
         const next = theme === 'dark' ? 'light' : 'dark'
         applyTheme(next)
