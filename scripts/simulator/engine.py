@@ -32,14 +32,14 @@ CURES = {"boiler": ("tube_leak",), "turbine": ("bearing_wear", "stuck_governor")
 
 TAGS: Dict[str, Tuple[str, str, float]] = {  # tag: (unit, title, noise standard deviation)
     "power": ("MW", "Generator power", 0.4), "load_target": ("MW", "Ramped load target", 0.0),
-    "steam_pressure": ("MPa", "Steam pressure", 0.01), "steam_temperature": ("Â°C", "Steam temperature", 0.3),
+    "steam_pressure": ("MPa", "Steam pressure", 0.01), "steam_temperature": ("°C", "Steam temperature", 0.3),
     "steam_flow": ("t/h", "Steam flow", 3.0), "feedwater_flow": ("t/h", "Feedwater flow", 3.0),
     "feedwater_mismatch": ("t/h", "Feedwater minus steam, smoothed", 0.0), "drum_level": ("mm", "Drum level", 1.0),
     "coal_flow": ("t/h", "Coal flow", 0.8), "oxygen": ("%", "Flue gas O2", 0.03), "spray_flow": ("t/h", "Spray flow", 1.0),
-    "condenser_pressure": ("kPa", "Condenser pressure (absolute)", 0.03), "cw_in": ("Â°C", "Cooling water in", 0.05),
-    "cw_out": ("Â°C", "Cooling water out", 0.05), "turbine_speed": ("rpm", "Turbine speed", 0.5),
-    "turbine_vibration": ("mm/s", "Turbine vibration", 0.08), "turbine_bearing_temperature": ("Â°C", "Turbine bearing temperature", 0.2),
-    "generator_winding_temperature": ("Â°C", "Generator winding temperature", 0.3), "pump_vibration": ("mm/s", "Feedwater pump vibration", 0.06),
+    "condenser_pressure": ("kPa", "Condenser pressure (absolute)", 0.03), "cw_in": ("°C", "Cooling water in", 0.05),
+    "cw_out": ("°C", "Cooling water out", 0.05), "turbine_speed": ("rpm", "Turbine speed", 0.5),
+    "turbine_vibration": ("mm/s", "Turbine vibration", 0.08), "turbine_bearing_temperature": ("°C", "Turbine bearing temperature", 0.2),
+    "generator_winding_temperature": ("°C", "Generator winding temperature", 0.3), "pump_vibration": ("mm/s", "Feedwater pump vibration", 0.06),
     "pump_current": ("A", "Feedwater pump current", 2.0), "mill_vibration": ("mm/s", "Coal mill vibration", 0.08),
     "mill_current": ("A", "Coal mill current", 0.5),
 }
@@ -56,8 +56,8 @@ GT_TAGS: Dict[str, Tuple[str, str, float]] = {
     "gt_tray_wet": ("0/1", "Oil detected in transformer containment", 0.0),
     "gt_input_mw": ("MW", "Transformer input power (generator side)", 0.4), "gt_export_mw": ("MW", "Power to the grid (400 kV side)", 0.4),
     "aux_mw": ("MW", "Auxiliary load", 0.2), "gt_load_pct": ("%", "Transformer loading", 0.2),
-    "gt_top_oil_c": ("Â°C", "Transformer top-oil temperature", 0.2), "gt_winding_c": ("Â°C", "Transformer winding temperature", 0.3),
-    "gt_air_c": ("Â°C", "Air temperature at the transformer", 0.1), "gt_coolers_running": ("count", "Cooler groups running", 0.0),
+    "gt_top_oil_c": ("°C", "Transformer top-oil temperature", 0.2), "gt_winding_c": ("°C", "Transformer winding temperature", 0.3),
+    "gt_air_c": ("°C", "Air temperature at the transformer", 0.1), "gt_coolers_running": ("count", "Cooler groups running", 0.0),
     "gt_coolers_mismatch": ("count", "Cooler groups commanded but not running", 0.0),
     "gt_ageing_rate": ("p.u.", "Insulation ageing rate (from the winding reading)", 0.0),
 }

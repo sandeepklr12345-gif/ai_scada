@@ -1,4 +1,4 @@
-import { isStale, seriesTags } from './telemetry'
+import { isStale, meterIssue, seriesTags } from './telemetry'
 import { ChartFrame, Page } from '../design/Operator'
 import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
@@ -64,7 +64,7 @@ function TrendFrame({ tag, rows, from, to, hover, onHover, reason, size }: Chart
       reason={reason}
       legend={
         <>
-          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value <strong className="dx-value-sm">{rows[index] && isStale(tag.id, rows[index]) ? 'Export meter stale' : simValue(values[index], tag.unit) ?? 'none'}</strong></span>
+          <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--measured" x1="0" x2="28" y1="4" y2="4" /></svg>Value <strong className="dx-value-sm">{(rows[index] && meterIssue(tag.id, rows[index])) ?? simValue(values[index], tag.unit) ?? 'none'}</strong></span>
           {setpoints ? (
             <span><svg width="28" height="8" aria-hidden="true"><line className="fc-line fc-line--forecast" x1="0" x2="28" y1="4" y2="4" /></svg>Setpoint <strong className="dx-value-sm">{simValue(setpoints[index], tag.unit) ?? 'none'}</strong></span>
           ) : (

@@ -144,3 +144,46 @@
   .dx-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dx-plot { height: 180px; }
 }
+
+/* The overview uses the same canvas, equipment and readings as the Plant route. */
+.dx-main.overview { padding-top: 16px; }
+.overview-title, .overview-note {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px;
+}
+.overview-kpis {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 14px 0; border-block: 1px solid var(--line);
+}
+.overview-kpis > div { padding: 10px 14px; min-width: 0; overflow-wrap: anywhere; }
+.overview-kpis > div + div { border-inline-start: 1px solid var(--line); }
+.overview-kpis dt, .overview-note, .overview-kpis .overview-explain {
+  font: 400 13px/18px var(--sans); color: var(--ink-2);
+}
+.overview-kpis dd { margin: 4px 0 0; }
+.overview-number { font: 500 clamp(20px, 2vw, 28px)/34px var(--mono); }
+.overview-missing { font: 400 15px/24px var(--sans); color: var(--ink-2); }
+.dx-top[data-mode="Operator"] ~ main .overview-explain { display: none; }
+.overview-note:not(:empty) { margin-bottom: 8px; }
+.overview-plant.ovw { display: block; overflow: visible; margin-bottom: 24px; }
+.overview-plant .ovw-body:not(:has(aside)) { grid-template-columns: minmax(0, 1fr); }
+.overview-plant .ovw-sheet { padding: 0; container-type: normal; overflow: visible; }
+.overview-plant .dx-page > header { margin-bottom: 6px; }
+.overview-plant .dx-page > header > h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.overview-plant .dx-page > header > div { width: 100%; }
+.overview-plant .vw-meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin: 0; }
+.overview-plant .ovw-sheet .p3 { display: flex; flex-direction: column; min-height: clamp(400px, 60dvh, 760px); border-radius: var(--radius-lg); overflow: hidden; margin: 0; }
+.overview-plant .ovw-sheet .p3-stage { flex: 1 0 auto; height: clamp(330px, 51dvh, 690px); }
+.overview-plant .p3-label:not(:nth-child(3), :nth-child(4), :nth-child(7), :nth-child(8)) { display: none; }
+.overview-plant .ovw-inspector { max-height: 68dvh; overflow: auto; background: var(--surface); }
+.overview-plant .overview-close { align-self: flex-end; width: 44px; height: 44px; flex: none; padding: 0; font-size: 20px; }
+.overview-plant .overview-explain { margin: 0; color: var(--ink-2); }
+@media (max-width: 767px) {
+  .overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-kpis > div { padding: 8px; }
+  .overview-kpis > div:nth-child(3) { border: 0; }
+  .overview-number { font-size: 18px; line-height: 24px; }
+  .overview-plant .p3-labels { display: none; }
+  .overview-plant .ovw-sheet .p3 { min-height: 410px; }
+  .overview-plant .ovw-sheet .p3-stage { height: clamp(250px, 75vw, 390px); }
+  .overview-plant .ovw-inspector { max-height: none; }
+}

@@ -7,6 +7,7 @@ import { readLayout, saveLayout } from '../src/app/layout'
 import { researchPages, simulationPages } from '../src/app/route'
 import Shell from '../src/app/Shell'
 
+vi.mock('../src/views/environment', () => ({ webglAvailable: () => false, savedMode: () => 'list', saveMode: vi.fn() }))
 const sim = vi.hoisted(() => ({ desk: vi.fn(), state: vi.fn(), write: vi.fn() }))
 vi.mock('../src/sim/client', async original => ({
   ...await original(), useCommandDesk: sim.desk, useSimState: sim.state,
@@ -124,5 +125,17 @@ test('signed-in users can cancel the existing emergency confirmation from Home w
   rerender(<Shell />)
   expect(screen.queryByText('Yes, trip')).toBeNull()
   expect(button(/Emergency stop/)).toBeDisabled()
+  expect(sim.write).not.toHaveBeenCalled()
+})
+
+test('overview keeps trip cause and alarm route ahead of the scene without granting guest actions', async () => {
+  history.replaceState(null, '', '#/home')
+  sim.desk.mockReturnValue(guest)
+  sim.state.mockReturnValue({ ...plant, data: { ...plant.data, state: 'TRIPPED', first_out: { text: 'High winding temperature' } } })
+  render(<Shell />)
+  const trip = screen.getByRole('link', { name: /High winding temperature/ })
+  expect(trip).toHaveAttribute('href', '#/sim-alarms')
+  const view = await screen.findByRole('button', { name: 'Inspect transformer' }, { timeout: 5000 })
+  expect(trip.compareDocumentPosition(view) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(sim.write).not.toHaveBeenCalled()
 })

@@ -20,7 +20,7 @@ function gridStatus(grid: GridState) {
 
 function Balance({ grid }: { grid: GridState }) {
   const rows = [
-    ['Step-up transformer export', grid.export_mw],
+    ['Calculated supply before meter errors', grid.export_mw],
     ['Export to the wider grid', grid.other_grid_mw],
     ['Sent to the local corridor', grid.sent_mw],
     ['Transmission loss', grid.line_loss_mw],

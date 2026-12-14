@@ -1,6 +1,6 @@
-import { isStale } from './telemetry'
+import { meterIssue } from './telemetry'
 import { GroupRows, Measurement, Page, Reading } from '../design/Operator'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { useSceneDrive } from './useSceneDrive'
@@ -17,6 +17,21 @@ import { BASIS_TEXT, POLL_LOG_MS, chanceText, simValue, useSim, useSimState } fr
 import type { SimForecast, SimForecastTag, SimHealth, SimState, SimTag, SimTags, SimTransformer } from './client'
 import { TransformerBlocks } from './cooling'
 import { SimulatorGate } from './parts'
+
+const roles: Record<EquipmentId, string> = {
+  CoalHandlingSystem: 'Moves fuel from storage towards the mill.',
+  CoalMill: 'Grinds the fuel before it reaches the boiler.',
+  BoilerSystem: 'Heats water to make high-pressure steam.',
+  Chimney: 'Carries exhaust gases away from the boiler.',
+  TurbineSystem: 'Steam turns the turbine blades and spins the generator shaft.',
+  Generator: 'Converts the rotation of the turbine shaft into electrical power.',
+  StepUpTransformer: 'Raises voltage so electricity can travel long distances with less loss.',
+  CondenserSystem: 'Cools used steam back into water.',
+  FeedwaterSystem: 'Returns water to the boiler for the next cycle.',
+  FeedwaterPump: 'Pushes water into the high-pressure boiler.',
+  CoolingSystem: 'Removes heat from the water used to cool the condenser.',
+  ProcessPipes: 'Carry water and steam between machines.',
+}
 
 const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string }> = {
   CoalHandlingSystem: { tags: ['coal_flow'] },
@@ -81,11 +96,13 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
   return (
     <>
       <h2 className="dx-h3 vw-inspector-title">{EQUIPMENT[id].title}</h2>
+      <p className="overview-explain">{roles[id]}</p>
       <p className="dx-sr" role="status">Showing {EQUIPMENT[id].title}</p>
       <GroupRows title="Readings">
         {tags.map((tag) => {
           const meta = units.get(tag)
-          if (isStale(tag, data.tags)) return <Reading key={tag} label={meta?.title ?? tag} value={null} reason="Export meter stale" />
+          const issue = meterIssue(tag, data.tags)
+          if (issue) return <Reading key={tag} label={meta?.title ?? tag} value={null} reason={issue} />
           return <Reading key={tag} label={meta?.title ?? tag} value={simValue(data.tags[tag], meta?.unit ?? '')} unit={meta?.unit} />
         })}
       </GroupRows>
@@ -155,7 +172,20 @@ function EquipmentList({ data, units, selected, onSelect }: { data: SimState; un
   )
 }
 
-export function PlantView() {
+export function PlantView({ overview = false }: { overview?: boolean }) {
+  const [inspecting, setInspecting] = useState(false)
+  const trigger = useRef<Element | null>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const workspace = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (inspecting) closeButton.current?.focus()
+  }, [inspecting])
+  function close() {
+    setInspecting(false)
+    const previous = trigger.current
+    if (previous?.isConnected && (previous instanceof HTMLElement || previous instanceof SVGElement)) previous.focus()
+    else workspace.current?.querySelector<HTMLButtonElement>('.dx-toggle [aria-pressed=true]')?.focus()
+  }
   const state = useSimState()
   const health = dataOf(useSim<SimHealth>('health', POLL_LOG_MS)) ?? null
   const tags = useSim<SimTags>('tags', POLL_SLOW_MS)
@@ -179,16 +209,31 @@ export function PlantView() {
     saveMode(next)
   }
   useSceneDrive(dataOf(state))
-  const select = (id: EquipmentId) => setSelection({ id })
+  function inspect(next: EquipmentSelection) {
+    if (overview) {
+      const active = document.activeElement
+      trigger.current = workspace.current?.contains(active) ? active : null
+      setInspecting(true)
+    }
+    setSelection(next)
+  }
+  const select = (id: EquipmentId) => inspect({ id })
+
+  const inspector = (data: SimState) => (
+    <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
+  )
 
   return (
     <SimulatorGate state={state}>
       {(data) => (
-        <div className="ovw">
+        <div className={overview ? 'ovw overview-plant' : 'ovw'} ref={workspace}
+          onKeyDown={event => {
+            if (overview && inspecting && event.key === 'Escape' && !event.defaultPrevented) close()
+          }}>
           <div className="ovw-body">
             <div className="ovw-sheet">
               <Page
-                title="Plant"
+                title={overview ? 'Explore the plant' : 'Plant'}
                 meta={
                   <div className="vw-meta">
                     <div className="dx-toggle" role="group" aria-label="Plant view">
@@ -198,6 +243,7 @@ export function PlantView() {
                         </button>
                       ))}
                     </div>
+                    {overview && <button type="button" className="dx-btn" onClick={() => select('StepUpTransformer')}>Inspect transformer</button>}
                   </div>
                 }
               >
@@ -210,8 +256,8 @@ export function PlantView() {
                   <Plant3D
                     grid={data.grid}
                     selection={selection}
-                    onSelect={setSelection}
-                    caption="Animation follows the simulation. Nothing here was measured."
+                    onSelect={inspect}
+                    caption="Simulated flow"
                     onFail={(message) => {
                       setSceneNote(message)
                       setMode('drawing')
@@ -224,7 +270,7 @@ export function PlantView() {
                 ) : (
                   <EquipmentList data={data} units={units} selected={selection.id} onSelect={select} />
                 )}
-                <div className="vw-readouts">
+                {!overview && <div className="vw-readouts">
                   {KEY_TAGS.map((id) => {
                     const meta = units.get(id)
                     const value = data.tags[id]
@@ -239,12 +285,19 @@ export function PlantView() {
                       />
                     )
                   })}
-                </div>
+                </div>}
               </Page>
             </div>
-            <InspectorPanel reveal={selection.id}>
-              <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
-            </InspectorPanel>
+            {overview ? inspecting && (
+              <aside className="ovw-inspector" aria-label="Equipment inspector">
+                <button className="dx-btn overview-close" type="button" aria-label="Close inspector" ref={closeButton} onClick={close}>&times;</button>
+                {inspector(data)}
+              </aside>
+            ) : (
+              <InspectorPanel reveal={selection.id}>
+                {inspector(data)}
+              </InspectorPanel>
+            )}
           </div>
         </div>
       )}

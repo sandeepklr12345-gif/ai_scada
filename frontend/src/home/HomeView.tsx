@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { hrefOf } from '../app/route'
 import { POLL_LOG_MS, simValue, useSim, useSimState } from '../sim/client'
 import type { SimAdvice, SimAlarm, SimHealth, SimHealthMachine, SimSeries, SimState, SimTags } from '../sim/client'
 import { powerChart } from './powerChart'
+import { meterIssue } from '../sim/telemetry'
+import { overviewReadings } from './overviewReadings'
 import './home.css'
+
+const PlantView = lazy(() => import('../sim/PlantView').then(m => ({ default: m.PlantView })))
 
 /** The four readings under the chart and the control loop that holds each one. What each means is on the Details page. */
 const READINGS = [
@@ -25,18 +29,23 @@ type Tone = 'alarm' | 'warn'
 /** The page title is the unit's state, in words, with the next step when the operator has one. */
 function headline(data: SimState): { title: string; lead: string; tone: Tone | null; tag: string | null; next: { href: string; text: string } | null } {
   if (!data.running) return { title: 'Simulator stopped', lead: data.fault || 'Restart the simulator to resume updates.', tone: 'alarm', tag: 'Last recorded values', next: null }
-  const power = Math.round(data.tags.power ?? 0)
-  const target = Math.round(data.tags.load_target ?? 0)
+  if (data.state === 'RUNNING' && (!Number.isFinite(data.tags.power) || !Number.isFinite(data.tags.load_target))) {
+    return { title: 'Generator output or target unavailable', lead: 'Waiting for current readings.', tone: null, tag: null, next: null }
+  }
+  const power = Number.isFinite(data.tags.power) ? Math.round(data.tags.power) : NaN
+  const target = Math.round(data.tags.load_target)
   switch (data.state) {
     case 'RUNNING':
       return { title: `Generating ${power} MW`, lead: Math.abs(power - target) <= 2 ? `On target at ${target} MW.` : `Target: ${target} MW.`, tone: null, tag: null, next: null }
     case 'STARTING':
       return { title: 'The unit is starting', lead: data.stage ? `Start sequence: ${data.stage.toLowerCase()}.` : 'The start sequence is running.', tone: null, tag: null, next: null }
     case 'STOPPING':
-      return { title: 'The unit is stopping', lead: `Load is coming down, now ${power} MW.`, tone: null, tag: null, next: null }
+      return { title: 'The unit is stopping', lead: Number.isFinite(power) ? `Load is coming down, now ${power} MW.` : 'Waiting for current power.', tone: null, tag: null, next: null }
     case 'TRIPPED':
       return { title: 'The unit has tripped', lead: data.first_out ? `A protection took it off the grid. First cause: ${data.first_out.text}.` : 'A protection took it off the grid.', tone: 'alarm', tag: 'Tripped', next: { href: hrefOf('controls'), text: 'Reset and restart in Controls' } }
     default:
+      return { title: 'Unit state unavailable', lead: 'Waiting for a recognised state.', tone: null, tag: null, next: null }
+    case 'OFFLINE':
       return { title: 'The unit is off the grid', lead: 'It is ready to start.', tone: null, tag: null, next: { href: hrefOf('controls'), text: 'Start it in Controls' } }
   }
 }
@@ -50,8 +59,11 @@ function PowerChart({ series, live }: { series: SimSeries | null; live: { power:
   const cursor = hover !== null && hover < rows.length ? hover : null
   const at = cursor === null ? null : rows[cursor]
   // At rest the readout is the live value, the same number the page title rounds.
-  const power = at ? (at.power as number) : live.power ?? (last.power as number)
-  const target = at ? at.load_target : live.target ?? last.load_target
+  if (!at && (!Number.isFinite(live.power) || !Number.isFinite(live.target))) {
+    return <p className="dx-empty">Waiting for current generator power and target.</p>
+  }
+  const power = at ? (at.power as number) : live.power
+  const target = at ? at.load_target : live.target
   const minutesAgo = at ? Math.round((last.clock_s - at.clock_s) / 60) : 0
   const dot = at ?? last
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -120,7 +132,7 @@ function needsOf(data: SimState, health: SimHealth | null, units: Units): Need[]
   }
   const alarms: Need[] = data.alarms
     .filter((alarm: SimAlarm) => alarm.state === 'ACTIVE')
-    .map((alarm) => ({ key: `a${alarm.id}`, tone: 'alarm', tag: alarm.acknowledged ? 'Alarm' : 'New alarm', title: alarm.text, text: `Now ${amount(alarm.tag, alarm.value)}, limit ${amount(alarm.tag, alarm.limit)}.`, href: hrefOf('sim-alarms'), link: 'See it in Alarms' }))
+    .map((alarm) => ({ key: `a${alarm.id}`, tone: 'alarm', tag: alarm.acknowledged ? 'Alarm' : 'New alarm', title: alarm.text, text: meterIssue(alarm.tag, data.tags) ?? `Now ${amount(alarm.tag, alarm.value)}, limit ${amount(alarm.tag, alarm.limit)}.`, href: hrefOf('sim-alarms'), link: 'See it in Alarms' }))
   const advice: Need[] = (health?.advice ?? [])
     .filter((item: SimAdvice) => item.status === 'OPEN')
     .map((item) => ({ key: `p${item.id}`, tone: adviceTone(item), tag: item.level === 'NOW' ? 'AI proposes service within 7 days' : 'AI proposes service within 30 days', title: item.title, text: `${item.text}.`, href: hrefOf('health'), link: 'Accept or reject in Machine health' }))
@@ -150,7 +162,22 @@ export function HomeView() {
   const units: Units = useMemo(() => new Map((tags?.tags ?? []).map((tag) => [tag.id, tag])), [tags])
 
   return (
-    <div className="dx-main">
+    <div className="dx-main overview">
+      <div className="overview-title">
+        <h2 className="dx-h3">Plant overview</h2>
+        <a className="dx-link dx-small" href={hrefOf('grid')}>Explore the grid</a>
+      </div>
+      <dl className="overview-kpis" aria-label="Plant readings">
+        {overviewReadings(state).map(({ label, value, hint, reason }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className={value === null ? 'overview-missing' : 'overview-number'}>
+              {typeof value === 'number' ? <>{simValue(value, 'MW')} <span className="dx-unit">MW</span></> : value ?? reason}
+            </dd>
+            {value !== null && <dd className="overview-explain">{hint}</dd>}
+          </div>
+        ))}
+      </dl>
       {state.status !== 'ok' ? (
         <header className="dx-head">
           <h2 className="dx-h1">{state.status === 'error' ? 'Simulator unavailable' : 'Connecting to the simulator'}</h2>
@@ -170,6 +197,7 @@ export function HomeView() {
 
 function Dashboard({ data, health, units, series }: { data: SimState; health: SimHealth | null; units: Units; series: SimSeries | null }) {
   const head = headline(data)
+  if (!data.running) return <p role="status">{head.title}. {head.lead}</p>
   const needs = needsOf(data, health, units)
   const open = new Map((health?.advice ?? []).filter((a) => a.status === 'OPEN').map((a) => [a.machine, adviceTone(a)] as const))
   const alarmed = needs.some((need) => need.tone === 'alarm')
@@ -178,6 +206,21 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
   const tagText = head.tag ?? (needs.length === 0 ? null : count)
   return (
     <>
+      <div className="overview-note">
+        {head.tone === 'alarm' ? (
+          <a className="dx-tag dx-tag--alarm" href={hrefOf('sim-alarms')}>{head.title}. {head.lead}</a>
+        ) : data.alarms.some(a => a.state === 'ACTIVE') ? (
+          <a className="dx-tag dx-tag--alarm" href={hrefOf('sim-alarms')}>Active alarms. Review in Alarms</a>
+        ) : <span className="overview-explain">Select a machine to see what it does and how it is running.</span>}
+        {needs.length > 0 && <button type="button" className="dx-btn" onClick={() => {
+          document.getElementById('dx-needs')?.focus()
+        }}>{count} to review</button>}
+        {!health && <span>Health data unavailable</span>}
+        {(health?.faults_active || data.faults.length > 0) && <span className="dx-tag dx-tag--warn">Fault injection active</span>}
+      </div>
+      <Suspense fallback={<p role="status">Loading plant views...</p>}>
+        <PlantView overview />
+      </Suspense>
       <header className="dx-head">
         {tone && tagText ? <p className={`dx-tag dx-tag--${tone} dx-state-tag`}>{tagText}</p> : null}
         <h2 className="dx-h1">{head.title}</h2>
@@ -185,7 +228,6 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
           {head.lead} {head.next ? <a className="dx-link" href={head.next.href}>{head.next.text}</a> : null}
         </p>
         <p className="dx-sr" role="status">{`${data.state}. ${count}`}</p>
-        {(health?.faults_active || data.faults.length > 0) && <p className="dx-meta"><span className="dx-tag dx-tag--warn">Fault injection active</span></p>}
       </header>
 
       <div className={`dx-grid${needs.length > 0 || tone ? ' dx-grid--needs' : ''}`}>
@@ -216,7 +258,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
 
         <div className="dx-aside">
           <section className="dx-panel" aria-labelledby="dx-needs">
-            <h2 id="dx-needs" className="dx-h3">Operator attention</h2>
+            <h2 id="dx-needs" tabIndex={-1} className="dx-h3">Operator attention</h2>
             {needs.length === 0 ? (
               <p className="dx-quiet">{health ? 'No active alarms or open proposals.' : 'No active alarms. Maintenance status unavailable.'}</p>
             ) : (
