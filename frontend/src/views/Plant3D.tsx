@@ -74,7 +74,7 @@ export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption 
       ) : (
         <div className="p3-legend t-caption">
           <strong className="t-chip">{caption}</strong>
-          <span>No values are drawn in the scene; the readings are in the inspector.</span>
+          <span>Select equipment to see readings.</span>
           <span className="p3-key"><i className="p3-swatch p3-swatch--steam" />Steam</span>
           <span className="p3-key"><i className="p3-swatch p3-swatch--feedwater" />Feedwater</span>
           <span className="p3-key"><i className="p3-swatch p3-swatch--cooling" />Cooling water</span>

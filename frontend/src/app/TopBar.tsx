@@ -87,7 +87,7 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
   }
 
   return <>
-    <header className="dx-top">
+    <header className="dx-top" data-mode={layout.mode}>
       <a className="dx-skip" href={hrefOf(view)} onClick={e => { e.preventDefault(); setDrawer(false); onSkip() }}>{skipLabel}</a>
       <button className="dx-btn app-menu" ref={trigger} aria-expanded={visible} aria-controls="workspace-pages"
         onClick={() => wide ? setLayout({ ...layout, collapsed: visible }) : setDrawer(!drawer)}>

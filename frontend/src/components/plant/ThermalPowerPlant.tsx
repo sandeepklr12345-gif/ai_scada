@@ -168,7 +168,7 @@ function ThermalPowerPlant({
     <Canvas
       camera={{
         position: gridFocus ? [43, 25, 51] : [27, 26, 30],
-        fov: 34,
+        fov: gridFocus ? 34 : 42,
         near: 0.1,
         far: 180,
       }}

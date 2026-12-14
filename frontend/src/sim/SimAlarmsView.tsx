@@ -1,4 +1,4 @@
-import { isStale, seriesTags } from './telemetry'
+import { isStale, meterIssue, seriesTags } from './telemetry'
 import { stateLabel } from '../design/stateLabel'
 import { ChartFrame, Missing, Page, Section } from '../design/Operator'
 import { useState } from 'react'
@@ -41,7 +41,7 @@ const TREND = { w: 1000, h: 400, l: 64, r: 24, t: 16, b: 28 }
 const LEAD_MIN = 10
 
 /** The alarm's tag from a little before the alarm started until now, with the limit it crossed. */
-function AlarmTrend({ alarm, now, stale }: { alarm: SimAlarm; now: number; stale: boolean }) {
+function AlarmTrend({ alarm, now, issue }: { alarm: SimAlarm; now: number; issue: string | null }) {
   const tag = dataOf(useSim<SimTags>('tags', POLL_SLOW_MS))?.tags.find((t) => t.id === alarm.tag)
   const unit = tag?.unit ?? ''
   const minutes = Math.min(1440, Math.ceil((now - alarm.since_s) / 60) + LEAD_MIN)
@@ -87,7 +87,7 @@ function AlarmTrend({ alarm, now, stale }: { alarm: SimAlarm; now: number; stale
         <path className="fc-line fc-line--measured" d={linePath(values, (i) => x(rows[i].clock_s), y)} />
       </svg>
       <dl className="sim-facts">
-        <div><dt className="dx-small">Value now</dt><dd className="dx-value">{stale ? 'Export meter stale' : `${simValue(alarm.value, unit)} ${unit}`}</dd></div>
+        <div><dt className="dx-small">Value now</dt><dd className="dx-value">{issue ?? `${simValue(alarm.value, unit)} ${unit}`}</dd></div>
         <div><dt className="dx-small">Alarm limit</dt><dd className="dx-value">{simValue(alarm.limit, unit)} {unit}</dd></div>
         <div><dt className="dx-small">{alarm.value >= alarm.limit ? 'Highest' : 'Lowest'} in this window</dt><dd className="dx-value">{peak === null ? '–' : `${simValue(peak, unit)} ${unit}`}</dd></div>
         <div><dt className="dx-small">Alarm started</dt><dd className="dx-value">{simClock(alarm.since_s)}, {alarm.state === 'ACTIVE' ? 'still active' : 'cleared'}, {alarm.acknowledged ? 'acknowledged' : 'not acknowledged'}</dd></div>
@@ -129,7 +129,7 @@ export function SimAlarmsView() {
                     <td className="dx-value-sm">{simClock(alarm.since_s)}</td>
                     <td><AlarmMark alarm={alarm} /></td>
                     <td><button type="button" className="sim-rowbutton dx-body" onClick={(event) => { event.stopPropagation(); setOpened(alarm.id) }} title="Click to see its trend">{alarm.text}</button></td>
-                    <td className="dx-value">{isStale(alarm.tag, data.tags) ? 'Export meter stale' : alarm.value}</td>
+                    <td className="dx-value">{meterIssue(alarm.tag, data.tags) ?? alarm.value}</td>
                     <td className="dx-value-sm">{alarm.limit}</td>
                     <td className="dx-tag-text">{alarm.tag}</td>
                     <td onClick={(event) => event.stopPropagation()}>{alarm.acknowledged ? <span className="dx-small">done</span> : <CommandButton label="Acknowledge" name={`Acknowledge: ${alarm.text}`} action="acknowledge" args={{ alarm: alarm.id }} />}</td>
@@ -140,7 +140,7 @@ export function SimAlarmsView() {
             {/* Shown while its alarm is listed: an alarm that leaves the list closes its chart. */}
             {(() => {
               const alarm = data.alarms.find((a) => a.id === opened)
-              return <LargeDialog title={alarm?.text ?? 'Alarm'} open={alarm !== undefined} onClose={() => setOpened(null)}>{() => (alarm ? <AlarmTrend alarm={alarm} now={data.clock_s} stale={isStale(alarm.tag, data.tags)} /> : null)}</LargeDialog>
+              return <LargeDialog title={alarm?.text ?? 'Alarm'} open={alarm !== undefined} onClose={() => setOpened(null)}>{() => (alarm ? <AlarmTrend alarm={alarm} now={data.clock_s} issue={meterIssue(alarm.tag, data.tags)} /> : null)}</LargeDialog>
             })()}
           </Section>
 
