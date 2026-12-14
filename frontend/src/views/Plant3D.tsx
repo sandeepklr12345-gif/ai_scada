@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { GridState } from '../sim/client'
-import type { ReactNode } from 'react'
+import type { CameraHandle } from '../components/plant/focus'
+import type { ReactNode, Ref } from 'react'
 import type { EquipmentSelection } from '../components/plant/equipment'
 import { PLANT_LABELS } from '../components/plant/labels'
 import { useReducedMotion } from './environment'
@@ -23,7 +24,18 @@ class SceneBoundary extends Component<{ onFail: (message: string) => void; child
   }
 }
 
-export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption = 'Animation is illustrative, not measured.' }: { grid?: GridState; gridFocus?: boolean; caption?: string; selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
+type Props = {
+  cameraHandle?: Ref<CameraHandle>
+  grid?: GridState
+  gridFocus?: boolean
+  caption?: string
+  selection: EquipmentSelection
+  onSelect: (selection: EquipmentSelection) => void
+  onFail: (message: string) => void
+}
+
+export function Plant3D({ cameraHandle, grid, gridFocus, selection, onSelect, onFail,
+  caption = 'Animation is illustrative, not measured.' }: Props) {
   const still = useReducedMotion()
   const labels = useRef<Array<HTMLElement | null>>([])
   // Closing the view releases its graphics context on purpose, which also reports "lost": only a loss while open is a failure.
@@ -43,6 +55,7 @@ export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption 
         <SceneBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <ThermalPowerPlant
+              cameraHandle={cameraHandle}
               grid={grid}
               gridFocus={gridFocus}
               selection={selection}
@@ -60,8 +73,8 @@ export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption 
         </SceneBoundary>
         {drawn ? null : <p className="p3-loading t-caption" role="status">Preparing the 3D plant…</p>}
         <div className="p3-labels" aria-hidden="true">
-          {!gridFocus && PLANT_LABELS.map(({ text }, index) => (
-            <span key={text} className="p3-label t-chip" ref={(node) => { labels.current[index] = node }}>{text}</span>
+          {!gridFocus && PLANT_LABELS.map(({ id, text, major }, index) => (
+            <span key={id} className="p3-label t-chip" data-major={major} data-selected={selection.id === id} ref={(node) => { labels.current[index] = node }}>{text}</span>
           ))}
         </div>
       </div>
