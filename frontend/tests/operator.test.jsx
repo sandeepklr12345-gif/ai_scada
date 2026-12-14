@@ -10,14 +10,18 @@ import { initialTheme } from '../src/design/theme'
 import { seriesTags, isStale } from '../src/sim/telemetry'
 
 const api = vi.hoisted(() => ({
-  send: vi.fn(), read: vi.fn(), desk: vi.fn(), state: vi.fn(),
+  webgl: false, send: vi.fn(), read: vi.fn(), desk: vi.fn(), state: vi.fn(),
 }))
 
 vi.mock('../src/sim/client', async importActual => ({
   ...await importActual(), useSim: api.read, useSimState: api.state,
   useCommandDesk: api.desk, sendCommand: api.send,
 }))
-vi.mock('../src/views/environment', () => ({ webglAvailable: () => false, savedMode: () => 'list', saveMode: vi.fn() }))
+vi.mock('../src/views/environment', () => ({ webglAvailable: () => api.webgl, savedMode: () => 'list', saveMode: vi.fn() }))
+
+vi.mock('../src/views/Plant3D', () => ({
+  Plant3D: ({ onFail }) => <button onClick={() => onFail('context lost')}>Lose graphics context</button>,
+}))
 
 const ok = data => ({ status: 'ok', at: 0, data })
 const loop = { id: 'load', title: 'Load', unit: 'MW', mode: 'AUTO', measured: 580,
@@ -38,6 +42,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  api.webgl = false
   vi.resetAllMocks()
   localStorage.clear()
 })
@@ -186,5 +191,18 @@ test('overview preserves selection across plant views and closes the inspector w
   fireEvent.keyDown(button('Close inspector'), { key: 'Escape' })
   expect(screen.queryByLabelText('Equipment inspector')).toBeNull()
   expect(transformer).toHaveFocus()
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('graphics loss falls back to the drawing and keeps the inspected machine', () => {
+  api.webgl = true
+  render(<PlantView overview />)
+  fireEvent.click(button('3D'))
+  fireEvent.click(button('Inspect transformer'))
+  fireEvent.click(button('Lose graphics context'))
+  expect(screen.getByText(/context lost/)).toBeVisible()
+  expect(button('Drawing')).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText(/Raises voltage/)).toBeVisible()
+  expect(screen.queryByText('Focus camera')).toBeNull()
   expect(api.send).not.toHaveBeenCalled()
 })

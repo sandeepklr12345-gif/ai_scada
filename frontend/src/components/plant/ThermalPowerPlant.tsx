@@ -1,9 +1,9 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
-import type { RefObject } from 'react'
+import type { Ref, RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Grid, OrbitControls } from '@react-three/drei'
-import { Vector3 } from 'three'
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { Grid } from '@react-three/drei'
+import { Matrix4, Vector3 } from 'three'
+import { PlantControls } from './PlantControls'
 import CoalHandlingSystem from './CoalSystem'
 import BoilerSystem from './BoilerSystem'
 import Chimney from './Chimney'
@@ -17,7 +17,10 @@ import StepUpTransformer from './StepUpTransformer'
 import ProcessPipes from './ProcessPipes'
 import TurbineSystem from './TurbineSystem'
 import type { EquipmentId, EquipmentSelection } from './equipment'
-import { PLANT_LABELS } from './labels'
+import type { CameraHandle } from './focus'
+import { homePosition } from './focus'
+import type { LabelBox } from './labels'
+import { PLANT_LABELS, fits } from './labels'
 import { Box } from './industrial'
 import { metal, tintFlows } from './materials'
 import { PlantPaletteContext, usePlantPalette } from './palette'
@@ -25,17 +28,46 @@ import type { PlantPalette } from './palette'
 
 /** Moves the page's label elements to where their points are on screen. The labels are ordinary page elements
     (drawn by the view), so no second React root is needed inside the scene. */
-function LabelProjector({ targets }: { targets: RefObject<Array<HTMLElement | null>> }) {
+function LabelProjector({ targets, selected }: { targets: RefObject<Array<HTMLElement | null>>; selected?: EquipmentId }) {
   const point = useMemo(() => new Vector3(), [])
-  useFrame(({ camera, size }) => {
-    PLANT_LABELS.forEach(({ position }, index) => {
+  const invalidate = useThree(state => state.invalidate)
+  const size = useThree(state => state.size)
+  const previous = useMemo(() => new Matrix4(), [])
+  const projection = useMemo(() => new Matrix4(), [])
+  const dirty = useRef(true)
+  const order = useMemo(() => PLANT_LABELS.map((_, i) => i).sort((a, b) =>
+    Number(PLANT_LABELS[b].id === selected) - Number(PLANT_LABELS[a].id === selected)), [selected])
+  useEffect(() => {
+    const refresh = () => { dirty.current = true; invalidate() }
+    refresh()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(refresh)
+    for (const node of targets.current) if (node) observer.observe(node)
+    return () => observer.disconnect()
+  }, [targets, order, invalidate, size])
+  useFrame(({ camera }) => {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    if (!dirty.current && previous.equals(projection)) return
+    dirty.current = false
+    previous.copy(projection)
+    const placed: LabelBox[] = []
+    const updates = order.map(index => {
       const node = targets.current[index]
       if (!node) return
-      point.set(position[0], position[1], position[2]).project(camera)
-      const inView = point.z < 1 && Math.abs(point.x) <= 1.02 && Math.abs(point.y) <= 1.02
-      node.style.visibility = inView ? 'visible' : 'hidden'
-      node.style.transform = `translate(-50%, -50%) translate(${((point.x + 1) / 2) * size.width}px, ${((1 - point.y) / 2) * size.height}px)`
+      point.set(...PLANT_LABELS[index].position).applyMatrix4(projection)
+      const x = (point.x + 1) * size.width / 2
+      const y = (1 - point.y) * size.height / 2
+      const box = { x, y, w: node.offsetWidth, h: node.offsetHeight }
+      const show = Math.abs(point.z) <= 1 && fits(box, placed, size.width, size.height)
+      if (show) placed.push(box)
+      return { node, show, x, y }
     })
+    for (const item of updates) {
+      if (!item) continue
+      const { node, show, x, y } = item
+      node.style.visibility = show ? 'visible' : 'hidden'
+      if (show) node.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`
+    }
   })
   return null
 }
@@ -59,42 +91,6 @@ function PaletteSync({ palette }: { palette: PlantPalette }) {
     invalidate()
   }, [palette, invalidate])
   return null
-}
-
-function PlantControls({ gridFocus }: { gridFocus: boolean }) {
-  const controls = useRef<OrbitControlsImpl>(null)
-  const { gl } = useThree()
-
-  useEffect(() => {
-    const handleWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return
-      event.preventDefault()
-      const factor = Math.pow(1.12, Math.min(3, Math.abs(event.deltaY) / 120))
-      if (event.deltaY > 0) controls.current?.dollyOut(factor)
-      else if (event.deltaY < 0) controls.current?.dollyIn(factor)
-    }
-
-    const canvas = gl.domElement
-    canvas.addEventListener('wheel', handleWheel, { passive: false })
-    return () => canvas.removeEventListener('wheel', handleWheel)
-  }, [gl])
-
-  return (
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      target={gridFocus ? [32, 3.6, 9.6] : [0, 8.4, -0.8]}
-      enableDamping
-      dampingFactor={0.08}
-      enableRotate
-      enablePan
-      enableZoom={false}
-      minDistance={24}
-      maxDistance={78}
-      minPolarAngle={0.18}
-      maxPolarAngle={Math.PI / 2 - 0.035}
-    />
-  )
 }
 
 function PlantModel({
@@ -143,6 +139,7 @@ function PlantModel({
 function ThermalPowerPlant({
   grid,
   gridFocus = false,
+  cameraHandle,
   selection,
   onSelectionChange,
   still = false,
@@ -152,6 +149,7 @@ function ThermalPowerPlant({
 }: {
   grid?: GridState
   gridFocus?: boolean
+  cameraHandle?: Ref<CameraHandle>
   selection: EquipmentSelection | null
   onSelectionChange: (selection: EquipmentSelection | null) => void
   /** True when the person asked for reduced motion: the scene then draws only when something changes. */
@@ -167,7 +165,7 @@ function ThermalPowerPlant({
   return (
     <Canvas
       camera={{
-        position: gridFocus ? [43, 25, 51] : [27, 26, 30],
+        position: gridFocus ? [43, 25, 51] : homePosition,
         fov: gridFocus ? 34 : 42,
         near: 0.1,
         far: 180,
@@ -218,9 +216,9 @@ function ThermalPowerPlant({
         />
         <PlantModel selected={selection} setSelected={onSelectionChange} />
         {grid && <GridNetwork grid={grid} />}
-        {!gridFocus && <LabelProjector targets={labels} />}
+        {!gridFocus && <LabelProjector targets={labels} selected={selection?.id} />}
         {onFirstFrame ? <FirstFrame onFrame={onFirstFrame} /> : null}
-        <PlantControls gridFocus={gridFocus} />
+        <PlantControls gridFocus={gridFocus} still={still} cameraHandle={cameraHandle} />
         <PaletteSync palette={palette} />
       </PlantPaletteContext.Provider>
     </Canvas>

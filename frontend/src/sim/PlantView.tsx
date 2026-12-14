@@ -7,6 +7,8 @@ import { useSceneDrive } from './useSceneDrive'
 import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { saveMode, savedMode, webglAvailable } from '../views/environment'
 import type { PlantMode } from '../views/environment'
+import type { CameraHandle } from '../components/plant/focus'
+import { PlantTools } from './PlantTools'
 import { Plant3D } from '../views/Plant3D'
 import { PlantDrawing } from '../views/PlantDrawing'
 import type { Tap, Taps } from '../views/PlantDrawing'
@@ -173,6 +175,8 @@ function EquipmentList({ data, units, selected, onSelect }: { data: SimState; un
 }
 
 export function PlantView({ overview = false }: { overview?: boolean }) {
+  const [camera, setCamera] = useState<CameraHandle | null>(null)
+  const [labels, setLabels] = useState(true)
   const [inspecting, setInspecting] = useState(false)
   const trigger = useRef<Element | null>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -220,15 +224,25 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
   const select = (id: EquipmentId) => inspect({ id })
 
   const inspector = (data: SimState) => (
-    <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
+    <>
+      {mode === '3d' && <button type="button" className="dx-btn" disabled={!camera}
+        onClick={() => {
+          camera?.focus(selection)
+          workspace.current?.querySelector('.p3-stage')?.scrollIntoView?.({ block: 'nearest' })
+        }}>Focus camera</button>}
+      <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
+    </>
   )
 
   return (
     <SimulatorGate state={state}>
       {(data) => (
-        <div className={overview ? 'ovw overview-plant' : 'ovw'} ref={workspace}
+        <div className={overview ? 'ovw overview-plant' : 'ovw'} ref={workspace} data-labels={labels}
           onKeyDown={event => {
-            if (overview && inspecting && event.key === 'Escape' && !event.defaultPrevented) close()
+            if (overview && inspecting && event.key === 'Escape' && !event.defaultPrevented) {
+              event.preventDefault()
+              close()
+            }
           }}>
           <div className="ovw-body">
             <div className="ovw-sheet">
@@ -243,17 +257,23 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
                         </button>
                       ))}
                     </div>
+                    {mode === '3d' && <>
+                      <button type="button" className="dx-btn" aria-pressed={labels} onClick={() => setLabels(!labels)}>Labels</button>
+                      <button type="button" className="dx-btn" disabled={!camera} onClick={() => camera?.focus(null)}>Reset camera</button>
+                    </>}
+                    <PlantTools overview={overview} />
                     {overview && <button type="button" className="dx-btn" onClick={() => select('StepUpTransformer')}>Inspect transformer</button>}
                   </div>
                 }
               >
-                {!webgl || sceneNote !== null ? (
+                {mode === 'drawing' && (!webgl || sceneNote !== null) ? (
                   <p className="dx-small vw-note" role="status">
                     {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
                   </p>
                 ) : null}
                 {mode === '3d' ? (
                   <Plant3D
+                    cameraHandle={setCamera}
                     grid={data.grid}
                     selection={selection}
                     onSelect={inspect}
