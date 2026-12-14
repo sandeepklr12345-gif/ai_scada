@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { afterEach, expect, test, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { TopBar } from '../src/app/TopBar'
+import { readLayout, saveLayout } from '../src/app/layout'
+import { researchPages, simulationPages } from '../src/app/route'
+import Shell from '../src/app/Shell'
+
+const sim = vi.hoisted(() => ({ desk: vi.fn(), state: vi.fn(), write: vi.fn() }))
+vi.mock('../src/sim/client', async original => ({
+  ...await original(), useCommandDesk: sim.desk, useSimState: sim.state,
+  useSim: () => ({ status: 'loading' }), sendCommand: sim.write,
+}))
+vi.mock('../src/api/client', async original => ({
+  ...await original(), useResource: () => ({ status: 'loading' }),
+}))
+
+const header = view => <TopBar view={view} skipLabel="Skip" onSkip={vi.fn()} />
+const button = name => screen.getByRole('button', { name })
+const media = matches => {
+  const query = Object.assign(new EventTarget(), { matches })
+  vi.stubGlobal('matchMedia', () => query)
+  return query
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
+  localStorage.clear()
+  history.replaceState(null, '', '/')
+})
+
+test('all 18 routes have a single destination and current page in each mode', () => {
+  media(true)
+  const routes = Object.keys({ ...simulationPages, ...researchPages })
+  expect(routes).toHaveLength(18)
+  const { container, rerender } = render(header('home'))
+  for (const mode of ['Explorer', 'Operator']) {
+    fireEvent.click(button(mode))
+    for (const id of routes) {
+      rerender(header(id))
+      const links = container.querySelectorAll('nav a')
+      expect([...links].map(a => a.hash).sort()).toEqual(routes.map(v => '#/' + v).sort())
+      const active = container.querySelectorAll('[aria-current="page"]')
+      expect(active).toHaveLength(1)
+      expect(active[0].hash).toBe('#/' + id)
+      expect(active[0].closest('details:not([open])')).toBeNull()
+    }
+  }
+})
+
+test('tablet drawer returns focus on Escape and closes on resize without changing desktop preference', () => {
+  const query = media(false)
+  render(header('home'))
+  const menu = button('Menu')
+  fireEvent.click(menu)
+  expect(screen.getByText('Overview')).toHaveFocus()
+  fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+  expect(menu).toHaveFocus()
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(menu)
+  act(() => { query.matches = true; query.dispatchEvent(new Event('change')) })
+  expect(menu).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.click(menu)
+  act(() => { query.matches = false; query.dispatchEvent(new Event('change')) })
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(menu)
+  fireEvent(window, new HashChangeEvent('hashchange'))
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  expect(readLayout().collapsed).toBe(true)
+})
+
+test('layout accepts only display settings and works with blocked or corrupted storage', () => {
+  const key = 'ai-scada-layout-v1'
+  localStorage.setItem(key, '{')
+  expect(readLayout()).toEqual({ mode: 'Explorer', collapsed: false })
+  saveLayout({ mode: 'Operator', collapsed: true, token: 'discard', role: 'discard' })
+  expect(JSON.parse(localStorage.getItem(key))).toEqual({ mode: 'Operator', collapsed: true })
+  const blocked = () => { throw new Error('blocked') }
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+  render(header('plant'))
+  fireEvent.click(button('Operator'))
+  expect(button('Operator')).toHaveAttribute('aria-pressed', 'true')
+})
+
+const plant = { status: 'ok', at: new Date(0), data: {
+  state: 'RUNNING', running: true, clock_s: 10, run: 'r1', alarms: [], loops: [],
+  speed: 1, wear_factor: 1, tags: { power: 410 }, machines: [], faults: [], valves: {},
+} }
+const guest = { operator: null, busy: false, signIn: { busy: false, error: null } }
+
+test('Operator display mode never unlocks guest commands and Research never mounts the command bar', () => {
+  history.replaceState(null, '', '#/controls')
+  sim.desk.mockReturnValue(guest)
+  sim.state.mockReturnValue(plant)
+  render(<Shell />)
+  fireEvent.click(button('Operator'))
+  expect(button(/Emergency stop/)).toBeDisabled()
+  expect(button('Stop')).toBeDisabled()
+  fireEvent.click(screen.getByText('Skip to the view'))
+  expect(screen.getByRole('main')).toHaveFocus()
+  history.replaceState(null, '', '#/lineage/a%2Fb')
+  fireEvent(window, new HashChangeEvent('hashchange'))
+  expect(screen.getByText('Research is locked')).toBeVisible()
+  expect(screen.getByText(/live monitoring off/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Emergency stop/ })).toBeNull()
+  expect(sim.write).not.toHaveBeenCalled()
+})
+
+test('signed-in users can cancel the existing emergency confirmation from Home without a write', () => {
+  history.replaceState(null, '', '#/home')
+  sim.desk.mockReturnValue({ ...guest, operator: { id: 'a', role: 'OPERATOR', name: 'Test', actions: ['emergency_stop'] } })
+  sim.state.mockReturnValue(plant)
+  const { rerender } = render(<Shell />)
+  fireEvent.click(button(/Emergency stop/))
+  fireEvent.keyDown(button('Cancel'), { key: 'Escape' })
+  expect(button(/Emergency stop/)).toHaveFocus()
+  fireEvent.click(button(/Emergency stop/))
+  sim.state.mockReturnValue({ ...plant, data: { ...plant.data, state: 'OFFLINE' } })
+  rerender(<Shell />)
+  expect(screen.queryByText('Yes, trip')).toBeNull()
+  expect(button(/Emergency stop/)).toBeDisabled()
+  expect(sim.write).not.toHaveBeenCalled()
+})

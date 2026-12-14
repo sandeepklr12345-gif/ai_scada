@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { hrefOf } from '../app/route'
-import { TopBar } from '../app/TopBar'
-import { POLL_LOG_MS, simClock, simValue, useSim, useSimState } from '../sim/client'
+import { POLL_LOG_MS, simValue, useSim, useSimState } from '../sim/client'
 import type { SimAdvice, SimAlarm, SimHealth, SimHealthMachine, SimSeries, SimState, SimTags } from '../sim/client'
 import { powerChart } from './powerChart'
 import './home.css'
@@ -149,26 +148,22 @@ export function HomeView() {
   const tags = dataOf(useSim<SimTags>('tags', POLL_SLOW_MS))
   const series = dataOf(useSim<SimSeries>(SERIES, POLL_SERIES_MS))
   const units: Units = useMemo(() => new Map((tags?.tags ?? []).map((tag) => [tag.id, tag])), [tags])
-  useEffect(() => { document.title = 'Home · AI-SCADA' }, [])
 
   return (
-    <div className="dx">
-      <TopBar view="home" skipLabel="Skip to the plant status" onSkip={() => document.getElementById('dx-title')?.focus()} />
-      <main className="dx-main" aria-label="The plant now">
-        {state.status !== 'ok' ? (
-          <header className="dx-head">
-            <h1 id="dx-title" className="dx-h1" tabIndex={-1}>{state.status === 'error' ? 'Simulator unavailable' : 'Connecting to the simulator'}</h1>
-            {state.status === 'error' ? (
-              <>
-                <p className="dx-lead">Reconnecting automatically.</p>
-                <p className="dx-meta">Start the simulator with <code className="dx-mono">python -X utf8 -m scripts.simulator.service</code> from the project root.</p>
-              </>
-            ) : null}
-          </header>
-        ) : (
-          <Dashboard data={state.data} health={health} units={units} series={series} />
-        )}
-      </main>
+    <div className="dx-main">
+      {state.status !== 'ok' ? (
+        <header className="dx-head">
+          <h2 className="dx-h1">{state.status === 'error' ? 'Simulator unavailable' : 'Connecting to the simulator'}</h2>
+          {state.status === 'error' ? (
+            <>
+              <p className="dx-lead">Reconnecting automatically.</p>
+              <p className="dx-meta">Start the simulator with <code className="dx-mono">python -X utf8 -m scripts.simulator.service</code> from the project root.</p>
+            </>
+          ) : null}
+        </header>
+      ) : (
+        <Dashboard data={state.data} health={health} units={units} series={series} />
+      )}
     </div>
   )
 }
@@ -185,16 +180,12 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
     <>
       <header className="dx-head">
         {tone && tagText ? <p className={`dx-tag dx-tag--${tone} dx-state-tag`}>{tagText}</p> : null}
-        <h1 id="dx-title" className="dx-h1" tabIndex={-1}>{head.title}</h1>
+        <h2 className="dx-h1">{head.title}</h2>
         <p className="dx-lead">
           {head.lead} {head.next ? <a className="dx-link" href={head.next.href}>{head.next.text}</a> : null}
         </p>
-        <p className="dx-sr" role="status">{`${head.title}. ${count}`}</p>
-        <p className="dx-meta">
-          <span>Simulation clock <span className="dx-mono">{simClock(data.clock_s)}</span></span>
-          {data.paused ? <span className="dx-tag dx-tag--warn">Paused</span> : data.speed !== 1 ? <span className="dx-tag dx-tag--warn">{data.speed}× real time</span> : null}
-          {health?.faults_active || data.faults.length > 0 ? <span className="dx-tag dx-tag--warn">Fault injection active</span> : null}
-        </p>
+        <p className="dx-sr" role="status">{`${data.state}. ${count}`}</p>
+        {(health?.faults_active || data.faults.length > 0) && <p className="dx-meta"><span className="dx-tag dx-tag--warn">Fault injection active</span></p>}
       </header>
 
       <div className={`dx-grid${needs.length > 0 || tone ? ' dx-grid--needs' : ''}`}>
