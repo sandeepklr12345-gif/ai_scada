@@ -20,23 +20,38 @@ import type { EquipmentId, EquipmentSelection } from './equipment'
 import type { CameraHandle } from './focus'
 import { homePosition } from './focus'
 import type { LabelBox } from './labels'
-import { PLANT_LABELS, fits } from './labels'
-import { Box } from './industrial'
-import { metal, tintFlows } from './materials'
-import { PlantPaletteContext, usePlantPalette } from './palette'
+import { PLANT_LABELS, equipmentAt, fits } from './labels'
+import { SelectionBounds } from './industrial'
+import type { Markers } from '../../sim/equipmentSignals'
+import { PlantYard } from './PlantYard'
+import { tintFlows } from './materials'
+import { MarkerContext, PlantPaletteContext, usePlantPalette } from './palette'
 import type { PlantPalette } from './palette'
 
 /** Moves the page's label elements to where their points are on screen. The labels are ordinary page elements
     (drawn by the view), so no second React root is needed inside the scene. */
-function LabelProjector({ targets, selected }: { targets: RefObject<Array<HTMLElement | null>>; selected?: EquipmentId }) {
+function LabelProjector({ targets, selected, hover, markers }: {
+  targets: RefObject<Array<HTMLElement | null>>
+  selected?: EquipmentId
+  hover?: EquipmentId | null
+  markers: Markers
+}) {
   const point = useMemo(() => new Vector3(), [])
   const invalidate = useThree(state => state.invalidate)
   const size = useThree(state => state.size)
   const previous = useMemo(() => new Matrix4(), [])
   const projection = useMemo(() => new Matrix4(), [])
   const dirty = useRef(true)
-  const order = useMemo(() => PLANT_LABELS.map((_, i) => i).sort((a, b) =>
-    Number(PLANT_LABELS[b].id === selected) - Number(PLANT_LABELS[a].id === selected)), [selected])
+  const order = useMemo(() => {
+    const rank = (id: EquipmentId) => {
+      const marker = markers[id]
+      if (marker === 'Trip' || marker === 'Critical') return 5
+      if (marker === 'Warning') return 4
+      if (marker) return 3
+      return id === hover ? 2 : id === selected ? 1 : 0
+    }
+    return PLANT_LABELS.map((_, i) => i).sort((a, b) => rank(PLANT_LABELS[b].id) - rank(PLANT_LABELS[a].id))
+  }, [selected, hover, markers])
   useEffect(() => {
     const refresh = () => { dirty.current = true; invalidate() }
     refresh()
@@ -44,7 +59,8 @@ function LabelProjector({ targets, selected }: { targets: RefObject<Array<HTMLEl
     const observer = new ResizeObserver(refresh)
     for (const node of targets.current) if (node) observer.observe(node)
     return () => observer.disconnect()
-  }, [targets, order, invalidate, size])
+  }, [targets, invalidate, size])
+  useEffect(() => { dirty.current = true; invalidate() }, [order, invalidate])
   useFrame(({ camera }) => {
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     if (!dirty.current && previous.equals(projection)) return
@@ -93,11 +109,16 @@ function PaletteSync({ palette }: { palette: PlantPalette }) {
   return null
 }
 
+type Hover = (id: EquipmentId | null) => void
+const emptyMarkers: Markers = {}
+
 function PlantModel({
+  onHover,
   selected,
   setSelected,
 }: {
   selected: EquipmentSelection | null
+  onHover?: Hover
   setSelected: (equipment: EquipmentSelection | null) => void
 }) {
   const select = (id: EquipmentId, instance?: number) => () => setSelected({ id, instance })
@@ -105,13 +126,20 @@ function PlantModel({
   return (
     <group
       name="ThermalPowerPlant"
+      onPointerMove={onHover && (event => {
+        if (event.pointerType === 'touch' || event.buttons) return
+        event.stopPropagation()
+        onHover(equipmentAt(event.object))
+      })}
+      onPointerOut={onHover && (() => onHover(null))}
       onClick={(event) => {
         event.stopPropagation()
         setSelected(null)
       }}
     >
-      <Box position={[0, -0.08, 0]} size={[36, 0.36, 30]} material={metal.concrete} receiveShadow />
-      <Box position={[0, 0.12, 0]} size={[35.5, 0.08, 29.5]} material={metal.frameDark} />
+      {/* The simulator reports one measurement for each bank, never an individual unit. */}
+      <SelectionBounds equipment="CoalMill" position={[-10, 2, 0]} size={[3.4, 3.8, 8.6]} visible={false} />
+      <SelectionBounds equipment="FeedwaterPump" position={[0.25, 1.1, 8.2]} size={[6.9, 2.2, 2.5]} visible={false} />
       <CoalHandlingSystem
         selected={selected?.id === 'CoalHandlingSystem'}
         onSelect={select('CoalHandlingSystem')}
@@ -137,6 +165,9 @@ function PlantModel({
 }
 
 function ThermalPowerPlant({
+  markers = emptyMarkers,
+  hover,
+  onHover,
   grid,
   gridFocus = false,
   cameraHandle,
@@ -147,6 +178,9 @@ function ThermalPowerPlant({
   onFirstFrame,
   labels,
 }: {
+  markers?: Markers
+  hover?: EquipmentId | null
+  onHover?: Hover
   grid?: GridState
   gridFocus?: boolean
   cameraHandle?: Ref<CameraHandle>
@@ -214,9 +248,12 @@ function ThermalPowerPlant({
           fadeStrength={1}
           infiniteGrid
         />
-        <PlantModel selected={selection} setSelected={onSelectionChange} />
+        <PlantYard />
+        <MarkerContext.Provider value={markers}>
+          <PlantModel selected={selection} setSelected={onSelectionChange} onHover={onHover} />
+        </MarkerContext.Provider>
         {grid && <GridNetwork grid={grid} />}
-        {!gridFocus && <LabelProjector targets={labels} selected={selection?.id} />}
+        {!gridFocus && <LabelProjector markers={markers} hover={hover} targets={labels} selected={selection?.id} />}
         {onFirstFrame ? <FirstFrame onFrame={onFirstFrame} /> : null}
         <PlantControls gridFocus={gridFocus} still={still} cameraHandle={cameraHandle} />
         <PaletteSync palette={palette} />

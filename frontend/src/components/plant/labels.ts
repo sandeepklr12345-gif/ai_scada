@@ -25,3 +25,16 @@ export function fits(box: LabelBox, placed: LabelBox[], width: number, height: n
   return w > 0 && h > 0 && x >= w / 2 && x <= width - w / 2 && y >= h / 2 && y <= height - h / 2 &&
     placed.every(b => Math.abs(b.x - x) >= (b.w + w) / 2 + 6 || Math.abs(b.y - y) >= (b.h + h) / 2 + 6)
 }
+
+type NodeRef = { name: string; parent: NodeRef | null }
+
+/** Resolve a mesh via the named groups used by PlantModel, including a numbered pump or mill. */
+export function equipmentAt(node: NodeRef | null): EquipmentId | null {
+  while (node) {
+    const name = node.name.replace(/^(CoalMill|FeedwaterPump)-[1-3]$/, '$1')
+    const match = PLANT_LABELS.find(label => label.id === name)
+    if (match) return match.id
+    node = node.parent
+  }
+  return null
+}

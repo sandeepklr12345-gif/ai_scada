@@ -206,3 +206,24 @@ test('graphics loss falls back to the drawing and keeps the inspected machine', 
   expect(screen.queryByText('Focus camera')).toBeNull()
   expect(api.send).not.toHaveBeenCalled()
 })
+
+test('condition shortcuts preserve alarm evidence across list and drawing without a command', () => {
+  const hot = { ...alarm, id: 'gt_winding_high', tag: 'gt_winding_c', severity: 'WARNING',
+    text: 'Transformer winding hot', acknowledged: true }
+  api.state.mockReturnValue(ok({ ...plant, faults: ['cooler_fails'], alarms: [hot], tags: { gt_export_age_s: 3 } }))
+  const { rerender } = render(<PlantView overview />)
+  const shortcut = button(/Warning .*Step-up transformer/)
+  shortcut.focus()
+  fireEvent.click(shortcut)
+  expect(screen.getByText(/Transformer winding hot .*Acknowledged/)).toBeVisible()
+  expect(screen.getByText(/Cooler group 1 failed/)).toBeVisible()
+  expect(screen.getByText(/Export meter stale.*loss estimates are unavailable/)).toBeVisible()
+  expect(screen.getAllByText('Export meter stale')).toHaveLength(3)
+  fireEvent.click(button('Drawing'))
+  expect(button(/Step-up transformer, Warning, show/)).toHaveAttribute('data-signal', 'Warning')
+  api.state.mockReturnValue(ok(plant))
+  rerender(<PlantView overview />)
+  expect(screen.queryByRole('group', { name: 'Equipment conditions' })).toBeNull()
+  expect(button(/Step-up transformer, show/)).not.toHaveAttribute('data-signal')
+  expect(api.send).not.toHaveBeenCalled()
+})

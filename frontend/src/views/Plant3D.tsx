@@ -1,8 +1,9 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { Markers } from '../sim/equipmentSignals'
 import type { GridState } from '../sim/client'
 import type { CameraHandle } from '../components/plant/focus'
 import type { ReactNode, Ref } from 'react'
-import type { EquipmentSelection } from '../components/plant/equipment'
+import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { PLANT_LABELS } from '../components/plant/labels'
 import { useReducedMotion } from './environment'
 import './plant3d.css'
@@ -25,6 +26,7 @@ class SceneBoundary extends Component<{ onFail: (message: string) => void; child
 }
 
 type Props = {
+  markers?: Markers
   cameraHandle?: Ref<CameraHandle>
   grid?: GridState
   gridFocus?: boolean
@@ -34,9 +36,10 @@ type Props = {
   onFail: (message: string) => void
 }
 
-export function Plant3D({ cameraHandle, grid, gridFocus, selection, onSelect, onFail,
+export function Plant3D({ markers, cameraHandle, grid, gridFocus, selection, onSelect, onFail,
   caption = 'Animation is illustrative, not measured.' }: Props) {
   const still = useReducedMotion()
+  const [hover, setHover] = useState<EquipmentId | null>(null)
   const labels = useRef<Array<HTMLElement | null>>([])
   // Closing the view releases its graphics context on purpose, which also reports "lost": only a loss while open is a failure.
   const [drawn, setDrawn] = useState(false)
@@ -55,6 +58,9 @@ export function Plant3D({ cameraHandle, grid, gridFocus, selection, onSelect, on
         <SceneBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <ThermalPowerPlant
+              markers={markers}
+              hover={hover}
+              onHover={gridFocus ? undefined : setHover}
               cameraHandle={cameraHandle}
               grid={grid}
               gridFocus={gridFocus}
@@ -74,7 +80,10 @@ export function Plant3D({ cameraHandle, grid, gridFocus, selection, onSelect, on
         {drawn ? null : <p className="p3-loading t-caption" role="status">Preparing the 3D plant…</p>}
         <div className="p3-labels" aria-hidden="true">
           {!gridFocus && PLANT_LABELS.map(({ id, text, major }, index) => (
-            <span key={id} className="p3-label t-chip" data-major={major} data-selected={selection.id === id} ref={(node) => { labels.current[index] = node }}>{text}</span>
+            <span key={id} className="p3-label t-chip" data-major={major} data-selected={selection.id === id}
+              data-signal={markers?.[id]} data-hover={hover === id} ref={(node) => { labels.current[index] = node }}>
+              {markers?.[id] && <strong>{markers[id]} · </strong>}{text}
+            </span>
           ))}
         </div>
       </div>

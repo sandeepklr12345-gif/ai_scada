@@ -265,7 +265,7 @@ export default function TurbineSystem({
         onSelect()
       }}
     >
-      <SelectionBounds size={[10, 5.5, 5.8]} position={[0, 2.7, 0]} visible={selected} />
+      <SelectionBounds equipment="TurbineSystem" size={[10, 5.5, 5.8]} position={[0, 2.7, 0]} visible={selected} />
       <TurbineCasing />
       <TurbineRotor />
     </group>
