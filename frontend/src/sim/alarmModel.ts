@@ -16,19 +16,19 @@ export function priority(alarm: SimAlarm): Level {
 export const priorityLabel = (alarm: SimAlarm) => priority(alarm) === 3 ? 'Critical'
   : priority(alarm) === 2 ? 'Warning' : alarm.severity === 'INFO' ? 'Information' : 'Unclassified'
 
-const valid = (seq?: number): seq is number => typeof seq === 'number' && Number.isSafeInteger(seq) && seq > 0
+export const validOccurrence = (seq?: number): seq is number => typeof seq === 'number' && Number.isSafeInteger(seq) && seq > 0
 
 // A legacy onset can identify a chart, but never establishes an incident relationship.
 export const alarmKey = (run: string, a: SimAlarm) =>
-  JSON.stringify([run, 'alarm', a.id, valid(a.occurrence) ? a.occurrence : ['since', a.since_s]])
+  JSON.stringify([run, 'alarm', a.id, validOccurrence(a.occurrence) ? a.occurrence : ['since', a.since_s]])
 
 export function acknowledgement(run: string, a: SimAlarm): Record<string, string | number> {
-  return valid(a.occurrence) && run ? { alarm: a.id, run, occurrence: a.occurrence } : { alarm: a.id }
+  return validOccurrence(a.occurrence) && run ? { alarm: a.id, run, occurrence: a.occurrence } : { alarm: a.id }
 }
 
 export function acknowledgementBlock(run: string, a: SimAlarm) {
   if (a.occurrence === undefined) return null // A legacy simulator only accepts a rule ID.
-  return valid(a.occurrence) && run ? null : 'Alarm identity unavailable. Refresh before acknowledging.'
+  return validOccurrence(a.occurrence) && run ? null : 'Alarm identity unavailable. Refresh before acknowledging.'
 }
 
 export function tripKey(data: SimState) {
@@ -63,7 +63,7 @@ export function activeNotice(data: SimState) {
 
 function incidentKey(run: string, alarm: SimAlarm) {
   const link = alarm.incident
-  if (!run || !valid(alarm.occurrence) || !link || !valid(link.occurrence) || link.occurrence >= alarm.occurrence ||
+  if (!run || !validOccurrence(alarm.occurrence) || !link || !validOccurrence(link.occurrence) || link.occurrence >= alarm.occurrence ||
     link.subsystem !== 'transformer_cooling' || link.fault !== 'cooler_supply_lost' ||
     !['gt_no_cooler', 'gt_cooler_not_running'].includes(alarm.id) || !alarmEquipment(alarm)) return null
   return JSON.stringify([run, link.subsystem, link.fault, link.occurrence])

@@ -15,7 +15,11 @@
 .dx-brand { color: var(--ink); font-size: 18px; letter-spacing: -.02em; text-decoration: none; }
 .dx-notice { margin-right: auto; color: var(--ink-2); font-size: 14px; }
 .app-menu, .app-pages :is(a, summary) { display: flex; align-items: center; gap: 10px; }
-.app-pages svg, .app-menu svg {
+.sim-sound, .sim-sound button { display: inline-flex; align-items: center; gap: 6px; }
+.sim-sound { flex-wrap: wrap; }
+.sim-sound [role="status"]:empty { display: none; }
+.sim-critical-icon { vertical-align: text-bottom; margin-right: 6px; }
+.sim-critical-icon, .sim-sound svg, .app-pages svg, .app-menu svg {
   width: 17px; height: 17px; flex-shrink: 0; fill: none;
   stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }

@@ -7,6 +7,7 @@ import { StatusMenu } from '../design/components'
 import type { ConnectionState } from '../design/components'
 import { POLL_LOG_MS, simClock, useCommandDesk, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
+import { AlarmSound } from '../sim/AlarmSound'
 import { AlarmBanner } from '../sim/AlarmBanner'
 import type { AlarmJump } from '../sim/alarmModel'
 import { CommandBar, EmergencyStop, UnitStrip } from '../sim/parts'
@@ -209,19 +210,21 @@ export default function Shell() {
 
   return (
     <div className="dx app-root">
-      <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
-        status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} /> : locked ? null : <ReplayStatus view={route.view} />} />
-      <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
-        <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
-        {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
-        {locked ? <ResearchLockScreen reason={research.reason} /> : (
-          <ViewBoundary key={route.view}>
-            <Suspense fallback={<p role="status">Loading {pageTitles[route.view]}...</p>}>
-              <View route={route} jump={jump} />
-            </Suspense>
-          </ViewBoundary>
-        )}
-      </main>
+      <AlarmSound live={source === 'simulation'}>
+        <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
+          status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} /> : locked ? null : <ReplayStatus view={route.view} />} />
+        <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
+          <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
+          {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
+          {locked ? <ResearchLockScreen reason={research.reason} /> : (
+            <ViewBoundary key={route.view}>
+              <Suspense fallback={<p role="status">Loading {pageTitles[route.view]}...</p>}>
+                <View route={route} jump={jump} />
+              </Suspense>
+            </ViewBoundary>
+          )}
+        </main>
+      </AlarmSound>
     </div>
   )
 }
