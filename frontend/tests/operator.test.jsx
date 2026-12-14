@@ -227,3 +227,74 @@ test('condition shortcuts preserve alarm evidence across list and drawing withou
   expect(button(/Step-up transformer, show/)).not.toHaveAttribute('data-signal')
   expect(api.send).not.toHaveBeenCalled()
 })
+
+test('filtering an incident preserves each acknowledgement and sends only the chosen occurrence', () => {
+  const incident = { subsystem: 'transformer_cooling', fault: 'cooler_supply_lost', occurrence: 3 }
+  const a = { ...alarm, text: 'Cooler stopped', id: 'gt_cooler_not_running', tag: 'gt_coolers_mismatch',
+    severity: 'WARNING', occurrence: 4, incident }
+  const b = { ...alarm, text: 'Supply interrupted', id: 'gt_no_cooler', tag: 'gt_coolers_running',
+    severity: 'CRITICAL', occurrence: 5, incident, acknowledged: true }
+  const c = { ...alarm, state: 'CLEARED', occurrence: 6 }
+  api.state.mockReturnValue(ok({ ...plant, run: 'r2', alarms: [a, b, c] }))
+  api.send.mockResolvedValue(false)
+  render(<SimAlarmsView />)
+  expect(screen.getByText(/2 related alarms/)).toBeVisible()
+  expect(screen.getByText('Critical')).toHaveClass('dx-state--l3')
+  fireEvent.click(button('Acknowledged'))
+  expect(button('Supply interrupted')).toBeVisible()
+  expect(screen.queryByText('Cooler stopped')).toBeNull()
+  fireEvent.click(button('Cleared'))
+  expect(button('High pressure')).toBeVisible()
+  expect(screen.queryByText('Supply interrupted')).toBeNull()
+  fireEvent.click(button('New'))
+  fireEvent.click(button(/Acknowledge: Cooler stopped/))
+  expect(api.send).toHaveBeenCalledWith('acknowledge', { alarm: a.id, run: 'r2', occurrence: 4 })
+  expect(api.send).toHaveBeenCalledOnce()
+  expect(screen.getByText(/active . new/i)).toBeVisible()
+})
+
+test('an open trend never follows a later occurrence of the same rule', () => {
+  const state = occurrence => ok({ ...plant, run: 'r1', alarms: [{ ...alarm, occurrence }] })
+  api.state.mockReturnValue(state(91))
+  const { rerender } = render(<SimAlarmsView />)
+  const dialog = document.querySelector('dialog')
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false }
+  fireEvent.click(button('High pressure'))
+  expect(dialog.open).toBe(true)
+  api.state.mockReturnValue(state(92))
+  rerender(<SimAlarmsView />)
+  expect(dialog.open).toBe(false)
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('session expiry removes drafts and guest write access, stopped simulation hides commands', () => {
+  const { rerender } = render(<ControlsView />)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '551' } })
+  api.desk.mockReturnValue({ busy: false, operator: null })
+  rerender(<ControlsView />)
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  expect(button('Set')).toBeDisabled()
+  api.state.mockReturnValue(ok({ ...plant, running: false }))
+  rerender(<ControlsView />)
+  expect(screen.queryByRole('button', { name: 'Set' })).toBeNull()
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('a cleared reading is historical and a trend refuses samples from a different run', () => {
+  api.state.mockReturnValue(ok({ ...plant, run: 'current', alarms: [{ ...alarm, state: 'CLEARED' }] }))
+  const history = run => api.read.mockImplementation(path => path.startsWith('series?')
+    ? ok({ run, rows: [{ clock_s: 605, pressure: 18 }, { clock_s: 610, pressure: 15 }] })
+    : { status: 'loading' })
+  history('old')
+  const { rerender } = render(<SimAlarmsView />)
+  const dialog = document.querySelector('dialog')
+  dialog.showModal = () => { dialog.open = true }
+  expect(screen.getByText('18 at clearance')).toBeVisible()
+  fireEvent.click(button('High pressure'))
+  expect(screen.getByText(/Insufficient verified readings/)).toBeVisible()
+  history('current')
+  rerender(<SimAlarmsView />)
+  expect(screen.getByText('Value at clearance')).toBeVisible()
+  expect(screen.queryByText('Value now')).toBeNull()
+})

@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Resource } from '../api/client'
 import { localClock } from '../app/format'
-import { sendCommand, signIn, signOut, simClock, useCommandDesk, whyNot } from './client'
+import { AlarmBanner } from './AlarmBanner'
+import { useSimState, sendCommand, signIn, signOut, simClock, useCommandDesk, whyNot } from './client'
 import type { SimState, UnitState } from './client'
 import './sim.css'
 
 /** What every simulation view shows while the simulator gives no answer. Old values are never kept on screen. */
 export function SimulatorGate({ state, children }: { state: Resource<SimState>; children: (data: SimState) => ReactNode }) {
-  if (state.status === 'ok') return children(state.data)
+  if (state.status === 'ok') return state.data.running ? children(state.data)
+    : <div className="sim-view"><Missing reason="Simulator stopped. Current readings and commands are unavailable." /></div>
   return (
     <div className="sim-view">
       {state.status === 'error' ? (
@@ -119,7 +121,7 @@ export function CommandBar() {
       {operator ? <SignedIn /> : <SignInForm />}
       <p className="sim-desk-last dx-small" role="status" aria-live="polite">
         {!operator ? (state.error ?? 'Controls are locked until an operator signs in.') : busy ? 'Sending…' : last ? (
-          <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} dx-small`}>{last.ok ? 'Accepted' : 'Not carried out'}</strong> {last.text} <span className="dx-small dx-ink3">{localClock(last.at)}</span></>
+          <><strong className={`sim-result${last.ok ? '' : ' sim-result--no'} dx-small`}>{last.ok ? 'Accepted' : last.uncertain ? 'Outcome unknown' : 'Refused'}</strong> {last.text} <span className="dx-small dx-ink3">{localClock(last.at)}</span></>
         ) : 'No command sent yet.'}
       </p>
       <small id="sim-operator-note" className="dx-small dx-ink3">Commands are logged under your ID.</small>
@@ -163,7 +165,7 @@ export function EmergencyStop({ state }: { state: UnitState }) {
   }
   return (
     <span className="sim-confirm" role="group" aria-label="Confirm the emergency stop" onKeyDown={(e) => { if (e.key === 'Escape') cancel() }}>
-      <span className="dx-small">Trip the simulated unit now?</span>
+      <span className="dx-small">Trip the simulated unit now? This opens the breaker and cuts fuel immediately.</span>
       <CommandButton label="Yes, trip" action="emergency_stop" kind="danger" onSent={() => setAsking(false)} />
       <button type="button" className="dx-btn" autoFocus onClick={cancel}>Cancel</button>
     </span>
@@ -173,6 +175,7 @@ export function EmergencyStop({ state }: { state: UnitState }) {
 /** A large view over the page. Esc, Close or a click outside closes it; its content is drawn only while open. */
 export function LargeDialog({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: () => ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const state = useSimState()
   useEffect(() => {
     const d = dialog.current
     if (open && d && !d.open) d.showModal()
@@ -191,6 +194,7 @@ export function LargeDialog({ title, open, onClose, children }: { title: string;
       // Esc belongs to the dialog: the page around it must not take it as its own shortcut
       onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation() }}
     >
+      {open && <AlarmBanner state={state} />}
       {open ? children() : null}
       <form method="dialog" className="sim-dialog-close">
         <button type="submit" className="dx-btn dx-btn--main" autoFocus>Close</button>

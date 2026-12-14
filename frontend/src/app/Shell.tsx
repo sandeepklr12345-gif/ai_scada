@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { lockResearch, POLL_REPLAY_MS, useResearchLock, useResource } from '../api/client'
 import type { Health, RuntimeLatest, SystemStatus } from '../api/types'
@@ -7,12 +7,14 @@ import { StatusMenu } from '../design/components'
 import type { ConnectionState } from '../design/components'
 import { POLL_LOG_MS, simClock, useCommandDesk, useSim, useSimState } from '../sim/client'
 import type { SimState, SimStatus } from '../sim/client'
+import { AlarmBanner } from '../sim/AlarmBanner'
+import type { AlarmJump } from '../sim/alarmModel'
 import { CommandBar, EmergencyStop, UnitStrip } from '../sim/parts'
 import { HomeView } from '../home/HomeView'
 import { ControlsView } from '../sim/ControlsView'
 import { localClock, replayTime } from './format'
 import { ResearchLockScreen } from './ResearchLock'
-import { pageTitles, sourceOf, useRoute } from './route'
+import { hrefOf, parseRoute, pageTitles, sourceOf, useRoute } from './route'
 import { TopBar } from './TopBar'
 import { ViewBoundary } from './ViewBoundary'
 import type { Route, ViewId } from './route'
@@ -35,7 +37,7 @@ const OutageRisk = lazy(() => import('../views/OutageRisk').then((m) => ({ defau
 const Overview = lazy(() => import('../views/Overview').then((m) => ({ default: m.Overview })))
 const SensorCards = lazy(() => import('../views/SensorCards').then((m) => ({ default: m.SensorCards })))
 
-function View({ route }: { route: Route }): ReactNode {
+function View({ route, jump }: { route: Route; jump: AlarmJump | null }): ReactNode {
   switch (route.view) {
     case 'home': return <HomeView />
     case 'grid': return <GridView />
@@ -50,11 +52,11 @@ function View({ route }: { route: Route }): ReactNode {
     case 'trends': return <TrendsView />
     case 'sim-forecast': return <SimForecastView />
     case 'health': return <HealthView />
-    case 'sim-alarms': return <SimAlarmsView />
+    case 'sim-alarms': return <SimAlarmsView jump={jump?.view === 'sim-alarms' ? jump : undefined} />
     case 'faults': return <FaultsView />
     case 'sim-checks': return <ValidationView />
     case 'sim-details': return <SimDetailsView />
-    default: return <PlantView />
+    default: return <PlantView jump={jump?.view === 'plant' ? jump : undefined} />
   }
 }
 
@@ -140,16 +142,17 @@ function simulatorPill(state: Resource<SimState>, lagging: boolean): Pill {
 /** Keep sign-in forms on command pages. Signed-in users can sign out from any simulator view. */
 const COMMAND_VIEWS: ReadonlySet<ViewId> = new Set(['controls', 'faults', 'health', 'sim-alarms'])
 
-function SimulationStatus({ view }: { view: ViewId }) {
+function SimulationStatus({ view, onJump }: { view: ViewId; onJump: (jump: AlarmJump) => void }) {
   const state = useSimState()
   const { operator } = useCommandDesk()
   const status = useSim<SimStatus>('status', POLL_LOG_MS)
-  return (
+  return <>
+    <AlarmBanner state={state} onJump={onJump} />
     <div className="app-sub">
       <div className="app-sub-row">
-        {state.status === 'ok' ? <UnitStrip data={state.data} /> : null}
+        {state.status === 'ok' && state.data.running ? <UnitStrip data={state.data} /> : null}
         {!operator && !COMMAND_VIEWS.has(view) && <span className="app-guest">Read-only</span>}
-        {operator && view !== 'controls' && state.status === 'ok' && (
+        {operator && view !== 'controls' && state.status === 'ok' && state.data.running && (
           <EmergencyStop key={`${view}-${state.data.run}-${operator.id}-${state.data.state}`} state={state.data.state} />
         )}
         <Facts facts={[
@@ -158,7 +161,7 @@ function SimulationStatus({ view }: { view: ViewId }) {
         ]} />
         <StatusMenu items={[{ label: 'Simulator', ...simulatorPill(state, status.status === 'ok' && status.data.lagging) }]} />
       </div>
-      {state.status === 'ok' && state.data.grid && view !== 'grid' && (
+      {state.status === 'ok' && state.data.running && state.data.grid && view !== 'grid' && (
         state.data.grid.tripped || state.data.grid.trip_in_s !== null || state.data.grid.unserved_mw > 0.01
       ) && (
         <a className="dx-link dx-small" href="#/grid">
@@ -168,11 +171,24 @@ function SimulationStatus({ view }: { view: ViewId }) {
       )}
       {operator || COMMAND_VIEWS.has(view) ? <CommandBar /> : null}
     </div>
-  )
+  </>
 }
 
 export default function Shell() {
   const route = useRoute()
+  const [jump, setJump] = useState<AlarmJump | null>(null)
+  function navigate(next: AlarmJump) {
+    window.location.hash = hrefOf(next.view)
+    setJump(next)
+  }
+  useEffect(() => {
+    const clear = () => {
+      const view = parseRoute(window.location.hash).view
+      setJump(current => current?.view === view ? current : null)
+    }
+    window.addEventListener('hashchange', clear)
+    return () => window.removeEventListener('hashchange', clear)
+  }, [])
   const source = sourceOf(route.view)
   const research = useResearchLock()
   const locked = source !== 'simulation' && research.token === null
@@ -187,21 +203,21 @@ export default function Shell() {
   const shown = useRef<Route | null>(null)
   useEffect(() => {
     document.title = `${pageTitles[route.view]} · AI-SCADA`
-    if (shown.current !== null && shown.current !== route) main.current?.focus({ preventScroll: true })
+    if (shown.current !== null && shown.current !== route && !main.current?.contains(document.activeElement)) main.current?.focus({ preventScroll: true })
     shown.current = route
   }, [route])
 
   return (
     <div className="dx app-root">
       <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
-        status={source === 'simulation' ? <SimulationStatus view={route.view} /> : locked ? null : <ReplayStatus view={route.view} />} />
+        status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} /> : locked ? null : <ReplayStatus view={route.view} />} />
       <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
         <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
         {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
         {locked ? <ResearchLockScreen reason={research.reason} /> : (
           <ViewBoundary key={route.view}>
             <Suspense fallback={<p role="status">Loading {pageTitles[route.view]}...</p>}>
-              <View route={route} />
+              <View route={route} jump={jump} />
             </Suspense>
           </ViewBoundary>
         )}

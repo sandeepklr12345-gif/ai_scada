@@ -1,5 +1,5 @@
 import type { EquipmentId } from '../components/plant/equipment'
-import type { SimState } from './client'
+import type { SimAlarm, SimState } from './client'
 import { meterIssue } from './telemetry'
 
 export type Marker = 'Trip' | 'Critical' | 'Warning' | 'Injected' | 'Failed'
@@ -60,6 +60,13 @@ const injections = new Map<string, [EquipmentId, string]>([
   ['gt_winding_resistance', ['StepUpTransformer', 'Increased winding resistance']],
 ])
 
+export function alarmEquipment(alarm: SimAlarm) {
+  const rule = alarms.get(alarm.id)
+  return rule && rule[0] === alarm.tag ? rule[1] : undefined
+}
+
+export const tripEquipment = (id: string) => trips.get(id)
+
 export function equipmentSignals(data?: SimState | null) {
   const signals: Signal[] = []
   const markers: Markers = {}
@@ -79,11 +86,11 @@ export function equipmentSignals(data?: SimState | null) {
   for (const alarm of data.alarms) {
     if (alarm.state !== 'ACTIVE') continue
     if (alarm.id === 'gt_loss_unexplained' && alarm.tag === 'gt_loss_margin_mw' && !issue) notes.push('Power difference detected. Cause unknown.')
-    const rule = alarms.get(alarm.id)
-    if (!rule || rule[0] !== alarm.tag) continue
+    const id = alarmEquipment(alarm)
+    if (!id) continue
     const kind = alarm.severity === 'WARNING' ? 'Warning'
       : alarm.severity === 'CRITICAL' || alarm.severity === 'HUMAN_ONLY' ? 'Critical' : null
-    if (kind) signals.push({ id: rule[1], kind, text: alarm.text, acknowledged: alarm.acknowledged })
+    if (kind) signals.push({ id, kind, text: alarm.text, acknowledged: alarm.acknowledged })
   }
   for (const machine of data.machines) {
     const id = machines.get(machine.id)

@@ -132,6 +132,8 @@ class Engine:
         self.transformer_interruption: Optional[Dict[str, Any]] = None
         self.load_target = power
         self.faults: Dict[str, float] = {}
+        # Run-local event sequence of the current cooler supply interruption.
+        self._cooler_supply_event: Optional[int] = None
         self._held: Dict[str, float] = {}
         self._timers: Dict[str, float] = {}
         self.alarms: Dict[str, Dict[str, Any]] = {}
@@ -403,7 +405,7 @@ class Engine:
             return
         self.state, self.stage, self.stage_s = TRIPPED, None, 0.0
         value = round(self.tags[rule["tag"]], 2) if rule.get("tag") else None
-        self.first_out = {"id": rule["id"], "text": rule["text"], "clock_s": self.clock_s, "value": value, "limit": rule.get("limit")}
+        self.first_out = {"id": rule["id"], "occurrence": self.seq + 1, "text": rule["text"], "clock_s": self.clock_s, "value": value, "limit": rule.get("limit")}
         if self.plant.breaker and self.gt is not None and rule in self.gt_cfg["trips"]:
             previous = self.transformer_outage_view()
             if previous is not None and previous["end_s"] is not None:
@@ -429,6 +431,16 @@ class Engine:
         for name in SEQUENCE_LOOPS:
             self.loops[name].output, self.loops[name].mode = 0.0, AUTO
 
+    def _alarm_incident(self, alarm: str, duration: float) -> Optional[Dict[str, Any]]:
+        """Only direct effects of a single confirmed loss of cooler power, captured at onset."""
+        if (alarm in ("gt_cooler_not_running", "gt_no_cooler")
+                and self._cooler_supply_event is not None and self.faults.get("cooler_supply_lost", -1) >= duration
+                and self.gt_effects.supply_lost and not self.gt_effects.failed
+                and self.gt is not None and any(self.gt.commanded) and not any(self.gt.running)):
+            return {"subsystem": "transformer_cooling", "fault": "cooler_supply_lost",
+                    "occurrence": self._cooler_supply_event}
+        return None
+
     def _alarms(self, dt: float) -> None:
         for rule in self.alarm_rules:
             key, a = "alarm:" + rule["id"], self.alarms.get(rule["id"])
@@ -436,8 +448,12 @@ class Engine:
             self._timers[key] = self._timers.get(key, 0.0) + dt if bad else 0.0
             if bad and self._timers[key] > rule.get("delay_s", 5) and (a is None or a["state"] == CLEARED):
                 value = round(self.tags[rule["tag"]], 2)
-                self.alarms[rule["id"]] = {"id": rule["id"], "text": rule["text"], "severity": rule["severity"], "state": ACTIVE, "acknowledged": False,
-                                           "since_s": self.clock_s, "tag": rule["tag"], "limit": rule["limit"], "value": value}
+                self.alarms[rule["id"]] = {
+                    "id": rule["id"], "text": rule["text"], "severity": rule["severity"],
+                    "state": ACTIVE, "acknowledged": False, "since_s": self.clock_s,
+                    "tag": rule["tag"], "limit": rule["limit"], "value": value,
+                    "occurrence": self.seq + 1, "incident": self._alarm_incident(rule["id"], self._timers[key]),
+                }
                 self._event("ALARM", f"{rule['text']} ({value}, limit {rule['limit']})")
             elif a is not None and a["state"] == ACTIVE:
                 a["value"] = round(self.tags[rule["tag"]], 2)
@@ -642,8 +658,12 @@ class Engine:
                 raise Refused("the breaker is already open" if on else f"'{title}' happens once and cannot be cleared")
             self.plant.breaker = False
         elif on:
+            if fault == "cooler_supply_lost" and fault not in self.faults:
+                self._cooler_supply_event = self.seq + 1
             self.faults.setdefault(fault, 0.0)
         else:
+            if fault == "cooler_supply_lost":
+                self._cooler_supply_event = None
             self.faults.pop(fault, None)
         return f"Instructor: {title} {'injected' if on else 'cleared'}"
 

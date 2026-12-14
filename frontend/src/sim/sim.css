@@ -144,3 +144,31 @@
 .sfc-notes { margin: var(--space-xl) 0 0; padding-left: var(--space-lg); color: var(--color-text-muted); }
 .sfc-irow-head { padding-top: var(--space-sm); }
 .sfc-irow-head dt { color: var(--color-text-primary); }
+
+/* The alarm summary belongs to the simulator, including fullscreen and enlarged simulator charts. */
+.sim-banner {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px;
+  padding: 8px var(--gutter); color: var(--ink); background: var(--color-surface-raised);
+  font: 400 14px/20px var(--sans); overflow-wrap: anywhere; border-inline-start: 4px solid currentColor;
+}
+.sim-banner > :first-child { flex: 1 1 360px; min-width: 0; }
+.sim-banner strong { font-weight: 500; }
+.sim-banner[data-level="2"] { color: var(--warn); background: var(--warn-bg); }
+.sim-banner[data-level="3"] { color: var(--alarm); background: var(--alarm-bg); }
+.sim-banner .dx-btn { min-height: 36px; white-space: normal; }
+.sim-guidance { display: block; }
+.sim-dialog .sim-banner { position: sticky; inset-block-start: 0; z-index: 1; padding-inline-end: 120px; }
+.sim-dialog:has(.sim-banner) .sim-dialog-close { z-index: 2; top: 8px; right: 10px; }
+.sim-alarm-heading { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.sim-alarm-heading .dx-toggle { flex-wrap: wrap; }
+.sim-incident th { background: var(--color-surface-raised); text-align: left; padding-block: 8px; }
+.sim-investigation { padding: 10px 14px; border-inline-start: 3px solid var(--ink-2); margin-block: 12px; }
+.sim-investigation p { margin: 0; }
+@media (max-width: 1000px), (max-height: 640px) {
+  .app-status:has(.sim-banner) { display: contents; }
+  .app-status > .sim-banner { position: sticky; top: 0; z-index: 3; max-height: 38dvh; overflow-y: auto; }
+  .sim-banner .dx-btn { min-height: 44px; }
+}
+
+.sim-banner a { color: inherit; text-underline-offset: 3px; }
+.sim-banner a:focus-visible, .sim-banner button:focus-visible { outline-color: currentColor; }
