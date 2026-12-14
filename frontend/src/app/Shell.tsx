@@ -1,3 +1,4 @@
+import { Learning } from '../learn/Learning'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { lockResearch, POLL_REPLAY_MS, useResearchLock, useResource } from '../api/client'
@@ -50,7 +51,7 @@ function View({ route, jump }: { route: Route; jump: AlarmJump | null }): ReactN
     case 'details': return <Details />
     case 'overview': return <Overview />
     case 'controls': return <ControlsView />
-    case 'trends': return <TrendsView />
+    case 'trends': return <TrendsView target={route.param} />
     case 'sim-forecast': return <SimForecastView />
     case 'health': return <HealthView />
     case 'sim-alarms': return <SimAlarmsView jump={jump?.view === 'sim-alarms' ? jump : undefined} />
@@ -211,19 +212,21 @@ export default function Shell() {
   return (
     <div className="dx app-root">
       <AlarmSound live={source === 'simulation'}>
-        <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
-          status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} /> : locked ? null : <ReplayStatus view={route.view} />} />
-        <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
-          <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
-          {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
-          {locked ? <ResearchLockScreen reason={research.reason} /> : (
-            <ViewBoundary key={route.view}>
-              <Suspense fallback={<p role="status">Loading {pageTitles[route.view]}...</p>}>
-                <View route={route} jump={jump} />
-              </Suspense>
-            </ViewBoundary>
-          )}
-        </main>
+        <Learning live={source === 'simulation'}>
+          <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
+            status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} /> : locked ? null : <ReplayStatus view={route.view} />} />
+          <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
+            <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
+            {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
+            {locked ? <ResearchLockScreen reason={research.reason} /> : (
+              <ViewBoundary key={route.view}>
+                <Suspense fallback={<p role="status">Loading {pageTitles[route.view]}...</p>}>
+                  <View route={route} jump={jump} />
+                </Suspense>
+              </ViewBoundary>
+            )}
+          </main>
+        </Learning>
       </AlarmSound>
     </div>
   )

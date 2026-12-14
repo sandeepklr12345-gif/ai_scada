@@ -1,8 +1,10 @@
+import { Info, LearnButton } from '../learn/Learning'
+import { glossary } from '../learn/glossary'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { hrefOf } from '../app/route'
-import { POLL_LOG_MS, simValue, useSim, useSimState } from '../sim/client'
+import { POLL_LOG_MS, simClock, simValue, useSim, useSimState } from '../sim/client'
 import type { SimAdvice, SimAlarm, SimHealth, SimHealthMachine, SimSeries, SimState, SimTags } from '../sim/client'
 import { powerChart } from './powerChart'
 import { priority } from '../sim/alarmModel'
@@ -167,16 +169,22 @@ export function HomeView() {
     <div className="dx-main overview">
       <div className="overview-title">
         <h2 className="dx-h3">Plant overview</h2>
-        <a className="dx-link dx-small" href={hrefOf('grid')}>Explore the grid</a>
+        <div className="learn-links"><LearnButton label="Ask the plant" />
+          <a className="dx-link dx-small" href={hrefOf('grid')}>Explore the grid</a>
+        </div>
       </div>
       <dl className="overview-kpis" aria-label="Plant readings">
         {overviewReadings(state).map(({ label, value, hint, reason }) => (
           <div key={label}>
-            <dt>{label}</dt>
+            <dt>{label} <Info term={glossary.find(term => term.title === label)!} /></dt>
             <dd className={value === null ? 'overview-missing' : 'overview-number'}>
               {typeof value === 'number' ? <>{simValue(value, 'MW')} <span className="dx-unit">MW</span></> : value ?? reason}
             </dd>
             {value !== null && <dd className="overview-explain">{hint}</dd>}
+            {label === 'Net export' && state.status === 'ok' && reason === 'Export meter stale' &&
+              state.data.tags.gt_export_age_s <= state.data.clock_s && <dd className="overview-explain">
+                Last sample at {simClock(state.data.clock_s - state.data.tags.gt_export_age_s)}
+              </dd>}
           </div>
         ))}
       </dl>

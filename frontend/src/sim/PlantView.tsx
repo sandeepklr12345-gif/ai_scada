@@ -1,3 +1,4 @@
+import { forecastEvidence } from './forecastEvidence'
 import { equipmentSignals, type Markers } from './equipmentSignals'
 import type { AlarmJump } from './alarmModel'
 import { meterIssue } from './telemetry'
@@ -17,57 +18,30 @@ import type { Tap, Taps } from '../views/PlantDrawing'
 import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
 import { InspectorPanel } from '../views/shared'
 import '../views/views.css'
-import { BASIS_TEXT, POLL_LOG_MS, chanceText, simValue, useSim, useSimState } from './client'
+import { BASIS_TEXT, POLL_LOG_MS, chanceText, simClock, simValue, useSim, useSimState } from './client'
 import type { SimForecast, SimForecastTag, SimHealth, SimState, SimTag, SimTags, SimTransformer } from './client'
 import { TransformerBlocks } from './cooling'
 import { SimulatorGate } from './parts'
 
-const roles: Record<EquipmentId, string> = {
-  CoalHandlingSystem: 'Moves fuel from storage towards the mill.',
-  CoalMill: 'Grinds the fuel before it reaches the boiler.',
-  BoilerSystem: 'Heats water to make high-pressure steam.',
-  Chimney: 'Carries exhaust gases away from the boiler.',
-  TurbineSystem: 'Steam turns the turbine blades and spins the generator shaft.',
-  Generator: 'Converts the rotation of the turbine shaft into electrical power.',
-  StepUpTransformer: 'Raises voltage so electricity can travel long distances with less loss.',
-  CondenserSystem: 'Cools used steam back into water.',
-  FeedwaterSystem: 'Returns water to the boiler for the next cycle.',
-  FeedwaterPump: 'Pushes water into the high-pressure boiler.',
-  CoolingSystem: 'Removes heat from the water used to cool the condenser.',
-  ProcessPipes: 'Carry water and steam between machines.',
-}
+import { READINGS, termFor } from '../learn/glossary'
+import { LearnButton, Info } from '../learn/Learning'
 
-const READINGS: Record<EquipmentId, { tags: readonly string[]; machine?: string }> = {
-  CoalHandlingSystem: { tags: ['coal_flow'] },
-  CoalMill: { tags: ['mill_vibration', 'mill_current', 'coal_flow'], machine: 'mill' },
-  BoilerSystem: { tags: ['steam_pressure', 'steam_temperature', 'steam_flow', 'drum_level', 'spray_flow', 'feedwater_mismatch'], machine: 'boiler' },
-  Chimney: { tags: ['oxygen'] },
-  TurbineSystem: { tags: ['turbine_speed', 'turbine_vibration', 'turbine_bearing_temperature'], machine: 'turbine' },
-  Generator: { tags: ['power', 'load_target', 'generator_winding_temperature'], machine: 'generator' },
-  StepUpTransformer: { tags: ['gt_top_oil_c', 'gt_oil_level_pct', 'gt_tray_wet', 'gt_access_area_oil_kg', 'gt_oil_shortfall_pct', 'gt_loss_residual_mw', 'gt_loss_margin_mw', 'gt_export_age_s', 'gt_winding_c', 'gt_load_pct', 'gt_air_c', 'gt_input_mw', 'gt_export_mw', 'aux_mw', 'gt_coolers_running', 'gt_coolers_mismatch', 'gt_ageing_rate'] },
-  CondenserSystem: { tags: ['condenser_pressure', 'cw_in', 'cw_out'], machine: 'condenser' },
-  FeedwaterSystem: { tags: ['feedwater_flow', 'drum_level', 'feedwater_mismatch'] },
-  FeedwaterPump: { tags: ['pump_vibration', 'pump_current', 'feedwater_flow'], machine: 'pump' },
-  CoolingSystem: { tags: ['cw_in', 'cw_out'] },
-  ProcessPipes: { tags: ['steam_pressure', 'steam_flow', 'spray_flow'] },
-}
 const KEY_TAGS = ['power', 'steam_pressure', 'steam_temperature', 'drum_level', 'oxygen', 'condenser_pressure', 'turbine_speed', 'feedwater_flow', 'coal_flow']
 
 type Units = Map<string, SimTag>
-type Ahead = { tags: Map<string, SimForecastTag>; ready: boolean; status: string }
+type Ahead = { origin: number | null; tags: Map<string, SimForecastTag>; ready: boolean; status: string }
 
 /* AI layer 1 on the plant: the forecast next to each reading it covers. Where a pair failed its test the forecast is
    persistence, and the chip says so. */
-const READOUT_MINUTES = 10
 const sourceChip = (source: string) => <span className={`sfc-source dx-small${source === 'AI' ? '' : ' sfc-source--base'}`}>{source === 'AI' ? 'AI' : 'Persistence'}</span>
 
 function readoutAhead(ahead: Ahead, id: string): ReactNode {
   const tag = ahead.tags.get(id)
-  const f = tag?.forecasts.find((x) => x.minutes === READOUT_MINUTES)
+  const f = tag?.forecasts.find((x) => x.minutes === 10)
   if (!tag || !f) return undefined
   return (
     <>
-      In {READOUT_MINUTES} min <span className="dx-value-sm">{simValue(f.point, tag.unit)}</span>
+      At {simClock((ahead.origin ?? 0) + f.minutes * 60)} <span className="dx-value-sm">{simValue(f.point, tag.unit)}</span>
       <span>({simValue(f.low, tag.unit)} to {simValue(f.high, tag.unit)})</span>
       {sourceChip(f.source)}
     </>
@@ -100,7 +74,11 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
   return (
     <>
       <h2 className="dx-h3 vw-inspector-title">{EQUIPMENT[id].title}</h2>
-      <p className="overview-explain">{roles[id]}</p>
+      <p className="overview-explain">{termFor(id).definition} <Info term={termFor(id)} /></p>
+      <div className="learn-links">
+        <LearnButton equipment={id} label="Why?" />
+        <a className="dx-link" href={'#/trends/' + tags[0]}>View trend</a>
+      </div>
       <p className="dx-sr" role="status">Showing {EQUIPMENT[id].title}</p>
       <GroupRows title="Readings">
         {tags.map((tag) => {
@@ -111,7 +89,7 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
         })}
       </GroupRows>
       {forecast.length > 0 ? (
-        <GroupRows title="Forecast" href="#/sim-forecast">
+        <GroupRows title={ahead.ready ? 'Forecast from ' + simClock(ahead.origin) : 'Forecast'} href="#/sim-forecast">
           {forecast.flatMap((tagId) => {
             const tag = ahead.tags.get(tagId)!
             if (!ahead.ready || tag.forecasts.length === 0) return [<Reading key={tagId} label={tag.title} value={null} reason={ahead.status} />]
@@ -200,9 +178,9 @@ export function PlantView({ overview = false, jump }: {
   const health = dataOf(useSim<SimHealth>('health', POLL_LOG_MS)) ?? null
   const tags = useSim<SimTags>('tags', POLL_SLOW_MS)
   const units: Units = useMemo(() => new Map((dataOf(tags)?.tags ?? []).map((tag) => [tag.id, tag])), [tags])
-  const forecast = dataOf(useSim<SimForecast>('forecast', POLL_LOG_MS))
+  const forecast = forecastEvidence(dataOf(useSim<SimForecast>('forecast', POLL_LOG_MS)), dataOf(state))
   const ahead: Ahead = useMemo(
-    () => ({ tags: new Map((forecast?.tags ?? []).map((tag) => [tag.id, tag])), ready: forecast?.status === 'ready', status: forecast?.status ?? 'forecasts not loaded yet' }),
+    () => ({ origin: forecast?.origin_clock_s ?? null, tags: new Map((forecast?.tags ?? []).map((tag) => [tag.id, tag])), ready: forecast?.status === 'ready', status: forecast?.status ?? 'forecasts not loaded yet' }),
     [forecast],
   )
   const [selection, setSelection] = useState<EquipmentSelection>({ id: 'Generator' })
