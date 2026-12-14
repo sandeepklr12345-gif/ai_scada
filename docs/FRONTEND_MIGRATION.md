@@ -21,7 +21,7 @@ This gallery uses the project's real plant scene, drawing, equipment names and b
 | Try | Expected in the gallery |
 | --- | --- |
 | Start tour, Next through seven steps, Previous and Exit | Inline navigation, no forced camera movement. Check each explanation. |
-| Select an item in List, switch to 2D or 3D | The same equipment is identified. Close inspector returns to the overview. |
+| Select an item in List, switch to Drawing or 3D | The same equipment is identified. Close inspector returns to the overview. |
 | Choose Stale meter, then Inspect transformer | A reason replaces net export and meter difference. Modelled grid losses remain labelled independently. |
 | Choose Critical, turn Sound on, Silence, Investigate, Preview acknowledgement | Visual state persists. Silence and acknowledgement are separate. No audio is emitted or command sent. |
 | Switch Operator and Dark theme | No inline glossary icon. Controls appears in navigation. No permission change. |

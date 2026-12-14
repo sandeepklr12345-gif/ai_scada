@@ -37,7 +37,7 @@ Preserve hash links, route parameters, Back/Forward, current-page indication and
 | Destination | Existing routes or new surface | Layout and interaction |
 | --- | --- | --- |
 | Overview | `#/home` | Four fixed readings, plant viewport, optional welcome strip and tour. Keep current alarms and maintenance proposals available through summary links. Missing health data says “Health data unavailable”. |
-| Explore | `#/plant`, `#/grid` | Same scene and selection model as Overview. Plant / Grid switch, 3D / 2D / List, labels, fullscreen and a single inspector. Grid shows demand, delivery, losses, substation and feeder groups. |
+| Explore | `#/plant`, `#/grid` | Same scene and selection model as Overview. Plant / Grid switch, 3D / Drawing / List, labels, fullscreen and a single inspector. Grid shows demand, delivery, losses, substation and feeder groups. |
 | Monitoring | `#/trends` | Compact plots open into linked charts with shared time cursor, units, event markers, keyboard position controls and table alternative. Show reference ranges only when supplied. Live, 10 min, 30 min, 1 hour and custom ranges respect retention and actual sampling. |
 | Alarms | `#/sim-alarms` | Persistent summary, individual rows, New / Acknowledged / Cleared filters, incidents, event chronology and command audit. Retain the trend dialog with up to ten minutes before onset, the limit and subsequent data. |
 | AI Insights | `#/sim-forecast`, `#/health`, `#/sim-checks`, new contextual drawer | Forecast horizons, machine health, maintenance evidence, model checks and grounded questions. No command buttons in answers. |
@@ -126,7 +126,9 @@ Use a single shell-owned Web Audio manager and context, unlocked by the first el
 
 ## 5. Visual contract
 
-Geist and Geist Mono are already installed locally. Use Geist 400 for labels and headings, 500 for actions and values. Use tabular Geist Mono for values, timestamps and identifiers. Target 13/18 px secondary, 15/22 px body, 20/26 px inspector titles, 28/34 px headline values. Keep controls in sentence case, preserving technical units and AUTO/MANUAL. Use a 4 px spacing rhythm, 16–24 px gutters, 1 px hairlines and 6–10 px corners. No decorative gradients, large shadows, neon, repeated source badges or green normal-state badges.
+Geist and Geist Mono are already installed locally. Use Geist 400 for labels and headings, 500 for actions and values. Use tabular Geist Mono for values, timestamps and identifiers. Target 13/18 px secondary, 15/22 px body, 20/26 px inspector titles, 28/34 px headline values. Keep controls in sentence case, preserving technical units and AUTO/MANUAL. Use a 4 px spacing rhythm, 16–24 px gutters, 1 px hairlines and 6–10 px panel corners. No decorative gradients, large shadows, neon, repeated source badges or green normal-state badges.
+
+**Control shapes.** Keep the classic plant selector throughout the workspace. Each option is a separate pill with a thin outline and a 5 px gap. The selected option uses the solid monochrome action and inverse text, even on hover. Group labels are **3D / Drawing / List** (Drawing opens the 2D diagram) and **Explorer / Operator**. Use the shared `--radius-full` for action buttons, toggles and navigation. Keep close buttons circular, with an accessible name. Panels, charts, tables and numeric inputs retain their existing geometry. Preserve distinct alarm priority colours and emergency control affordances.
 
 | Role | Default light | Dark |
 | --- | --- | --- |

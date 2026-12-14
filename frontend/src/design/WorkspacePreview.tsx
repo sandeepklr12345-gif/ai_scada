@@ -137,7 +137,7 @@ export function WorkspacePreview({ theme, choose }: { theme: Theme; choose: (val
     <header className="wp-top">
       {!expanded && <button aria-expanded={rail} onClick={() => setRail(!rail)}>☰ Menu</button>}
       <strong>AI-SCADA</strong><span className="wp-sub">Simulated plant</span>
-      <div className="wp-seg">{['Explorer', 'Operator'].map((m, i) =>
+      <div className="wp-seg" role="group" aria-label="Workspace mode">{['Explorer', 'Operator'].map((m, i) =>
         <button key={m} aria-pressed={operator === !!i} onClick={() => { setOperator(!!i); setLabels(!i); explain(false) }}>{m}</button>)}</div>
       <button onClick={() => mute(!muted)} aria-pressed={!muted}>{muted ? 'Sound off' : 'Sound on'}</button>
       <button onClick={() => choose(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? 'Dark theme' : 'Light theme'}</button>
@@ -169,14 +169,14 @@ export function WorkspacePreview({ theme, choose }: { theme: Theme; choose: (val
         </div>)}</dl>
         {welcome && !alarm && !expanded && <div className="wp-welcome"><span>See how steam becomes electricity.</span>
           <button className="wp-main" onClick={() => tour(0)}>Start tour</button>
-          <button aria-label="Dismiss welcome" onClick={() => setWelcome(false)}>×</button></div>}
+          <button className="wp-close" aria-label="Dismiss welcome" onClick={() => setWelcome(false)}>×</button></div>}
         {step !== null && <div className="wp-welcome"><span><strong>{step + 1}/7 · {stops[step]}</strong>　{notes[step]}</span>
           <button disabled={!step} onClick={() => tour(step - 1)}>Previous</button>
           {step < 6 && <button className="wp-main" onClick={() => tour(step + 1)}>Next</button>}
           <button onClick={() => { setStep(null); close() }}>Exit tour</button></div>}
         <div className="wp-row wp-tools">
-          <div className="wp-seg">{['3D', '2D', 'List'].map(v => <button key={v} aria-pressed={view === v}
-            onClick={() => setView(v)}>{v}</button>)}</div>
+          <div className="wp-seg" role="group" aria-label="Plant view">{['3D', '2D', 'List'].map(v => <button key={v} aria-pressed={view === v}
+            onClick={() => setView(v)}>{v === '2D' ? 'Drawing' : v}</button>)}</div>
           {view === '3D' && <button aria-pressed={labels} onClick={() => setLabels(!labels)}>{labels ? 'Hide labels' : 'Show labels'}</button>}
           <button onClick={() => inspect('StepUpTransformer')}>Inspect transformer</button>
           {(!welcome || expanded) && step === null && <button onClick={() => tour(0)}>Start tour</button>}
@@ -189,7 +189,7 @@ export function WorkspacePreview({ theme, choose }: { theme: Theme; choose: (val
       </main>
       {open && <aside aria-label="Inspector">
         <div className="wp-row"><h2>{selected ? EQUIPMENT[selected].title : page}</h2>
-          <button ref={closeButton} aria-label="Close inspector" onClick={close}>×</button></div>
+          <button className="wp-close" ref={closeButton} aria-label="Close inspector" onClick={close}>×</button></div>
         {selected ? <>
           <p>{roles[selected]}</p>
           {selected === 'StepUpTransformer' && <>
