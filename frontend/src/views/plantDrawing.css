@@ -3,6 +3,8 @@
 .pd-eq--static { fill: none; }
 .pd-eq--sel { fill: var(--color-surface-raised); stroke: var(--color-text-primary); stroke-width: 2.6; }
 .pd-hit { cursor: pointer; }
+.pd-hit[data-signal] .pd-eq, .pd-hit[data-signal] .pd-line { stroke: var(--signal-ink); stroke-width: 3; }
+.pd-hit[data-signal] .pd-hit-line { stroke: var(--signal-ink); stroke-opacity: 0.35; }
 .pd-hit:focus { outline: none; }
 .pd-hit:focus-visible .pd-eq { stroke: var(--color-border-focus); stroke-width: 3.4; }
 .pd-hit:focus-visible .pd-hit-line { stroke: var(--color-border-focus); stroke-opacity: 0.55; }

@@ -237,7 +237,7 @@ export default function BoilerSystem({
         onSelect()
       }}
     >
-      <SelectionBounds size={[11, 17.2, 8.5]} position={[0, 8.5, 0]} visible={selected} />
+      <SelectionBounds equipment="BoilerSystem" size={[11, 17.2, 8.5]} position={[0, 8.5, 0]} visible={selected} />
       <BoilerFrame />
       <BoilerFurnace />
       <group name="BoilerAccessStairs" position={[4.1, 0, 3.8]}>

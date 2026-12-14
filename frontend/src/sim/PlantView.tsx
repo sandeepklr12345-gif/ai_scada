@@ -1,3 +1,4 @@
+import { equipmentSignals, type Markers } from './equipmentSignals'
 import { meterIssue } from './telemetry'
 import { GroupRows, Measurement, Page, Reading } from '../design/Operator'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -152,7 +153,7 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
   )
 }
 
-function EquipmentList({ data, units, selected, onSelect }: { data: SimState; units: Units; selected: EquipmentId; onSelect: (id: EquipmentId) => void }) {
+function EquipmentList({ data, units, selected, onSelect, markers }: { markers: Markers; data: SimState; units: Units; selected: EquipmentId; onSelect: (id: EquipmentId) => void }) {
   return (
     <ul className="vw-eqlist" aria-label="Equipment">
       {EQUIPMENT_ORDER.map((id) => {
@@ -162,6 +163,7 @@ function EquipmentList({ data, units, selected, onSelect }: { data: SimState; un
           <li key={id}>
             <button type="button" className="vw-eqitem" aria-pressed={selected === id} onClick={() => onSelect(id)}>
               <span className="dx-h3">{EQUIPMENT[id].title}</span>
+              {markers[id] && <span className="plant-signal dx-small" data-signal={markers[id]}>{markers[id]}</span>}
               <span className="vw-eqreading">
                 <span className="dx-small">{meta?.title ?? tag}</span>
                 <span className="dx-value">{simValue(data.tags[tag], meta?.unit ?? '')} <span className="dx-small">{meta?.unit}</span></span>
@@ -191,6 +193,7 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
     else workspace.current?.querySelector<HTMLButtonElement>('.dx-toggle [aria-pressed=true]')?.focus()
   }
   const state = useSimState()
+  const { markers, signals, notes } = useMemo(() => equipmentSignals(dataOf(state)), [state])
   const health = dataOf(useSim<SimHealth>('health', POLL_LOG_MS)) ?? null
   const tags = useSim<SimTags>('tags', POLL_SLOW_MS)
   const units: Units = useMemo(() => new Map((dataOf(tags)?.tags ?? []).map((tag) => [tag.id, tag])), [tags])
@@ -230,6 +233,12 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
           camera?.focus(selection)
           workspace.current?.querySelector('.p3-stage')?.scrollIntoView?.({ block: 'nearest' })
         }}>Focus camera</button>}
+      {signals.filter(signal => signal.id === selection.id).map(({ kind, text, acknowledged }, i) => (
+        <p className="plant-signal" key={i} data-signal={kind}>
+          <strong>{kind}</strong> · {text}
+          {acknowledged !== undefined && (acknowledged ? ' · Acknowledged' : ' · Unacknowledged')}
+        </p>
+      ))}
       <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
     </>
   )
@@ -266,6 +275,18 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
                   </div>
                 }
               >
+                {(signals.length > 0 || notes.length > 0) && (
+                  <div className="plant-notices" role="group" aria-label="Equipment conditions">
+                    {(Object.keys(markers) as EquipmentId[]).map(id => (
+                      <button type="button" className="dx-btn" data-signal={markers[id]} key={id}
+                        onClick={() => select(id)}>
+                        {markers[id]} · {EQUIPMENT[id].title}
+                      </button>
+                    ))}
+                    {notes.map(note => <span className="dx-small" key={note}>{note}</span>)}
+                    <a className="dx-link dx-small" href="#/sim-alarms">Review alarms</a>
+                  </div>
+                )}
                 {mode === 'drawing' && (!webgl || sceneNote !== null) ? (
                   <p className="dx-small vw-note" role="status">
                     {webgl ? `The 3D view stopped (${sceneNote}), so the drawing is shown. Choose 3D to try again.` : 'This browser cannot draw 3D (no WebGL), so the drawing is shown.'}
@@ -273,6 +294,7 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
                 ) : null}
                 {mode === '3d' ? (
                   <Plant3D
+                    markers={markers}
                     cameraHandle={setCamera}
                     grid={data.grid}
                     selection={selection}
@@ -285,10 +307,10 @@ export function PlantView({ overview = false }: { overview?: boolean }) {
                   />
                 ) : mode === 'drawing' ? (
                   <div className="vw-draw">
-                    <PlantDrawing selected={selection.id} onSelect={select} taps={makeTaps(data, units)} />
+                    <PlantDrawing markers={markers} selected={selection.id} onSelect={select} taps={makeTaps(data, units)} />
                   </div>
                 ) : (
-                  <EquipmentList data={data} units={units} selected={selection.id} onSelect={select} />
+                  <EquipmentList markers={markers} data={data} units={units} selected={selection.id} onSelect={select} />
                 )}
                 {!overview && <div className="vw-readouts">
                   {KEY_TAGS.map((id) => {

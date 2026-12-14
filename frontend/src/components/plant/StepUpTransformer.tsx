@@ -162,7 +162,7 @@ export default function StepUpTransformer({ selected, onSelect }: { selected: bo
       </group>
       <group position={AT}>
         <OilIndicators />
-        <SelectionBounds size={[8.2, 7.2, 5.4]} position={[0.5, 3.4, 0.4]} visible={selected} />
+        <SelectionBounds equipment="StepUpTransformer" size={[8.2, 7.2, 5.4]} position={[0.5, 3.4, 0.4]} visible={selected} />
         <Foundation position={[0, 0.1, 0.3]} size={[6.2, 0.4, 4.6]} />
         <Box position={[0, 0.48, 0.3]} size={[6, 0.12, 4.4]} material={metal.platform} />
         <Box position={[0, TANK.bottom + TANK.height / 2, 0]} size={[TANK.length, TANK.height, TANK.depth]} material={metal.generator} castShadow receiveShadow />
