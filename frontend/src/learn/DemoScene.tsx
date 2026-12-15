@@ -42,7 +42,7 @@ export function DemoScene({ frame, playing, second, manual, onInspect }: Props) 
   return <section className="lesson-scene" aria-label="Recorded plant">
     <div className="lesson-actions">
       <div className="dx-toggle" role="group" aria-label="Replay view">
-        {['3d', 'drawing', 'list'].map(value => <button key={value} type="button" aria-pressed={mode === value}
+        {(['3d', 'drawing', 'list'] as const).map(value => <button key={value} type="button" aria-pressed={mode === value}
           disabled={value === '3d' && !graphics} onClick={() => choose(value)}>{value === '3d' ? '3D' : value === 'list' ? 'List' : 'Drawing'}</button>)}
       </div>
       {manual && <button type="button" className="dx-link" onClick={() => inspect(null)}>Follow chapter</button>}
