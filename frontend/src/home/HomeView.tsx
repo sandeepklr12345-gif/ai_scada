@@ -188,6 +188,11 @@ export function HomeView() {
           </div>
         ))}
       </dl>
+      <div className="lesson-launch">
+        <a className="dx-btn" href="#/demo">Demo mode</a>
+        <a className="dx-link" href="#/practice">Practice scenarios</a>
+        <span className="dx-small">Replays pause live monitoring in this tab.</span>
+      </div>
       {state.status !== 'ok' ? (
         <header className="dx-head">
           <h2 className="dx-h1">{state.status === 'error' ? 'Simulator unavailable' : 'Connecting to the simulator'}</h2>

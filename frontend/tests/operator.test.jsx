@@ -17,7 +17,7 @@ vi.mock('../src/sim/client', async importActual => ({
   ...await importActual(), useSim: api.read, useSimState: api.state,
   useCommandDesk: api.desk, sendCommand: api.send,
 }))
-vi.mock('../src/views/environment', () => ({ webglAvailable: () => api.webgl, savedMode: () => 'list', saveMode: vi.fn() }))
+vi.mock('../src/views/environment', () => ({ useReducedMotion: () => false, webglAvailable: () => api.webgl, savedMode: () => 'list', saveMode: vi.fn() }))
 
 vi.mock('../src/views/Plant3D', () => ({
   Plant3D: ({ onFail }) => <button onClick={() => onFail('context lost')}>Lose graphics context</button>,

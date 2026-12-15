@@ -1,3 +1,5 @@
+import { Tour } from '../learn/Tour'
+import { activeNotice } from './alarmModel'
 import { forecastEvidence } from './forecastEvidence'
 import { equipmentSignals, type Markers } from './equipmentSignals'
 import type { AlarmJump } from './alarmModel'
@@ -236,7 +238,9 @@ export function PlantView({ overview = false, jump }: {
 
   return (
     <SimulatorGate state={state}>
-      {(data) => (
+      {(data) => (<>
+        {overview && <Tour inspecting={inspecting} urgent={activeNotice(data)?.level === 3}
+          inspect={select} point={id => { setInspecting(false); setSelection({ id }) }} />}
         <div className={overview ? 'ovw overview-plant' : 'ovw'} ref={workspace} data-labels={labels}
           onKeyDown={event => {
             if (overview && inspecting && event.key === 'Escape' && !event.defaultPrevented) {
@@ -333,7 +337,7 @@ export function PlantView({ overview = false, jump }: {
             )}
           </div>
         </div>
-      )}
+      </>)}
     </SimulatorGate>
   )
 }

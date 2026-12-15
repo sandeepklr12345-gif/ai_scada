@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { hrefOf, parseRoute, researchPages, simulationPages, sourceOf } from '../src/app/route.ts'
+import { hrefOf, parseRoute, lessonPages, researchPages, simulationPages, sourceOf } from '../src/app/route.ts'
 import { powerChart } from '../src/home/powerChart.ts'
 
 test('navigation preserves the source and encoded route parameters', () => {
-  for (const [pages, source] of [[simulationPages, 'simulation'], [researchPages, 'replay']]) {
+  for (const [pages, source] of [[simulationPages, 'simulation'], [researchPages, 'replay'], [lessonPages, 'lesson']]) {
     for (const view of Object.keys(pages)) {
       const route = parseRoute(hrefOf(view, 'a/b %'))
       assert.deepEqual(route, { view, param: 'a/b %' })
