@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SoundControls } from '../sim/AlarmSound'
 import { applyTheme, initialTheme } from '../design/theme'
-import { hrefOf, researchPages, simulationPages, sourceOf } from './route'
+import { hrefOf, lessonPages, researchPages, simulationPages, sourceOf } from './route'
 import type { ViewId } from './route'
 import { readLayout, saveLayout } from './layout'
 
@@ -17,7 +17,7 @@ const pages = {
   Controls: 'M3 6h7m4 0h7M3 17h3m4 0h11M10 3h4v6h-4zM6 14h4v6H6z',
   'More tools': 'M3 12h2m6 0h2m6 0h2',
 }
-const labels = { ...simulationPages, ...researchPages, home: 'Overview', 'sim-details': 'Plant details' }
+const labels = { ...simulationPages, ...researchPages, ...lessonPages, home: 'Overview', 'sim-details': 'Plant details' }
 const research = Object.keys(researchPages) as ViewId[]
 const desktop = '(min-width: 1280px) and (min-height: 641px)'
 
@@ -39,6 +39,7 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
   const visible = wide ? !layout.collapsed : drawer
   const operator = layout.mode === 'Operator'
   const replay = sourceOf(view) === 'replay'
+  const lesson = sourceOf(view) === 'lesson'
 
   useEffect(() => { saveLayout(layout) }, [layout])
   useEffect(() => {
@@ -98,7 +99,7 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>Menu
       </button>
       <a className="dx-brand" href="#/home" onClick={() => setDrawer(false)}>AI-SCADA</a>
-      <span className="dx-notice">{replay ? 'Research replay (live monitoring off)' : 'Simulated plant'}</span>
+      <span className="dx-notice">{lesson ? 'Recorded simulation' : replay ? 'Research replay (live monitoring off)' : 'Simulated plant'}</span>
       <span id="mode-description" className="dx-sr">Changes the layout only. Simulator commands still require an authorised sign-in.</span>
       <div className="dx-toggle" role="group" aria-label="Workspace mode" aria-describedby="mode-description">
         {(['Explorer', 'Operator'] as const).map(mode =>
@@ -122,11 +123,20 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
       {link('sim-alarms', 'Alarms')}
       {operator && link('controls', 'Controls')}
       {group('AI Insights', ['sim-forecast', 'health', 'sim-checks'])}
-      {link('faults', 'Simulation Lab', 'Simulation Lab')}
-      <details open={replay || view === 'sim-details' || (!operator && view === 'controls')}>
+      <details open={view === 'practice' || view === 'faults'}>
+        <summary><Icon name="Simulation Lab" />Simulation Lab</summary>
+        <div>
+          {link('practice')}
+          {!lesson && !replay && <p className="dx-small">Practice pauses live monitoring in this tab.</p>}
+          {link('faults', undefined, 'Instructor faults')}
+        </div>
+      </details>
+      <details open={replay || view === 'demo' || view === 'sim-details' || (!operator && view === 'controls')}>
         <summary><Icon name="More tools" />More tools</summary>
         <div>
           {!operator && link('controls')}
+          {link('demo')}
+          {!lesson && !replay && <p className="dx-small">Demo pauses live monitoring in this tab.</p>}
           {link('sim-details')}
           {!replay && <div className="learn-links"><LearnButton label="Glossary" glossary onOpen={() => setDrawer(false)} /></div>}
           <details open={replay}>

@@ -28,3 +28,18 @@
 /* Reserve the same grid cell as the drawer so opening it never moves the workspace. */
 @media (min-width: 1280px) and (min-height: 641px) { .app-main { grid-row: 3; } }
 .overview-title { flex-wrap: wrap; gap: 8px; }
+
+.lesson-launch, .lesson-tour, .lesson-actions, .lesson-source {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+}
+.lesson-launch, .lesson-tour { padding: 6px 0; }
+.lesson-launch a { text-decoration: none; }
+.lesson-tour { font-size: 14px; margin-bottom: 6px; }
+.lesson-copy { flex: 1 1 460px; line-height: 1.45; }
+.lesson-copy p { margin: 4px 0; }
+.lesson-source { background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
+.lesson-source a { margin-left: auto; }
+@media (max-width: 1000px), (max-height: 640px) {
+  .app-status:has(.lesson-source) { display: contents; }
+  .lesson-source { position: sticky; top: 0; z-index: 3; }
+}

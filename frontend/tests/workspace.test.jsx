@@ -4,10 +4,10 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TopBar } from '../src/app/TopBar'
 import { readLayout, saveLayout } from '../src/app/layout'
-import { researchPages, simulationPages } from '../src/app/route'
+import { lessonPages, researchPages, simulationPages } from '../src/app/route'
 import Shell from '../src/app/Shell'
 
-vi.mock('../src/views/environment', () => ({ webglAvailable: () => false, savedMode: () => 'list', saveMode: vi.fn() }))
+vi.mock('../src/views/environment', () => ({ useReducedMotion: () => false, webglAvailable: () => false, savedMode: () => 'list', saveMode: vi.fn() }))
 const sim = vi.hoisted(() => ({ desk: vi.fn(), state: vi.fn(), write: vi.fn() }))
 vi.mock('../src/sim/client', async original => ({
   ...await original(), useCommandDesk: sim.desk, useSimState: sim.state,
@@ -34,10 +34,10 @@ afterEach(() => {
   history.replaceState(null, '', '/')
 })
 
-test('all 18 routes have a single destination and current page in each mode', () => {
+test('all 20 routes have a single destination and current page in each mode', () => {
   media(true)
-  const routes = Object.keys({ ...simulationPages, ...researchPages })
-  expect(routes).toHaveLength(18)
+  const routes = Object.keys({ ...simulationPages, ...researchPages, ...lessonPages })
+  expect(routes).toHaveLength(20)
   const { container, rerender } = render(header('home'))
   for (const mode of ['Explorer', 'Operator']) {
     fireEvent.click(button(mode))
@@ -161,5 +161,34 @@ test('acknowledged critical alert remains visible and Locate and Investigate are
   rerender(<Shell />)
   expect(screen.getByText(/Alarm monitoring unavailable/)).toBeVisible()
   expect(screen.queryByText('Winding hot')).toBeNull()
+  expect(sim.write).not.toHaveBeenCalled()
+})
+
+test('public lesson routes unmount the live command surface and leave research locked', async () => {
+  history.replaceState(null, '', '#/controls')
+  sim.desk.mockReturnValue({ ...guest, operator: { id: 'a', role: 'OPERATOR', name: 'Test', actions: ['emergency_stop'] } })
+  sim.state.mockReturnValue(plant)
+  render(<Shell />)
+  expect(button(/Emergency stop/)).toBeEnabled()
+  const change = hash => {
+    history.replaceState(null, '', hash)
+    fireEvent(window, new HashChangeEvent('hashchange'))
+  }
+  change('#/practice')
+  expect(await screen.findByText('Demand ramp', { selector: 'button' }, { timeout: 5000 })).toBeVisible()
+  expect(screen.getByText('Practice replay')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Emergency stop|Critical alarm sound/ })).toBeNull()
+  fireEvent.click(button('Emergency shutdown'))
+  fireEvent.click(button('Jump to event'))
+  expect(screen.getByText(/First out.*Emergency stop/)).toBeVisible()
+  change('#/demo')
+  expect(screen.getByText('Demo replay')).toBeVisible()
+  expect(screen.getByText(/Live monitoring and sound are off/)).toBeVisible()
+  expect(screen.queryByText(/First out.*Emergency stop/)).toBeNull()
+  expect(sim.state).toHaveBeenLastCalledWith(false)
+  change('#/overview')
+  expect(screen.getByText('Research is locked')).toBeVisible()
+  change('#/controls')
+  expect(button(/Emergency stop/)).toBeEnabled()
   expect(sim.write).not.toHaveBeenCalled()
 })

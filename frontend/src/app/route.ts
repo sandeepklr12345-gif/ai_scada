@@ -15,6 +15,8 @@ export const simulationPages = {
   'sim-details': 'Details',
 } as const
 
+export const lessonPages = { practice: 'Practice scenarios', demo: 'Demo mode' } as const
+
 export const researchPages = {
   overview: 'Plant overview',
   forecast: 'Load forecast',
@@ -27,12 +29,12 @@ export const researchPages = {
 
 export type SimViewId = keyof typeof simulationPages
 export type ReplayViewId = keyof typeof researchPages
-export type ViewId = SimViewId | ReplayViewId
-export type SourceId = 'simulation' | 'replay'
+export type ViewId = SimViewId | ReplayViewId | keyof typeof lessonPages
+export type SourceId = 'simulation' | 'replay' | 'lesson'
 export type Route = { view: ViewId; param: string | null }
 
-export const pageTitles = { ...simulationPages, ...researchPages, 'sim-alarms': 'Alarms and log', faults: 'Fault injection' }
-export const sourceOf = (view: ViewId): SourceId => Object.hasOwn(simulationPages, view) ? 'simulation' : 'replay'
+export const pageTitles = { ...simulationPages, ...researchPages, ...lessonPages, 'sim-alarms': 'Alarms and log', faults: 'Fault injection' }
+export const sourceOf = (view: ViewId): SourceId => Object.hasOwn(lessonPages, view) ? 'lesson' : Object.hasOwn(simulationPages, view) ? 'simulation' : 'replay'
 
 export function parseRoute(hash: string): Route {
   const [name, param] = hash.replace(/^#\/?/, '').split('/')

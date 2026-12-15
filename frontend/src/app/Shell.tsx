@@ -22,6 +22,7 @@ import { ViewBoundary } from './ViewBoundary'
 import type { Route, ViewId } from './route'
 import './shell.css'
 
+const Replay = lazy(() => import('../learn/Replay').then(m => ({ default: m.Replay })))
 const SimDetailsView = lazy(() => import('../sim/DetailsView').then((m) => ({ default: m.SimDetailsView })))
 const FaultsView = lazy(() => import('../sim/FaultsView').then((m) => ({ default: m.FaultsView })))
 const HealthView = lazy(() => import('../sim/HealthView').then((m) => ({ default: m.HealthView })))
@@ -41,6 +42,8 @@ const SensorCards = lazy(() => import('../views/SensorCards').then((m) => ({ def
 
 function View({ route, jump }: { route: Route; jump: AlarmJump | null }): ReactNode {
   switch (route.view) {
+    case 'practice': return <Replay mode="practice" />
+    case 'demo': return <Replay mode="demo" />
     case 'home': return <HomeView />
     case 'grid': return <GridView />
     case 'forecast': return <Forecast />
@@ -193,12 +196,12 @@ export default function Shell() {
   }, [])
   const source = sourceOf(route.view)
   const research = useResearchLock()
-  const locked = source !== 'simulation' && research.token === null
+  const locked = source === 'replay' && research.token === null
   const main = useRef<HTMLElement>(null)
 
   // Leaving the Research pages locks them: coming back asks for the passcode again. Moving between Research tabs does not.
   useEffect(() => {
-    if (source === 'simulation') void lockResearch()
+    if (source !== 'replay') void lockResearch()
   }, [source])
 
   // Preserve first-load focus. Route changes include encoded research parameters.
@@ -214,7 +217,12 @@ export default function Shell() {
       <AlarmSound live={source === 'simulation'}>
         <Learning live={source === 'simulation'}>
           <TopBar view={route.view} skipLabel="Skip to the view" onSkip={() => main.current?.focus()}
-            status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} /> : locked ? null : <ReplayStatus view={route.view} />} />
+            status={source === 'simulation' ? <SimulationStatus view={route.view} onJump={navigate} />
+                : source === 'lesson' ? <div className="app-sub lesson-source">
+                  <strong>{route.view === 'demo' ? 'Demo replay' : 'Practice replay'}</strong>
+                  <span>Live monitoring and sound are off in this tab. The simulator keeps running.</span>
+                  <a className="dx-link" href="#/home">Return to live plant</a>
+                </div> : locked ? null : <ReplayStatus view={route.view} />} />
           <main className="app-main" ref={main} tabIndex={-1} aria-labelledby="view-title">
             <h1 id="view-title" className="ds-visually-hidden">{pageTitles[route.view]}</h1>
             {/* Nothing of a Research page mounts while locked, so it asks the API for nothing. */}
