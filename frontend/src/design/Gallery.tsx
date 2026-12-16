@@ -10,6 +10,7 @@ import { colorTokens, radiusTokens, spacingTokens, typeStyles } from './tokens.g
 import { applyTheme, initialTheme } from './theme'
 import type { Theme } from './theme'
 import './gallery.css'
+import { WorkspacePreview } from './WorkspacePreview'
 
 /* Development-only page (#/design). Everything numeric below is a placeholder, labelled as such; this file is
    not included in the production build, so no sample value can ship. */
@@ -90,12 +91,15 @@ export default function Gallery() {
     setTheme(next)
   }
 
+  if (window.location.hash === '#/design/workspace') return <WorkspacePreview theme={theme} choose={choose} />
+
   return (
     <div className="ds-g-root">
       <ReplayBanner text="Historical replay. Values come from stored files, not from a live plant." fields={[{ label: 'Replay clock', value: 'sample time' }, { label: 'Run', value: null }]} />
       <header className="ds-g-head">
         <div>
           <h1 className="t-heading-xl">AI-SCADA design system gallery</h1>
+          <a href="#/design/workspace">Preview the Explorer and Operator workspace</a>
           <p className="t-body-sm ds-muted">Development only. Every value on this page is a placeholder: {SAMPLE_TAG}.</p>
         </div>
         <ThemeToggle theme={theme} onChange={choose} />
