@@ -81,9 +81,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Build and start without the private workbook or database
+        shell: bash
         run: |
           docker compose config --quiet
-          docker compose up --build --wait --wait-timeout 240
+          # Retry only Docker Hub token failures, using the same Docker Official Image tags.
+          log="$RUNNER_TEMP/compose-build.log"
+          if ! docker compose --progress plain build 2>&1 | tee "$log"; then
+            grep -Eq 'https://auth\.docker\.io/token[^[:space:]]* (401|429)([[:space:]]|$)' "$log" || exit 1
+            echo "::warning::Docker Hub denied the image pull. Retrying with Docker Official Images on ECR Public."
+            docker compose build --build-arg IMAGE_LIBRARY=public.ecr.aws/docker/library
+          fi
+          docker compose up --no-build --pull never --wait --wait-timeout 240
           curl -fsS http://127.0.0.1:8000/health > /dev/null
           curl -fsS http://127.0.0.1:8001/sim/status > /dev/null
           curl -fsS http://127.0.0.1:5173/ > /dev/null
