@@ -188,11 +188,7 @@ export function HomeView() {
           </div>
         ))}
       </dl>
-      <div className="lesson-launch">
-        <a className="dx-btn" href="#/demo">Demo mode</a>
-        <a className="dx-link" href="#/practice">Practice scenarios</a>
-        <span className="dx-small">Replays pause live monitoring in this tab.</span>
-      </div>
+      {(state.status !== 'ok' || !state.data.running) && <ReplayLinks />}
       {state.status !== 'ok' ? (
         <header className="dx-head">
           <h2 className="dx-h1">{state.status === 'error' ? 'Simulator unavailable' : 'Connecting to the simulator'}</h2>
@@ -210,6 +206,16 @@ export function HomeView() {
   )
 }
 
+function ReplayLinks() {
+  return (
+    <div className="lesson-launch">
+      <a className="dx-btn" href="#/demo">Demo mode</a>
+      <a className="dx-link" href="#/practice">Practice scenarios</a>
+      <span className="dx-small">Replays pause live monitoring in this tab.</span>
+    </div>
+  )
+}
+
 function Dashboard({ data, health, units, series }: { data: SimState; health: SimHealth | null; units: Units; series: SimSeries | null }) {
   const head = headline(data)
   if (!data.running) return <p role="status">{head.title}. {head.lead}</p>
@@ -223,7 +229,6 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
   return (
     <>
       <div className="overview-note">
-        <span className="overview-explain">Select a machine to see what it does and how it is running.</span>
         {needs.length > 0 && <button type="button" className="dx-btn" onClick={() => {
           document.getElementById('dx-needs')?.focus()
         }}>{count} to review</button>}
@@ -233,6 +238,7 @@ function Dashboard({ data, health, units, series }: { data: SimState; health: Si
       <Suspense fallback={<p role="status">Loading plant views...</p>}>
         <PlantView overview />
       </Suspense>
+      <ReplayLinks />
       <header className="dx-head">
         {tone && tagText ? <p className={`dx-tag dx-tag--${tone} dx-state-tag`}>{tagText}</p> : null}
         <h2 className="dx-h1">{head.title}</h2>

@@ -81,7 +81,7 @@ function Player({ scenario, demo }: { scenario: Scenario; demo: boolean }) {
     setSecond(time)
     respond(null)
     inspect(null)
-    choose(lesson.fields[0])
+    if (time === 0) choose(lesson.fields[0])
   }
   return <>
     <div className="lesson-heading">

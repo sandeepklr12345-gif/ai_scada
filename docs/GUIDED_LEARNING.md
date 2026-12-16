@@ -1,10 +1,10 @@
 # Guided learning
 
-Choose **Start tour** on the live plant for a guided introduction. Choose **Demo mode** or **Practice scenarios** from Home to explore a recording without signing in. Opening a recording pauses live monitoring in this tab. Return to the live plant to check its current status.
+Choose **Start tour** on the live plant for a guided introduction. To explore a recording without signing in, look below the running plant for **Demo mode** and **Practice scenarios**. When the simulator is unavailable, both links appear below the four readings. You can also use **Menu → More tools → Demo mode** or **Menu → Simulation Lab → Practice scenarios**. Opening a recording pauses live monitoring in this tab. Return to the live plant to check its current status.
 
 ## Explore the live plant
 
-The seven stops cover the overview, boiler, turbine, generator, transformer, grid delivery and AI monitoring. Move at your own pace and inspect equipment at any stop. Selecting equipment leaves the camera under your control.
+The seven stops cover the overview, boiler, turbine, generator, transformer, grid delivery and AI monitoring. Move at your own pace and inspect equipment at any stop. Selecting equipment leaves the camera under your control. Use **List** to pick a machine with the keyboard. Press Escape in the inspector to return to the button that opened it.
 
 Autoplay advances every 12 seconds when enabled. Inspection, a critical notice, hiding the tab or a reduced-motion preference stops automatic progress. The browser saves the tour position locally. Resuming is optional and never changes the startup route.
 
@@ -22,7 +22,7 @@ Open `#/demo` and press **Play** or select a chapter. The demo uses the meter fa
 
 ## Try the five exercises
 
-Open `#/practice`. Each exercise plays 31 samples over 30 seconds. The chart and sample table show elapsed **plant time**, which advances faster than playback. Select a reading to chart it. Use **Jump to event** for the first affected sample or **Review outcome** to answer the question. **Reset** rewinds only the current exercise.
+Open `#/practice`. Each exercise plays 31 samples over 30 seconds. The chart and sample table show elapsed **plant time**, which advances faster than playback. Select a reading to chart it. Moving the slider keeps that reading selected when available. Use **Jump to event** for the first affected sample or **Review outcome** to answer the question. **Reset** rewinds only the current exercise.
 
 | Recording | Seconds per sample | Evidence in plant time |
 | --- | ---: | --- |

@@ -68,7 +68,11 @@
   .app-sub-row .app-facts { margin-left: 0; }
 }
 @media (max-width: 767px) {
-  .dx-top { gap: 6px 8px; }
+  .dx-top { gap: 4px 6px; }
+  .app-status .app-sub-row, .app-status .app-facts, .app-status .sim-unit { gap: 4px 10px; }
+  .app-status .app-facts { flex: 1 1 auto; }
+  .app-status .app-sub { padding-block: 6px; }
+  .app-status .sim-unit-item { gap: 4px; }
   .dx-top .dx-toggle { margin-right: auto; }
   .dx-top .dx-btn, .dx-top .dx-toggle button { min-height: 44px; padding-inline: 10px; font-size: 13px; }
   .dx-notice { font-size: 13px; }

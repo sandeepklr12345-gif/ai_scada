@@ -209,10 +209,10 @@ export function PlantView({ overview = false, jump }: {
     saveMode(next)
   }
   useSceneDrive(dataOf(state))
-  function inspect(next: EquipmentSelection) {
+  function inspect(next: EquipmentSelection, opener?: HTMLButtonElement) {
     if (overview) {
       const active = document.activeElement
-      trigger.current = workspace.current?.contains(active) ? active : null
+      trigger.current = opener ?? (workspace.current?.contains(active) ? active : null)
       setInspecting(true)
     }
     setSelection(next)
@@ -240,7 +240,7 @@ export function PlantView({ overview = false, jump }: {
     <SimulatorGate state={state}>
       {(data) => (<>
         {overview && <Tour inspecting={inspecting} urgent={activeNotice(data)?.level === 3}
-          inspect={select} point={id => { setInspecting(false); setSelection({ id }) }} />}
+          inspect={(id, opener) => inspect({ id }, opener)} point={id => { setInspecting(false); setSelection({ id }) }} />}
         <div className={overview ? 'ovw overview-plant' : 'ovw'} ref={workspace} data-labels={labels}
           onKeyDown={event => {
             if (overview && inspecting && event.key === 'Escape' && !event.defaultPrevented) {
@@ -301,7 +301,7 @@ export function PlantView({ overview = false, jump }: {
                     }}
                   />
                 ) : mode === 'drawing' ? (
-                  <div className="vw-draw">
+                  <div className="vw-draw" role="region" aria-label="Plant drawing" tabIndex={0}>
                     <PlantDrawing markers={markers} selected={selection.id} onSelect={select} taps={makeTaps(data, units)} />
                   </div>
                 ) : (

@@ -37,7 +37,7 @@ function readProgress(): Progress {
   } catch { return { step: null, dismissed: false } }
 }
 
-type Props = { inspecting: boolean; urgent: boolean; point: (id: EquipmentId) => void; inspect: (id: EquipmentId) => void }
+type Props = { inspecting: boolean; urgent: boolean; point: (id: EquipmentId) => void; inspect: (id: EquipmentId, opener: HTMLButtonElement) => void }
 
 export function Tour({ inspecting, urgent, point, inspect }: Props) {
   const [progress, save] = useState(readProgress)
@@ -82,7 +82,7 @@ export function Tour({ inspecting, urgent, point, inspect }: Props) {
   if (auto && paused) play(false)
   return <div className="lesson-tour">
     {!active ? <>
-      {!progress.dismissed && <span>See how steam becomes electricity.</span>}
+      {!progress.dismissed && <span>Select a machine or follow the tour.</span>}
       <button ref={startButton} type="button" className="dx-btn" onClick={() => show(index)}>
         {progress.step === null ? 'Start tour' : 'Resume tour'}
       </button>
@@ -97,7 +97,7 @@ export function Tour({ inspecting, urgent, point, inspect }: Props) {
       <div className="lesson-actions">
         <button type="button" className="dx-btn" disabled={index === 0} onClick={() => show(index - 1)}>Previous</button>
         <button ref={nextButton} type="button" className="dx-btn dx-btn--main" onClick={() => last ? leave(true) : show(index + 1)}>{last ? 'Finish tour' : 'Next'}</button>
-        <button type="button" className="dx-btn" onClick={() => { play(false); inspect(step.machine) }}>Inspect {termFor(step.machine).title}</button>
+        <button type="button" className="dx-btn" onClick={event => { play(false); inspect(step.machine, event.currentTarget) }}>Inspect {termFor(step.machine).title}</button>
         {index === 5 && <a className="dx-link" href="#/grid">Follow delivery</a>}
         {last && <a className="dx-link" href="#/sim-forecast">Review forecasts</a>}
         {!last && <button type="button" className="dx-btn" disabled={paused} aria-pressed={auto} onClick={() => play(!auto)}>

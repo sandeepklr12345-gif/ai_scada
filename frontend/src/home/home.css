@@ -62,7 +62,7 @@
 /* ---- page ---- */
 
 .dx-main { max-width: 1600px; margin: 0 auto; padding: 32px var(--gutter) 48px; }
-.dx-head { max-width: 880px; }
+.dx-head { position: relative; max-width: 880px; }
 .dx-h1:focus { outline: none; }
 .dx-h1 { margin: 0; font-size: clamp(28px, 3vw, 43px); line-height: 1.15; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .dx-lead { margin: 12px 0 0; max-width: 640px; color: var(--ink-2); font-size: 20px; line-height: 1.4; letter-spacing: -0.01em; }
@@ -163,6 +163,7 @@
 .overview-number { font: 500 clamp(20px, 2vw, 28px)/34px var(--mono); }
 .overview-missing { font: 400 15px/24px var(--sans); color: var(--ink-2); }
 .dx-top[data-mode="Operator"] ~ main .overview-explain { display: none; }
+.overview-note:empty { display: none; }
 .overview-note:not(:empty) { margin-bottom: 8px; }
 .overview-plant.ovw { display: block; overflow: visible; margin-bottom: 24px; }
 .overview-plant .ovw-body:not(:has(aside)) { grid-template-columns: minmax(0, 1fr); }
@@ -181,7 +182,7 @@
   .overview-kpis > div { padding: 8px; }
   .overview-kpis > div:nth-child(3) { border: 0; }
   .overview-number { font-size: 18px; line-height: 24px; }
-  .overview-plant .vw-meta .dx-btn { min-height: 44px; }
+  .overview-plant .vw-meta :is(.dx-btn, .dx-toggle button) { min-height: 44px; }
   .overview-plant .ovw-sheet .p3 { min-height: 410px; }
   .overview-plant .ovw-sheet .p3-stage { height: clamp(250px, 75vw, 390px); min-height: 250px; }
   .overview-plant .ovw-inspector { max-height: none; }

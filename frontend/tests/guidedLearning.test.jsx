@@ -43,7 +43,7 @@ afterEach(() => {
 test('tour visits seven stops without auto-inspection, resumes explicitly and finishes cleanly', () => {
   const first = render(<Tour {...props} />)
   click('Dismiss')
-  expect(screen.queryByText(/See how steam/)).toBeNull()
+  expect(screen.queryByText(/Select a machine or follow the tour/)).toBeNull()
   click('Start tour')
   expect(button('Next')).toHaveFocus()
   expect(button('Previous')).toBeDisabled()
@@ -74,7 +74,7 @@ test('autoplay pauses on inspection, critical alerts and backgrounding without a
   pass(12)
   expect(props.point).toHaveBeenLastCalledWith('BoilerSystem')
   click('Inspect Boiler')
-  expect(props.inspect).toHaveBeenCalledWith('BoilerSystem')
+  expect(props.inspect).toHaveBeenCalledWith('BoilerSystem', screen.getByRole('button', { name: 'Inspect Boiler' }))
   pass(30)
   expect(props.point).toHaveBeenCalledTimes(2)
   click('Autoplay')
@@ -125,6 +125,18 @@ test('demo jumps rebuild sample history and preserve the missing interval after 
   click('Restart')
   expect(screen.queryByText(/Gaps mark samples/)).toBeNull()
   expect(screen.getByRole('slider')).toHaveValue('0')
+})
+
+test('seeking keeps the chosen measurement and Reset restores the initial chart', () => {
+  render(<Replay mode="practice" />)
+  click('Meter failure')
+  click(/Loss residual/)
+  seek(11)
+  expect(screen.getByRole('region', { name: 'Loss residual history' })).toHaveTextContent('Gaps mark samples')
+  seek(24)
+  expect(screen.getByRole('region', { name: 'Loss residual history' })).toHaveTextContent('Gaps mark samples')
+  click('Reset')
+  expect(screen.getByRole('region', { name: 'Net export history' })).toBeVisible()
 })
 
 test('one replay clock pauses on inspection and hidden tabs and stops at exactly 150 seconds', () => {

@@ -43,3 +43,11 @@
   .app-status:has(.lesson-source) { display: contents; }
   .lesson-source { position: sticky; top: 0; z-index: 3; }
 }
+
+@media (max-width: 767px) {
+  .lesson-tour .dx-btn, .lesson-launch .dx-btn, .lesson-actions .dx-toggle button { min-height: 44px; }
+  .lesson-tour .dx-link, .lesson-launch .dx-link, .lesson-actions .dx-link {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .lesson-tour { gap: 2px 12px; }
+}

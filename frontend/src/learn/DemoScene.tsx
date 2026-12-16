@@ -50,7 +50,7 @@ export function DemoScene({ frame, playing, second, manual, onInspect }: Props) 
     {!graphics && <p className="dx-small">{reason || '3D unavailable in this browser.'} Drawing and list remain available.</p>}
     {mode === '3d' ? <Plant3D caption="Recorded flow" selection={{ id }} onSelect={next => inspect(next.id)}
       onFail={message => { report(message); setGraphics(false) }} />
-      : mode === 'drawing' ? <div className="replay-diagram"><PlantDrawing selected={id} onSelect={inspect} taps={taps} /></div>
+      : mode === 'drawing' ? <div className="replay-diagram" role="region" aria-label="Recorded plant drawing" tabIndex={0}><PlantDrawing selected={id} onSelect={inspect} taps={taps} /></div>
       : <div className="lesson-actions">{EQUIPMENT_ORDER.map(item =>
         <button type="button" className="dx-btn" aria-pressed={id === item} key={item} onClick={() => inspect(item)}>{termFor(item).title}</button>)}</div>}
     <p><strong>{term.title}</strong> {term.definition}</p>
