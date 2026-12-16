@@ -9,7 +9,6 @@ html { background: var(--color-surface-page); }
 
 body {
   margin: 0;
-  min-width: 320px;
   min-height: 100vh;
   background: var(--color-surface-page);
   color: var(--color-text-primary);

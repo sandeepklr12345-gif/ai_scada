@@ -2,6 +2,15 @@
 
 /** What to watch for each fault. The simulator's own settings decide what happens. */
 export const WATCH: Record<string, { effect: string; end: string; ai: string }> = {
+  cooler_fails: { effect: 'Cooler group 1 cannot run when commanded. Check the standby group.', end: 'Clear the injection', ai: 'Cooling monitor' },
+  cooler_blocked: { effect: 'Group 1 removes less heat even when its fan runs.', end: 'Clear the injection', ai: 'Cooling monitor' },
+  radiator_fouling: { effect: 'Heat removal degrades gradually. Watch the oil temperature.', end: 'Clear the injection', ai: 'Cooling monitor' },
+  cooler_supply_lost: { effect: 'All cooler groups stop. Sustained cooling loss can trip the unit.', end: 'Clear the injection', ai: 'Cooling monitor' },
+  top_oil_sensor_drift: { effect: 'The oil temperature reading rises without directly heating the oil.', end: 'Clear the injection', ai: 'Cooling monitor' },
+  gt_oil_leak: { effect: 'Oil leaves the tank. Clearing the injection does not replace lost oil.', end: 'Clear the injection', ai: 'Oil inventory' },
+  gt_winding_resistance: { effect: 'Winding losses rise with current and can increase heating.', end: 'Clear the injection', ai: 'Loss monitor' },
+  gt_export_meter_bias: { effect: 'The export meter reads low. A power difference alone cannot prove a leak.', end: 'Clear the injection', ai: 'Loss monitor' },
+  gt_export_meter_stale: { effect: 'The meter stops updating. Export and paired loss estimates become unavailable.', end: 'Clear the injection', ai: 'Loss monitor' },
   grid_line_a: { effect: 'Circuit B takes the transfer. Check loading and trip timing on Grid.', end: 'Restore both circuits', ai: 'Grid simulation' },
   grid_line_b: { effect: 'Circuit A takes the transfer. Check loading and trip timing on Grid.', end: 'Restore both circuits', ai: 'Grid simulation' },
   grid_station: { effect: 'All three feeder groups lose supply.', end: 'Clear the outage', ai: 'Grid simulation' },

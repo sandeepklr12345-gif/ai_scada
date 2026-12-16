@@ -1,10 +1,16 @@
 import { useEffect } from 'react'
 import { setCoolerFans, setPlantDrive, setTransformerReadings } from '../components/plant/drive'
-import type { SimState } from './client'
+type SceneReadings = {
+  running: boolean
+  paused: boolean
+  tags: Record<string, number>
+  valves: { cooling?: number }
+  transformer?: { groups: { running: boolean }[] }
+}
 
 /** The scene moves with the simulated flows and speeds; it stands still when the plant does, and while time is paused.
     Each cooler fan turns from its group's running signal only, so a group commanded on but not running stands still. */
-export function useSceneDrive(data: SimState | null) {
+export function useSceneDrive(data: SceneReadings | null) {
   const t = data?.tags
   const moving = data !== null && !data.paused && data.running
   useEffect(() => {

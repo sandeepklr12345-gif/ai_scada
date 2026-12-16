@@ -151,6 +151,8 @@ function Choices({ label, action, values, current }: { label: string; action: st
 
 export function ControlsView() {
   const state = useSimState()
+  const { operator } = useCommandDesk()
+  const session = operator ? JSON.stringify([operator.id, operator.role]) : 'guest'
   const limits = dataOf(useSim<SimLimits>('limits', POLL_SLOW_MS))
   return (
     <SimulatorGate state={state}>
@@ -164,7 +166,7 @@ export function ControlsView() {
                   <CommandButton label="Start" action="start" kind="main" blocked={data.state === 'OFFLINE' ? null : `Start works only from OFFLINE (now ${data.state})`} />
                   <CommandButton label={data.state === 'STARTING' ? 'Cancel start' : 'Stop'} action="stop" blocked={data.state === 'RUNNING' || data.state === 'STARTING' ? null : `The unit is ${data.state}`} />
                   <CommandButton label="Reset trip" action="reset_trip" blocked={data.state === 'TRIPPED' ? null : 'There is no trip to reset'} />
-                  <EmergencyStop blocked={data.state === 'TRIPPED' || data.state === 'OFFLINE' ? `The unit is already ${data.state}` : null} />
+                  <EmergencyStop key={`${data.run}-${data.state}-${session}`} state={data.state} />
                 </div>
               </div>
               <Choices label="Simulation speed" action="speed" values={limits?.speeds ?? [data.speed]} current={data.speed} />
@@ -174,11 +176,18 @@ export function ControlsView() {
                 <CommandButton label={data.paused ? 'Continue' : 'Pause'} action="pause" args={{ on: !data.paused }} />
               </div>
             </div>
+            <p className="dx-small vw-note">
+              {data.state === 'TRIPPED' ? 'Reset clears the trip only after protection limits recover. The unit stays offline.'
+                : data.state === 'STARTING' ? 'Cancel start cuts fuel and returns the unit to offline.'
+                : data.state === 'RUNNING' ? 'Stop starts a controlled shutdown and returns sequence-owned loops to AUTO.'
+                : data.state === 'OFFLINE' ? 'Start begins the simulated purge and start sequence.' : 'Controlled shutdown in progress.'}
+            </p>
           </Page>
           <Section title="Control loops">
+            <p className="dx-small vw-note">AUTO adjusts the output to meet the setpoint. MANUAL gives the operator direct control of the simulated output.</p>
             <div className="sim-faces">
               {data.loops.map((loop) => (
-                <Faceplate key={loop.id} loop={loop} data={data} target={loop.id === 'load' && data.breaker_closed ? data.tags.load_target : null} />
+                <Faceplate key={`${data.run}-${session}-${loop.id}-${loop.mode}-${data.state}`} loop={loop} data={data} target={loop.id === 'load' && data.breaker_closed ? data.tags.load_target : null} />
               ))}
             </div>
           </Section>

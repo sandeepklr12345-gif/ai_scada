@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react'
+import type { Markers } from '../sim/equipmentSignals'
 import type { EquipmentId } from '../components/plant/equipment'
 import { EQUIPMENT } from './plantData'
 import './plantDrawing.css'
@@ -38,8 +39,9 @@ function TapMark(props: { x: number; y: number; letter: string; tap: Tap; to: [n
   )
 }
 
-function Hit(props: { id: EquipmentId; selected: EquipmentId | null; onSelect: (id: EquipmentId) => void; children: ReactNode }) {
+function Hit(props: { markers?: Markers; id: EquipmentId; selected: EquipmentId | null; onSelect: (id: EquipmentId) => void; children: ReactNode }) {
   const { id, selected, onSelect, children } = props
+  const marker = props.markers?.[id]
   const onKey = (event: KeyboardEvent<SVGGElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -47,16 +49,16 @@ function Hit(props: { id: EquipmentId; selected: EquipmentId | null; onSelect: (
     }
   }
   return (
-    <g className="pd-hit" role="button" tabIndex={0} aria-pressed={selected === id} aria-label={`${EQUIPMENT[id].title}, show its readings`} onClick={() => onSelect(id)} onKeyDown={onKey}>
+    <g className="pd-hit" data-signal={marker} role="button" tabIndex={0} aria-pressed={selected === id} aria-label={`${EQUIPMENT[id].title}${marker ? ', ' + marker : ''}, show its readings`} onClick={() => onSelect(id)} onKeyDown={onKey}>
       {children}
     </g>
   )
 }
 
-export function PlantDrawing({ selected, onSelect, taps }: { selected: EquipmentId | null; onSelect: (id: EquipmentId) => void; taps: Taps }) {
+export function PlantDrawing({ selected, onSelect, taps, markers }: { markers?: Markers; selected: EquipmentId | null; onSelect: (id: EquipmentId) => void; taps: Taps }) {
   const cls = (id: EquipmentId) => `pd-eq${selected === id ? ' pd-eq--sel' : ''}`
   const line = (id: EquipmentId, base: string) => `pd-line ${base}${selected === id ? ' pd-line--sel' : ''}`
-  const hit = { selected, onSelect }
+  const hit = { selected, onSelect, markers }
   return (
     <svg viewBox="0 0 1000 440" role="group" aria-label="Plant drawing">
       <defs>

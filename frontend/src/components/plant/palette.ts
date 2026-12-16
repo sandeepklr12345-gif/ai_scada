@@ -1,3 +1,4 @@
+import type { Markers } from '../../sim/equipmentSignals'
 import { createContext, useEffect, useState } from 'react'
 
 /** Colours the 3D scene takes from the design tokens, so it follows the theme toggle. Read from the CSS variables,
@@ -7,6 +8,9 @@ export type PlantPalette = {
   background: string
   gridCell: string
   gridSection: string
+  warning: string
+  critical: string
+  neutral: string
   selection: string
   steam: string
   feedwater: string
@@ -25,6 +29,9 @@ export function readPalette(): PlantPalette {
     background: token('--color-surface-inset'),
     gridCell: token('--color-border-subtle'),
     gridSection: token('--color-border-default'),
+    warning: token('--color-severity-l2-border'),
+    critical: token('--color-severity-l3-border'),
+    neutral: token('--color-text-primary'),
     selection: token('--color-border-focus'),
     steam: token('--color-flow-steam'),
     feedwater: token('--color-flow-feedwater'),
@@ -45,3 +52,5 @@ export function usePlantPalette(): PlantPalette {
 
 /** React context does not cross into the canvas on its own, so the scene provides this from inside it. */
 export const PlantPaletteContext = createContext<PlantPalette | null>(null)
+
+export const MarkerContext = createContext<Markers>({})

@@ -2,7 +2,8 @@ import { useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Edges } from '@react-three/drei'
 import { metal } from './materials'
-import { PlantPaletteContext } from './palette'
+import type { EquipmentId } from './equipment'
+import { MarkerContext, PlantPaletteContext } from './palette'
 
 export type Vec3 = [number, number, number]
 
@@ -276,6 +277,7 @@ export function Pipe({
 }
 
 export function SelectionBounds({
+  equipment,
   size,
   position = [0, 0, 0],
   visible,
@@ -283,14 +285,19 @@ export function SelectionBounds({
   size: Vec3
   position?: Vec3
   visible: boolean
+  equipment?: EquipmentId
 }) {
   const palette = useContext(PlantPaletteContext)
-  if (!visible) return null
+  const markers = useContext(MarkerContext)
+  const marker = equipment && markers[equipment]
+  if (!visible && !marker) return null
+  const color = marker === 'Trip' || marker === 'Critical' ? palette?.critical
+    : marker === 'Warning' ? palette?.warning : marker ? palette?.neutral : palette?.selection
   return (
     <mesh position={position} raycast={() => {}}>
       <boxGeometry args={size} />
       <meshBasicMaterial color="#000000" transparent opacity={0} depthWrite={false} />
-      <Edges color={palette?.selection ?? '#ffffff'} linewidth={1.5} />
+      <Edges raycast={() => {}} color={color ?? '#ffffff'} linewidth={marker ? 2.5 : 1.5} />
     </mesh>
   )
 }

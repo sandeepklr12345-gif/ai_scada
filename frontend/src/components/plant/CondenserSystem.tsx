@@ -36,7 +36,7 @@ export default function CondenserSystem({
         onSelect()
       }}
     >
-      <SelectionBounds size={[7.6, 3.6, 5.2]} position={[0, 1.8, 0]} visible={selected} />
+      <SelectionBounds equipment="CondenserSystem" size={[7.6, 3.6, 5.2]} position={[0, 1.8, 0]} visible={selected} />
       <Foundation position={[0, 0.2, 0]} size={[8.2, 0.55, 5.8]} />
       <Box position={[0, 1.42, 0]} size={[6.8, 1.7, 4.4]} material={metal.casingDark} castShadow receiveShadow />
       <Cylinder position={[-0.1, 1.55, -0.78]} radius={0.78} length={6.15} material={metal.casing} rotation={[0, 0, Math.PI / 2]} radialSegments={28} />

@@ -13,7 +13,7 @@
 .dx-measurement h3 { color: var(--ink-2); margin-bottom: 6px; }
 .dx-meter { margin-top: 6px; height: 4px; background: var(--line); }
 .dx-meter span { display: block; height: 100%; background: var(--ink-2); }
-.dx-plot-frame { background: var(--surface); padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.dx-plot-frame { background: var(--surface); padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .dx-plot-area { min-width: 0; min-height: 120px; }
 .dx-plot-frame footer { margin-top: 12px; flex-wrap: wrap; }
 .dx-plot-area svg { display: block; max-width: 100%; }
@@ -25,13 +25,25 @@
 .dx-state--l2 { color: var(--warn); background: var(--warn-bg); }
 .dx-state--l3 { color: var(--alarm); background: var(--alarm-bg); }
 .dx-field, .dx-toggle button { font: inherit; background: var(--surface); color: var(--ink); border: 1px solid var(--line); min-height: 36px; border-radius: 8px; padding: 4px 10px; }
-.dx-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.dx-toggle button { border-radius: 999px; cursor: pointer; font-size: 13px; }
-.dx-toggle button[aria-pressed=true], .dx .dx-btn--main { background: var(--ink); color: var(--bg); }
+.dx-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.dx-toggle button { border-radius: var(--radius-full); cursor: pointer; font-size: 13px; }
+.dx-toggle button[aria-pressed=true], .dx .dx-btn--main { background: var(--ink); color: var(--color-text-on-strong); border-color: var(--ink); }
 .dx .dx-btn--danger { background: var(--alarm-bg); color: var(--alarm); border: 1px solid var(--alarm); }
 .dx .dx-field:disabled, .dx .dx-btn:disabled, .dx-toggle button:disabled { cursor: not-allowed; background: var(--bg); color: var(--ink-3); }
+.dx-field { border-color: var(--color-border-control); }
 .dx-field[aria-invalid=true] { border-color: var(--alarm); }
 .dx .dx-btn { height: auto; min-height: 34px; }
 .dx .sim-view .vw-table th, .dx .sim-view strong { text-transform: none; letter-spacing: normal; font-weight: 400; }
 .dx .sim-layer-state, .dx .sfc-source { color: var(--ink-2); background: transparent; }
 .dx .sim-layer { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+
+/* Give the plant selector a generous target while retaining dense loop controls. */
+.dx-toggle[aria-label="Plant view"] button {
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 16px;
+  letter-spacing: -.02em;
+}
+@media (max-width: 767px) {
+  .dx .dx-btn, .dx-toggle button { min-height: 44px; }
+}

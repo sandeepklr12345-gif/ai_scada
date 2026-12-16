@@ -187,6 +187,17 @@ class Runner:
         with self.lock:
             command_id = self.store.begin_command(self.engine.clock_s, operator, action, args)
             try:
+                # Validate the displayed occurrence under the same lock as the write. Keep the
+                # original arguments in the audit record, including refusals. Older clients
+                # may still submit the original alarm-only command.
+                if action == "acknowledge" and ("run" in args or "occurrence" in args):
+                    alarm_id = args.get("alarm")
+                    alarm = self.engine.alarms.get(alarm_id) if isinstance(alarm_id, str) else None
+                    if (set(args) != {"alarm", "run", "occurrence"} or args["run"] != self.store.run
+                            or type(args["occurrence"]) is not int or alarm is None
+                            or alarm.get("occurrence") != args["occurrence"] or alarm["acknowledged"]):
+                        raise Refused("The alarm changed. Review the current occurrence before acknowledging.")
+                    args = {"alarm": alarm_id}
                 if action == "advice":
                     text, result = self.advisor.decide(self.engine, operator, args), "ACCEPTED"
                 elif action == "cooling_advice":
@@ -290,12 +301,14 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
                     machines={k: {f: v[f] for f in ("title", "part", "repair_hours")} for k, v in cfg["machines"].items()})
 
     @app.get("/sim/series")
-    def series(tags: str = Query(max_length=400), minutes: float = Query(60, gt=0, le=20_000), points: int = Query(500, ge=2, le=2000)) -> Dict[str, Any]:
+    def series(tags: str = Query(max_length=400), minutes: float = Query(60, gt=0, le=20_000), points: int = Query(500, ge=2, le=2000),
+               until_s: Optional[float] = Query(None, ge=0, allow_inf_nan=False)) -> Dict[str, Any]:
         wanted = list(dict.fromkeys(t for t in tags.split(",") if t))
         unknown = [t for t in wanted if t not in SERIES_TAGS]
         if unknown or not wanted:
             raise HTTPException(422, f"unknown tags: {', '.join(unknown) or 'none given'}")
-        return wrap(tags=wanted, sample_s=SAMPLE_S, rows=runner.store.series(wanted, runner.engine.clock_s - minutes * 60, points))
+        end = runner.engine.clock_s if until_s is None else min(until_s, runner.engine.clock_s)
+        return wrap(tags=wanted, sample_s=SAMPLE_S, rows=runner.store.series(wanted, end - minutes * 60, points, end))
 
     @app.get("/sim/alarms")
     def alarms() -> Dict[str, Any]:
@@ -360,8 +373,9 @@ def create_app(make_runner: Callable[[], Runner], run: bool = True) -> FastAPI:
                     cooling=cooling)
 
     @app.get("/sim/events")
-    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE|ACCESS)$")) -> Dict[str, Any]:
-        return wrap(events=runner.store.events(limit, kind))
+    def events(limit: int = Query(200, ge=1, le=2000), kind: Optional[str] = Query(None, pattern="^(TRIP|ALARM|SEQUENCE|COMMAND|MAINTENANCE|ADVICE|ACCESS)$"),
+               until_s: Optional[float] = Query(None, ge=0, allow_inf_nan=False)) -> Dict[str, Any]:
+        return wrap(events=runner.store.events(limit, kind, until_s))
 
     @app.get("/sim/commands")
     def command_log(limit: int = Query(200, ge=1, le=2000)) -> Dict[str, Any]:

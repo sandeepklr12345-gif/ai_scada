@@ -2,7 +2,8 @@
 # Build from the repository root: docker compose build
 
 # --- Stage 1: the optional Rust steam module (6x faster simulator physics) as an abi3 wheel ---
-FROM python:3.11.9-slim-bookworm AS steam
+ARG IMAGE_LIBRARY=docker.io/library
+FROM ${IMAGE_LIBRARY}/python:3.11.9-slim-bookworm AS steam
 RUN apt-get update && apt-get install -y --no-install-recommends curl build-essential \
     && rm -rf /var/lib/apt/lists/* \
     && curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
@@ -12,7 +13,7 @@ COPY rust/steam /src/steam
 RUN maturin build --release --manifest-path /src/steam/Cargo.toml --out /wheels
 
 # --- Stage 2: the runtime ---
-FROM python:3.11.9-slim-bookworm
+FROM ${IMAGE_LIBRARY}/python:3.11.9-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
     PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app

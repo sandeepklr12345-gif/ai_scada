@@ -1,27 +1,6 @@
-# AI-SCADA frontend: design system for the redesign
+# AI-SCADA frontend design system
 
-Status: **draft, 2026-11-26. Used by every view: the global tokens in `design/tokens.json` carry these values, every page shares the top bar in `src/app/TopBar.tsx`, and light is the default theme.**
-It replaces the "drawing sheet" direction, which is currently implemented in `src/design/tokens.css`.
-
-## Where it comes from
-
-The reference is SimScale's product page for its cloud-native simulation product
-(simscale.com/product/cloud-native-simulation).
-
-- Values were measured on 2026-11-26 from the live page's computed styles, at a 1440 × 900 viewport.
-- Values marked **(measured)** are taken from that page.
-- Values marked **(ours)** are chosen for AI-SCADA. Usually that's because the reference is a marketing page and this is a working dashboard.
-- The aim is to borrow the reference's calm and restraint, not to copy its look. This project has no SimScale logo, illustrations, copy or brand gradient.
-
-## What the reference gets right
-
-- **One typeface, one weight, size does the work.** Every heading is Geist at weight 400. There is no bold.
-- **Big, quiet headings** with slightly negative letter-spacing.
-- **Almost no colour.** Off-white bands and dark navy text, with one dark band for emphasis. The brand blue appears only on a handful of elements.
-- **Pill buttons**: one dark primary button and one light grey secondary.
-- **Wide, regular section spacing** and a plain grid with 24 px gaps.
-
----
+The Explorer and Operator workspace uses one neutral palette across live simulation and historical research. Light is the default. Respect a saved theme and keep the application usable when storage is unavailable. The source of truth is `design/tokens.json`. Generated tokens supply the shared primitives and the short aliases in `src/home/home.css`.
 
 ## 1. Typography
 
@@ -29,7 +8,7 @@ The reference is SimScale's product page for its cloud-native simulation product
 
 | Role | Font | Why |
 |---|---|---|
-| Everything you read: headings, body, labels, buttons | **Geist** (measured: the only family the page loads, weights 100–900) | Neutral and modern, with clear shapes at small sizes |
+| Everything you read: headings, body, labels, buttons | **Geist** | Neutral and modern, with clear shapes at small sizes |
 | Numbers that change: readings, setpoints, clocks, ids | **Geist Mono** (ours) | Same design family. Fixed-width digits stop values jumping as they update. |
 
 - **Licence and loading:** both fonts are SIL OFL. Load them from npm (`geist` or `@fontsource/geist` plus `@fontsource/geist-mono`), so the dashboard works offline.
@@ -38,15 +17,13 @@ The reference is SimScale's product page for its cloud-native simulation product
 
 ### Weights
 
-- **400** for all headings and body text, as in the reference.
+- **400** for all headings and body text, across all views.
 - **500** only for one thing: the main value in a readout (for example "439.8 MW") and the primary button label.
 - **No 600/700.** A heading stands out by size, not by weight.
 
 ### Scale
 
-Ratio ≈ 1.4. The reference's own steps at 1440 px are 62 / 43 / 35 / 22 / 15.4 px (measured).
-
-The dashboard is denser than a landing page, so it uses one step lower for each level. Desktop values are listed first; the clamp() column shows how each size shrinks on small screens.
+Use the bundled type scale. Dense operator screens may use the smaller sizes below.
 
 | Token | Size / line height | Tracking | Use |
 |---|---|---|---|
@@ -57,7 +34,7 @@ The dashboard is denser than a landing page, so it uses one step lower for each 
 | `lead` | 20 / 1.4 | −0.01em | The one plain-language sentence under a page title |
 | `body` | 15 / 1.5 (measured 15.4 / 23) | 0 | Running text |
 | `small` | 13 / 1.45 | 0 | Notes, captions, timestamps |
-| `value-xl` | Geist Mono 40 / 1.1, weight 500 | −0.02em | The headline reading on a page |
+| `value-xl` | Geist Mono 28 / 34, weight 500 | −0.02em | Workspace headline readings |
 | `value` | Geist Mono 20 / 1.2, weight 500 | −0.01em | Readings in lists and panels |
 | `value-sm` | Geist Mono 13 / 1.4 | 0 | Times and ids in tables |
 
@@ -72,62 +49,22 @@ The dashboard is denser than a landing page, so it uses one step lower for each 
 
 ---
 
-## 2. Colour system
+## 2. Colour and motion
 
-There is **one** neutral background, **one** surface, **one** accent, and a muted ink ladder. Status colours exist only to report an abnormal state (see below). There are no gradients.
+| Role | Light | Dark |
+| --- | --- | --- |
+| Canvas | #FAFAFA | #0A0B0D |
+| Panel | #FFFFFF | #121417 |
+| Subtle surface | #F2F3F5 | #1A1D22 |
+| Hairline | #E4E6EA | #242830 |
+| Primary text and action | #111317 | #EDEDEF |
+| Secondary text and functional edge | #5C6370 | #8E96A4 |
+| Text on primary | #FFFFFF | #111317 |
+| Focus, links and interactive markers | #2B59C3 | #7BA6FF |
 
-### Light theme (the default)
+Use hairlines for layout. Where an edge is the only indication of an editable field, use `--color-border-control`. Keyboard focus uses a visible, immediate outline. Pair neutral quality text with a clear reason for stale or unavailable data. Reserve amber for warnings and red for critical conditions and emergency actions. Preserve their labels and severity-specific foreground, background and border roles in both themes. Never style a missing reading as normal or replace it with zero.
 
-| Role | Token | Value | Source |
-|---|---|---|---|
-| Neutral background | `--bg` | `#F7F7F7` | measured |
-| Surface (panels, the top bar, table headers) | `--surface` | `#FFFFFF` | ours. The reference's band colour `#F2F2F3` has too little contrast against the background for panels that hold controls. |
-| Line (dividers, panel edges, inputs) | `--line` | `#DFDFE2` | measured (also the secondary button fill) |
-| Primary accent | `--accent` | `#0E63FE` | measured. Contrast is 4.6:1 on `--bg` and 4.9:1 on `--surface`, so it passes for text. |
-| Ink 1, primary text and the primary button | `--ink` | `#070A27` | measured |
-| Ink 2, secondary text | `--ink-2` | `#45475D` | measured, 8.5:1 |
-| Ink 3, captions and units | `--ink-3` | `#6A6C7D` | measured, 4.8:1 |
-| Ink 4, disabled and placeholders | `--ink-4` | `#9798A4` | measured, 2.7:1. **Never for text that matters.** |
-
-### Dark theme
-
-The roles stay the same; only the values change. Since 2026-11-29 the dark theme follows a dark desktop reference the user supplied: neutral near-black with no blue tint, the page darkest, panels one step lighter, each panel lit along its top edge with a deep soft shadow (`--float-shadow`), a faint glow at the top of the page, and a blurred top bar. Depth comes from light and shadow, not from hue. The light theme is unchanged.
-
-| Role | Value | Source |
-|---|---|---|
-| `--bg` | `#0B0B0C` | the dark desktop reference |
-| `--surface` | `#18181A` | the reference's windows |
-| `--line` | `#2E2E32` | ours |
-| `--accent` | `#0E63FE` for fills and lines; `#4D8BFF` for accent text | ours. The second value is 6.0:1 on `--bg`; `#0E63FE` would only reach 3.9:1. |
-| `--ink` | `#F5F5F6` | ours |
-| `--ink-2` | `#C4C4C8` | ours |
-| `--ink-3` | `#9C9CA2` | ours |
-| `--ink-4` | `#6E6E74` | ours |
-
-### What the accent is for
-
-- **Use it for:** a link, the selected tab or nav item, the focus ring, the playhead, and the one series being looked at in a chart.
-- **Don't use it for:**
-  - backgrounds of big areas;
-  - headings;
-  - "decoration";
-  - more than one element per panel that shouts.
-
-### Status colours: signal only, never decoration (ours)
-
-The model is the high-performance HMI approach (ISA-101): **a normal plant looks grey**, and colour appears only when something needs a person.
-
-| State | Token | Light | Dark | How it is used |
-|---|---|---|---|---|
-| Normal | none | `--ink` / `--ink-3` | same | No colour, no green "OK" badge |
-| Warning (advice, wearing machine) | `--warn` | `#B54708` text on `#FEF0C7` | `#FDB022` on `#2A1F05` | A small marker plus words. Never a filled card. |
-| Alarm or trip | `--alarm` | `#B42318` text on `#FEE4E2` | `#F97066` on `#2D0A0A` | Same, plus the alarm list |
-
-Every status colour must come with words or a shape, never colour alone. The pairs above were checked by hand on 2026-11-26: warn 4.8:1 and alarm 5.5:1 in light, 8.8:1 and 6.5:1 in dark. They are tokens now and `npm run tokens:contrast` checks them.
-
-Charts use `--ink-2` for measured values, `--accent` for the selected series and a dashed `--ink-3` line for forecasts. There is no categorical rainbow.
-
----
+Use labelled process flows and distinct line styles or markers to separate measured and forecast values. Keep alarm changes and numbers instantaneous. Button borders can transition for 120 ms. Drawers and dialogs use 200 ms with `cubic-bezier(0.22, 1, 0.36, 1)`. Reserve 380 ms for explicitly requested camera focus. Reduced motion sets all durations to zero. Never animate keyboard focus or scale a button on press.
 
 ## 3. Spacing and layout
 
@@ -168,12 +105,11 @@ The steps are `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96`, named `--s-1` 
 | Element | Radius | Source |
 |---|---|---|
 | Buttons, status pills, segmented controls | **999 px** (pill) | measured |
-| Panels and media frames | 12 px | measured |
+| Panels and media frames | 10 px | shared large radius |
 | Inputs, menus | 8 px | measured |
 | Small tags | 6 px | measured |
 
-- Buttons: the primary button is `--ink` filled with `--bg` text; the secondary is `--line` filled with `--ink` text (both measured).
-- Height is 40 px, or 32 px in dense tool bars. Padding is 12 × 24 px.
+Use separate rounded buttons with a 5 px gap for grouped options. Selected options use the solid primary action and inverse text. Keep the selected fill on hover. The plant selector reads **3D / Drawing / List** with 44 px targets. Dense toolbars may use smaller controls on desktop. Use named circular close buttons.
 
 ### Elevation
 
@@ -199,7 +135,7 @@ There are no shadows on panels or cards. Separation comes from surface against b
 6. **No jargon on the main screens.** Run ids, hashes, RMSE, AUC, "Layer 2", "residual" and "lineage" live only in the Research section. Main screens say what it means: "The turbine is wearing faster than usual."
 7. **No dead ends.**
    - No button that can never be pressed: remove it.
-   - No empty "NOT CONNECTED" box on a main screen. If a value doesn't exist, the row isn't shown, and a footnote says why once.
+   - Keep fixed readings visible when unavailable and give a short reason in place of the number.
 8. **No repeated blocks.** The unit status strip and the operator name appear once, in the shell, not on every page.
 9. **No uppercase tracked micro-labels** and no bold headings (see §1).
 10. **No colour used to mean "fine".** Normal is grey; colour means a person should look.
@@ -207,8 +143,6 @@ There are no shadows on panels or cards. Separation comes from surface against b
 
 ---
 
-## Open before building
+## Checks
 
-- **Main audience: decided 2026-11-26, a demo visitor.** The front page is an explainer with the live plant underneath.
-- **Fonts.** Adding `@fontsource/geist` and `@fontsource/geist-mono` is a new dependency in `package.json`.
-- **Token checks.** `tokens:check` and `tokens:contrast` will need the new token set before any view is changed.
+Regenerate with `npm run tokens` after editing the source. Run `npm run tokens:check`, `npm run tokens:contrast` and `npm test` before review. Verify the application in both themes and with reduced motion. Keep the gallery development-only.

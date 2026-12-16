@@ -1,7 +1,9 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { Markers } from '../sim/equipmentSignals'
 import type { GridState } from '../sim/client'
-import type { ReactNode } from 'react'
-import type { EquipmentSelection } from '../components/plant/equipment'
+import type { CameraHandle } from '../components/plant/focus'
+import type { ReactNode, Ref } from 'react'
+import type { EquipmentId, EquipmentSelection } from '../components/plant/equipment'
 import { PLANT_LABELS } from '../components/plant/labels'
 import { useReducedMotion } from './environment'
 import './plant3d.css'
@@ -23,8 +25,21 @@ class SceneBoundary extends Component<{ onFail: (message: string) => void; child
   }
 }
 
-export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption = 'Animation is illustrative, not measured.' }: { grid?: GridState; gridFocus?: boolean; caption?: string; selection: EquipmentSelection; onSelect: (selection: EquipmentSelection) => void; onFail: (message: string) => void }) {
+type Props = {
+  markers?: Markers
+  cameraHandle?: Ref<CameraHandle>
+  grid?: GridState
+  gridFocus?: boolean
+  caption?: string
+  selection: EquipmentSelection
+  onSelect: (selection: EquipmentSelection) => void
+  onFail: (message: string) => void
+}
+
+export function Plant3D({ markers, cameraHandle, grid, gridFocus, selection, onSelect, onFail,
+  caption = 'Animation is illustrative, not measured.' }: Props) {
   const still = useReducedMotion()
+  const [hover, setHover] = useState<EquipmentId | null>(null)
   const labels = useRef<Array<HTMLElement | null>>([])
   // Closing the view releases its graphics context on purpose, which also reports "lost": only a loss while open is a failure.
   const [drawn, setDrawn] = useState(false)
@@ -43,6 +58,10 @@ export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption 
         <SceneBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <ThermalPowerPlant
+              markers={markers}
+              hover={hover}
+              onHover={gridFocus ? undefined : setHover}
+              cameraHandle={cameraHandle}
               grid={grid}
               gridFocus={gridFocus}
               selection={selection}
@@ -60,8 +79,11 @@ export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption 
         </SceneBoundary>
         {drawn ? null : <p className="p3-loading t-caption" role="status">Preparing the 3D plant…</p>}
         <div className="p3-labels" aria-hidden="true">
-          {!gridFocus && PLANT_LABELS.map(({ text }, index) => (
-            <span key={text} className="p3-label t-chip" ref={(node) => { labels.current[index] = node }}>{text}</span>
+          {!gridFocus && PLANT_LABELS.map(({ id, text, major }, index) => (
+            <span key={id} className="p3-label t-chip" data-major={major} data-selected={selection.id === id}
+              data-signal={markers?.[id]} data-hover={hover === id} ref={(node) => { labels.current[index] = node }}>
+              {markers?.[id] && <strong>{markers[id]} · </strong>}{text}
+            </span>
           ))}
         </div>
       </div>
@@ -74,7 +96,7 @@ export function Plant3D({ grid, gridFocus, selection, onSelect, onFail, caption 
       ) : (
         <div className="p3-legend t-caption">
           <strong className="t-chip">{caption}</strong>
-          <span>No values are drawn in the scene; the readings are in the inspector.</span>
+          <span>Select equipment to see readings.</span>
           <span className="p3-key"><i className="p3-swatch p3-swatch--steam" />Steam</span>
           <span className="p3-key"><i className="p3-swatch p3-swatch--feedwater" />Feedwater</span>
           <span className="p3-key"><i className="p3-swatch p3-swatch--cooling" />Cooling water</span>

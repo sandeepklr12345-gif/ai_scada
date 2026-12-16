@@ -153,3 +153,50 @@ def test_the_role_command_line(tmp_path, monkeypatch, capsys):
     assert A.main(["role", "op-7", "instructor"]) == 0 and "Done: role OP-7" in capsys.readouterr().out
     assert A.Roster(file, iterations=1000).accounts()[0]["role"] == "INSTRUCTOR"
     assert A.main(["role", "OP-9", "OPERATOR"]) == 1 and "there is no OP-9" in capsys.readouterr().err
+
+
+def test_occurrence_acknowledgement_is_atomic_scoped_to_run_and_audited(setup):
+    client, _, _, runner = setup
+    operator = sign_in(client).json()["token"]
+    instructor = sign_in(client, "IN-1").json()["token"]
+
+    def inject(on):
+        assert command(client, instructor, "fault", {"fault": "cooler_supply_lost", "on": on}).status_code == 200
+        runner.engine.step(50)
+        return client.get("/sim/state").json()
+
+    state = inject(True)
+    group = {a["id"]: a for a in state["alarms"]}
+    first, second = group["gt_no_cooler"], group["gt_cooler_not_running"]
+    assert first["incident"]["fault"] == "cooler_supply_lost"
+    assert first["incident"] == second["incident"] and first["occurrence"] != second["occurrence"]
+    args = {"alarm": first["id"], "run": state["run"], "occurrence": first["occurrence"]}
+    for change in ({"run": "old"}, {"occurrence": True}, {"occurrence": second["occurrence"]}, {"extra": 1}):
+        assert command(client, operator, "acknowledge", {**args, **change}).status_code == 409
+    assert command(client, None, "acknowledge", args).status_code == 401
+    assert command(client, operator, "acknowledge", args).status_code == 200
+    assert not runner.engine.alarms[second["id"]]["acknowledged"]
+    assert command(client, operator, "acknowledge", args).status_code == 409
+    inject(False)
+    again = next(a for a in inject(True)["alarms"] if a["id"] == first["id"])
+    assert again["incident"] != first["incident"] and again["occurrence"] != first["occurrence"]
+    assert command(client, operator, "acknowledge", args).status_code == 409
+    assert not runner.engine.alarms[first["id"]]["acknowledged"]
+    row = client.get("/sim/commands").json()["commands"][0]
+    assert row["result"] == "REFUSED" and row["args"] == args
+
+
+def test_concurrent_cooler_failures_are_not_grouped_and_trips_have_no_ack_command(setup):
+    client, _, _, runner = setup
+    token = sign_in(client, "IN-1").json()["token"]
+    for fault in ("cooler_fails", "cooler_supply_lost"):
+        assert command(client, token, "fault", {"fault": fault, "on": True}).status_code == 200
+    runner.engine.step(50)
+    alarms = client.get("/sim/alarms").json()["alarms"]
+    assert len(alarms) >= 2 and all(a["incident"] is None for a in alarms)
+    assert command(client, token, "emergency_stop").status_code == 200
+    state = client.get("/sim/state").json()
+    trip = state["first_out"]
+    assert trip["occurrence"] > max(a["occurrence"] for a in alarms)
+    args = {"alarm": trip["id"], "run": state["run"], "occurrence": trip["occurrence"]}
+    assert command(client, token, "acknowledge", args).status_code == 409

@@ -10,14 +10,18 @@ import { initialTheme } from '../src/design/theme'
 import { seriesTags, isStale } from '../src/sim/telemetry'
 
 const api = vi.hoisted(() => ({
-  send: vi.fn(), read: vi.fn(), desk: vi.fn(), state: vi.fn(),
+  webgl: false, send: vi.fn(), read: vi.fn(), desk: vi.fn(), state: vi.fn(),
 }))
 
 vi.mock('../src/sim/client', async importActual => ({
   ...await importActual(), useSim: api.read, useSimState: api.state,
   useCommandDesk: api.desk, sendCommand: api.send,
 }))
-vi.mock('../src/views/environment', () => ({ webglAvailable: () => false, savedMode: () => 'list', saveMode: vi.fn() }))
+vi.mock('../src/views/environment', () => ({ useReducedMotion: () => false, webglAvailable: () => api.webgl, savedMode: () => 'list', saveMode: vi.fn() }))
+
+vi.mock('../src/views/Plant3D', () => ({
+  Plant3D: ({ onFail }) => <button onClick={() => onFail('context lost')}>Lose graphics context</button>,
+}))
 
 const ok = data => ({ status: 'ok', at: 0, data })
 const loop = { id: 'load', title: 'Load', unit: 'MW', mode: 'AUTO', measured: 580,
@@ -38,6 +42,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  api.webgl = false
   vi.resetAllMocks()
   localStorage.clear()
 })
@@ -167,6 +172,129 @@ test('light default respects a stored choice and navigation keeps the skip link'
   render(<TopBar view="health" skipLabel="Skip to view" onSkip={skip} />)
   fireEvent.click(screen.getByText('Skip to view'))
   expect(skip).toHaveBeenCalledOnce()
-  fireEvent.click(screen.getByText('Pages'))
+  fireEvent.click(button('Menu'))
   expect(screen.getByText('Machine health')).toHaveAttribute('aria-current', 'page')
+})
+
+test('overview preserves selection across plant views and closes the inspector with Escape', () => {
+  const { container } = render(<PlantView overview />)
+  expect(screen.queryByLabelText('Equipment inspector')).toBeNull()
+  const transformer = button('Inspect transformer')
+  transformer.focus()
+  fireEvent.click(transformer)
+  expect(button('Close inspector')).toHaveFocus()
+  expect(screen.getByText(/Raises voltage/)).toBeVisible()
+  fireEvent.click(button('Drawing'))
+  expect(screen.getByText(/Raises voltage/)).toBeVisible()
+  fireEvent.click(button('List'))
+  expect(container.querySelector('.vw-eqitem[aria-pressed=true]')).toHaveTextContent('Step-up transformer')
+  fireEvent.keyDown(button('Close inspector'), { key: 'Escape' })
+  expect(screen.queryByLabelText('Equipment inspector')).toBeNull()
+  expect(transformer).toHaveFocus()
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('graphics loss falls back to the drawing and keeps the inspected machine', () => {
+  api.webgl = true
+  render(<PlantView overview />)
+  fireEvent.click(button('3D'))
+  fireEvent.click(button('Inspect transformer'))
+  fireEvent.click(button('Lose graphics context'))
+  expect(screen.getByText(/context lost/)).toBeVisible()
+  expect(button('Drawing')).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText(/Raises voltage/)).toBeVisible()
+  expect(screen.queryByText('Focus camera')).toBeNull()
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('condition shortcuts preserve alarm evidence across list and drawing without a command', () => {
+  const hot = { ...alarm, id: 'gt_winding_high', tag: 'gt_winding_c', severity: 'WARNING',
+    text: 'Transformer winding hot', acknowledged: true }
+  api.state.mockReturnValue(ok({ ...plant, faults: ['cooler_fails'], alarms: [hot], tags: { gt_export_age_s: 3 } }))
+  const { rerender } = render(<PlantView overview />)
+  const shortcut = button(/Warning .*Step-up transformer/)
+  shortcut.focus()
+  fireEvent.click(shortcut)
+  expect(screen.getByText(/Transformer winding hot .*Acknowledged/)).toBeVisible()
+  expect(screen.getByText(/Cooler group 1 failed/)).toBeVisible()
+  expect(screen.getByText(/Export meter stale.*loss estimates are unavailable/)).toBeVisible()
+  expect(screen.getAllByText('Export meter stale')).toHaveLength(3)
+  fireEvent.click(button('Drawing'))
+  expect(button(/Step-up transformer, Warning, show/)).toHaveAttribute('data-signal', 'Warning')
+  api.state.mockReturnValue(ok(plant))
+  rerender(<PlantView overview />)
+  expect(screen.queryByRole('group', { name: 'Equipment conditions' })).toBeNull()
+  expect(button(/Step-up transformer, show/)).not.toHaveAttribute('data-signal')
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('filtering an incident preserves each acknowledgement and sends only the chosen occurrence', () => {
+  const incident = { subsystem: 'transformer_cooling', fault: 'cooler_supply_lost', occurrence: 3 }
+  const a = { ...alarm, text: 'Cooler stopped', id: 'gt_cooler_not_running', tag: 'gt_coolers_mismatch',
+    severity: 'WARNING', occurrence: 4, incident }
+  const b = { ...alarm, text: 'Supply interrupted', id: 'gt_no_cooler', tag: 'gt_coolers_running',
+    severity: 'CRITICAL', occurrence: 5, incident, acknowledged: true }
+  const c = { ...alarm, state: 'CLEARED', occurrence: 6 }
+  api.state.mockReturnValue(ok({ ...plant, run: 'r2', alarms: [a, b, c] }))
+  api.send.mockResolvedValue(false)
+  render(<SimAlarmsView />)
+  expect(screen.getByText(/2 related alarms/)).toBeVisible()
+  expect(screen.getByText('Critical')).toHaveClass('dx-state--l3')
+  fireEvent.click(button('Acknowledged'))
+  expect(button('Supply interrupted')).toBeVisible()
+  expect(screen.queryByText('Cooler stopped')).toBeNull()
+  fireEvent.click(button('Cleared'))
+  expect(button('High pressure')).toBeVisible()
+  expect(screen.queryByText('Supply interrupted')).toBeNull()
+  fireEvent.click(button('New'))
+  fireEvent.click(button(/Acknowledge: Cooler stopped/))
+  expect(api.send).toHaveBeenCalledWith('acknowledge', { alarm: a.id, run: 'r2', occurrence: 4 })
+  expect(api.send).toHaveBeenCalledOnce()
+  expect(screen.getByText(/active . new/i)).toBeVisible()
+})
+
+test('an open trend never follows a later occurrence of the same rule', () => {
+  const state = occurrence => ok({ ...plant, run: 'r1', alarms: [{ ...alarm, occurrence }] })
+  api.state.mockReturnValue(state(91))
+  const { rerender } = render(<SimAlarmsView />)
+  const dialog = document.querySelector('dialog')
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false }
+  fireEvent.click(button('High pressure'))
+  expect(dialog.open).toBe(true)
+  api.state.mockReturnValue(state(92))
+  rerender(<SimAlarmsView />)
+  expect(dialog.open).toBe(false)
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('session expiry removes drafts and guest write access, stopped simulation hides commands', () => {
+  const { rerender } = render(<ControlsView />)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '551' } })
+  api.desk.mockReturnValue({ busy: false, operator: null })
+  rerender(<ControlsView />)
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  expect(button('Set')).toBeDisabled()
+  api.state.mockReturnValue(ok({ ...plant, running: false }))
+  rerender(<ControlsView />)
+  expect(screen.queryByRole('button', { name: 'Set' })).toBeNull()
+  expect(api.send).not.toHaveBeenCalled()
+})
+
+test('a cleared reading is historical and a trend refuses samples from a different run', () => {
+  api.state.mockReturnValue(ok({ ...plant, run: 'current', alarms: [{ ...alarm, state: 'CLEARED' }] }))
+  const history = run => api.read.mockImplementation(path => path.startsWith('series?')
+    ? ok({ run, rows: [{ clock_s: 605, pressure: 18 }, { clock_s: 610, pressure: 15 }] })
+    : { status: 'loading' })
+  history('old')
+  const { rerender } = render(<SimAlarmsView />)
+  const dialog = document.querySelector('dialog')
+  dialog.showModal = () => { dialog.open = true }
+  expect(screen.getByText('18 at clearance')).toBeVisible()
+  fireEvent.click(button('High pressure'))
+  expect(screen.getByText(/Insufficient verified readings/)).toBeVisible()
+  history('current')
+  rerender(<SimAlarmsView />)
+  expect(screen.getByText('Value at clearance')).toBeVisible()
+  expect(screen.queryByText('Value now')).toBeNull()
 })

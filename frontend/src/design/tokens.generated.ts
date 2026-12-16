@@ -32,7 +32,8 @@ export const colorTokens = [
   "flow/steam",
   "flow/feedwater",
   "flow/cooling",
-  "flow/coal"
+  "flow/coal",
+  "border/control"
 ] as const
 export const typeStyles = {
   "readout": "Primary readout value",
@@ -50,4 +51,4 @@ export const typeStyles = {
   "caption": "Footnotes, units beside values"
 } as const
 export const spacingTokens = {"3xs":2,"2xs":4,"xs":6,"sm":8,"md":12,"lg":16,"xl":20,"2xl":24,"3xl":32,"4xl":48} as const
-export const radiusTokens = {"none":0,"sm":6,"md":8,"lg":12,"full":999} as const
+export const radiusTokens = {"none":0,"sm":6,"md":8,"lg":10,"full":999} as const

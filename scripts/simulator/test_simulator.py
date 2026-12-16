@@ -460,6 +460,20 @@ def test_series_are_thinned_and_refuse_unknown_tags(client):
     assert tags["power"] == "load_setpoint" and tags["steam_flow"] is None
 
 
+def test_history_cutoff_scopes_samples_and_events_without_rewinding(client):
+    with client.runner.lock:
+        client.runner.store.add_samples(client.runner.advance(180))
+    post(client, "emergency_stop")
+    history = client.get("/sim/series?tags=power&minutes=1&until_s=120").json()
+    assert [row["clock_s"] for row in history["rows"]] == list(range(60, 121, 10))
+    assert client.get("/sim/events?kind=TRIP&until_s=120").json()["events"] == []
+    assert client.get("/sim/events?kind=TRIP&until_s=180").json()["events"]
+    assert client.get("/sim/state").json()["clock_s"] == 180
+    for cutoff in ("-1", "inf", "nan"):
+        for path in ("events?", "series?tags=power&"):
+            assert client.get(f"/sim/{path}until_s={cutoff}").status_code == 422
+
+
 def test_events_reach_the_log(client):
     post(client, "emergency_stop")
     kinds = [x["kind"] for x in client.get("/sim/events").json()["events"]]

@@ -1,7 +1,7 @@
 /* Component styles for the calm product look of frontend/DESIGN.md. Every colour, size and duration is a token from
    tokens.css. Surfaces sit on the page with a 1 px line; there are no shadows except on floating layers, no gradients
    except the ruler's real scale, and no uppercase micro-labels. Normal is grey; colour appears only when a person should
-   look, and always with words or a shape. Motion: a button press (scale 0.97) and a decision window lighting up. */
+   look, and always with words or a shape. Decision changes are immediate. */
 
 .ds-muted { color: var(--color-text-muted); }
 .ds-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -64,7 +64,7 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 .ds-button--main { background: var(--color-fill-strong); color: var(--color-text-on-strong); font-weight: 500; }
 .ds-button--danger { background: var(--color-severity-l3-bg); color: var(--color-severity-l3-fg); box-shadow: inset 0 0 0 1px var(--color-severity-l3-border); }
 .ds-button:disabled, .ds-toggle button:disabled { background: var(--color-surface-raised); box-shadow: none; color: var(--color-text-disabled); cursor: not-allowed; }
-.ds-field { min-height: 32px; padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-surface-panel); color: var(--color-text-primary); font: 400 14px/18px var(--font-mono); font-variant-numeric: tabular-nums; }
+.ds-field { min-height: 32px; padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface-panel); color: var(--color-text-primary); font: 400 14px/18px var(--font-mono); font-variant-numeric: tabular-nums; }
 .ds-field::placeholder { color: var(--color-text-muted); font-family: var(--font-sans); opacity: 1; }
 .ds-field:focus-visible { border-color: var(--color-border-focus); }
 .ds-field:disabled { background: var(--color-surface-raised); color: var(--color-text-disabled); }
@@ -104,6 +104,7 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 
 /* Decision window: plain when there is no decision, tinted with words when there is one */
 .ds-ann-wrap { display: flex; flex-direction: column; min-width: 0; max-width: 560px; }
+.ds-ann.ds-ann--arrived { border-inline-start: 4px solid currentColor; }
 .ds-ann { display: flex; flex-direction: column; gap: var(--space-sm); min-height: 120px; padding: var(--space-lg) var(--space-2xl); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-surface-panel); color: var(--color-text-secondary); }
 .ds-ann header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
 .ds-ann p { margin: 0; }
@@ -122,10 +123,9 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 .ds-nav--icon { justify-content: center; width: 44px; padding: var(--space-sm) 0; }
 
 /* Segmented control: a pill track with the chosen segment raised */
-.ds-toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-full); background: var(--color-border-default); }
-.ds-toggle button, .ds-toggle a { min-height: 28px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-secondary); font: 400 13px/28px var(--font-sans); text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.ds-toggle .is-on, .ds-toggle [aria-pressed='true'] { background: var(--color-surface-panel); color: var(--color-text-primary); box-shadow: 0 1px 2px rgba(7, 10, 39, 0.12); }
-:root[data-theme='dark'] .ds-toggle .is-on, :root[data-theme='dark'] .ds-toggle [aria-pressed='true'] { background: var(--color-surface-raised); box-shadow: none; }
+.ds-toggle { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.ds-toggle :is(button, a) { min-height: 32px; padding: 0 var(--space-md); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: var(--color-surface-panel); color: var(--color-text-primary); font: 400 13px/30px var(--font-sans); text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.ds-toggle :is(.is-on, [aria-pressed='true']) { background: var(--color-fill-strong); color: var(--color-text-on-strong); border-color: var(--color-fill-strong); }
 
 /* Inspector: blocks of label and value rows */
 .ds-block { padding-top: var(--space-md); border-top: 1px solid var(--color-border-default); }
@@ -153,17 +153,9 @@ a.ds-origin--derived:hover .ds-origin-word { text-decoration-style: solid; }
 .ds-ruler-mark--l3 { color: var(--color-severity-l3-fg); }
 .ds-ruler-tick { position: absolute; top: 48px; left: var(--at); transform: translateX(-50%); color: var(--color-text-muted); white-space: nowrap; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .ds-toggle button, .ds-toggle a { transition: transform var(--motion-press) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease); }
-  .ds-button { transition: transform var(--motion-press) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
-  .ds-toggle button:active, .ds-button:not(:disabled):active { transform: scale(0.97); }
-  .ds-ann--arrived { animation: ds-light var(--motion-slow) var(--motion-ease) both; }
-  @keyframes ds-light { from { opacity: 0.4; } to { opacity: 1; } }
-}
-
 @media (hover: hover) and (pointer: fine) {
   .ds-nav:not(.ds-nav--active):hover, .ds-row:not(.ds-row--header):hover { background: var(--color-surface-raised); }
-  .ds-toggle button:not(.is-on):not([aria-pressed='true']):not(:disabled):hover, .ds-toggle a:not(.is-on):hover { color: var(--color-text-primary); }
+  .ds-toggle :is(button:enabled, a):hover { border-color: var(--color-border-control); }
   .ds-button:not(:disabled):not(.ds-button--main):not(.ds-button--danger):hover { background: color-mix(in srgb, var(--color-border-default) 70%, var(--color-text-disabled)); }
   .ds-button--main:not(:disabled):hover { background: color-mix(in srgb, var(--color-fill-strong) 85%, var(--color-surface-page)); }
 }

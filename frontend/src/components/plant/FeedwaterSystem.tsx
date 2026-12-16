@@ -57,7 +57,7 @@ export default function FeedwaterSystem({
         onSelect()
       }}
     >
-      <SelectionBounds size={[6.8, 3.5, 4.1]} position={[0.25, 1.75, 8.2]} visible={selected} />
+      <SelectionBounds equipment="FeedwaterSystem" size={[6.8, 3.5, 4.1]} position={[0.25, 1.75, 8.2]} visible={selected} />
       <group name="FeedwaterPumps">
         {[-1.9, 0.25, 2.4].map((x, i) => (
           <FeedwaterPump

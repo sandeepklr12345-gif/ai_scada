@@ -79,7 +79,7 @@ const INSPECTOR_KEY = 'ai-scada-inspector'
 
 /** The equipment inspector at the right of a plant view, which the operator can fold away to give the plant the width.
     The choice is remembered. Picking another piece of equipment (`reveal` changes) opens it again. */
-export function InspectorPanel({ reveal, children }: { reveal?: string; children: ReactNode }) {
+export function InspectorPanel({ reveal, request, children }: { reveal?: string; request?: object; children: ReactNode }) {
   const id = useId()
   const [open, setOpen] = useState(() => {
     try {
@@ -88,6 +88,11 @@ export function InspectorPanel({ reveal, children }: { reveal?: string; children
       return true
     }
   })
+  const [lastRequest, setLastRequest] = useState<object>()
+  if (request && request !== lastRequest) {
+    setLastRequest(request)
+    setOpen(true)
+  }
   const [shown, setShown] = useState(reveal)
   if (reveal !== shown) {
     setShown(reveal)

@@ -59,7 +59,7 @@ export default function Generator({
         onSelect()
       }}
     >
-      <SelectionBounds size={[6.2, 4.7, 4.9]} position={[0, 2.45, 0]} visible={selected} />
+      <SelectionBounds equipment="Generator" size={[6.2, 4.7, 4.9]} position={[0, 2.45, 0]} visible={selected} />
       <Foundation position={[0, 0.16, 0]} size={[6.6, 0.48, 5.1]} />
       <Box position={[0, 2.85, 0]} size={[5.2, 2.85, 3.5]} material={metal.generator} castShadow receiveShadow />
       <Cylinder position={[0, 2.85, 0]} radius={1.42} length={4.8} material={metal.casingDark} rotation={[0, 0, Math.PI / 2]} radialSegments={32} />

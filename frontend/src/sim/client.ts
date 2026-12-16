@@ -17,7 +17,8 @@ export type SimLoop = {
   id: string; title: string; unit: string; mode: LoopMode; setpoint: number; measured: number; output: number; output_name: string
   setpoint_min: number; setpoint_max: number; setpoint_source: 'CURVE' | 'OPERATOR'
 }
-export type SimAlarm = { id: string; text: string; severity: string; state: 'ACTIVE' | 'CLEARED'; acknowledged: boolean; since_s: number; tag: string; limit: number; value: number }
+export type SimIncident = { subsystem: string; fault: string; occurrence: number }
+export type SimAlarm = { occurrence?: number; incident?: SimIncident | null; id: string; text: string; severity: string; state: 'ACTIVE' | 'CLEARED'; acknowledged: boolean; since_s: number; tag: string; limit: number; value: number }
 export type SimMachine = { id: string; title: string; part: string; service_hours: number; starts: number; failed: boolean; maintenance_hours_left: number | null }
 export type GridState = {
   export_mw: number
@@ -48,10 +49,11 @@ export type GridState = {
   }[]
 }
 export type SimState = {
+  data_mode?: string
   grid?: GridState
   run: string; running: boolean; fault: string | null; clock_s: number; wear_hours: number; speed: number; wear_factor: number; paused: boolean
   state: UnitState; stage: string | null
-  first_out: { id: string; text: string; clock_s: number; value: number | null; limit: number | null } | null
+  first_out: { occurrence?: number; id: string; text: string; clock_s: number; value: number | null; limit: number | null } | null
   breaker_closed: boolean; tags: Record<string, number>; loops: SimLoop[]; valves: Record<string, number>; alarms: SimAlarm[]; faults: string[]; machines: SimMachine[]
   /** Absent from a simulator older than the transformer. */
   transformer?: { energised: boolean; groups: SimCoolerGroup[] }
@@ -61,11 +63,11 @@ export type SimStatus = { note: string; running: boolean; fault: string | null; 
 export type SimTag = { id: string; unit: string; title: string; setpoint: string | null; group?: 'plant' | 'transformer' }
 export type SimTags = { tags: SimTag[] }
 export type SimLimits = { faults: Record<string, string>; speeds: number[]; wear_factors: number[]; load_ramp_mw_per_min: number; alarms: { tag: string; op: string; limit: number; text: string }[]; trips: { tag: string; op: string; limit: number; text: string }[] }
-export type SimSeries = { sample_s: number; rows: ({ clock_s: number } & Record<string, number | null>)[] }
+export type SimSeries = { run?: string; sample_s: number; rows: ({ clock_s: number } & Record<string, number | null>)[] }
 export type SimEvent = { id: number; utc: string; clock_s: number; kind: string; text: string }
-export type SimEvents = { events: SimEvent[] }
+export type SimEvents = { run?: string; events: SimEvent[] }
 export type SimCommand = { id: number; utc: string; clock_s: number; operator: string; action: string; args: Record<string, unknown>; result: string; text: string }
-export type SimCommands = { commands: SimCommand[]; operator_note: string }
+export type SimCommands = { run?: string; commands: SimCommand[]; operator_note: string }
 
 export type SimReason = { tag: string; title: string; unit: string; value: number; usual: number; hours: number }
 type Remaining = { low: number; middle: number; high: number; at_cap: boolean }
@@ -96,6 +98,7 @@ export type SimForecastTag = {
 }
 export type SimForecastWarning = { id: string; tag: string; minutes: number; limit: number; point: number; low: number; high: number; severity: string; text: string }
 export type SimForecast = {
+  run?: string; data_mode?: string
   clock_s: number; state: UnitState; layer: 1; status: string; note: string; horizons_minutes: number[]; origin_clock_s: number | null
   step_minutes: number; model: string
   tags: SimForecastTag[]; warnings: SimForecastWarning[]; limits: Record<'reading' | 'interval' | 'source' | 'live', string>
@@ -176,7 +179,7 @@ export type CoolingChecks = {
 }
 
 export const useSim = <T,>(path: string | null, intervalMs: number = POLL_STATE_MS): Resource<T> => useResource<T>(path && `${simBase}/sim/${path}`, intervalMs)
-export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
+export const useSimState = (enabled = true): Resource<SimState> => useSim<SimState>(enabled ? 'state' : null)
 
 /* ---- commands ---- */
 
@@ -186,7 +189,7 @@ export const useSimState = (): Resource<SimState> => useSim<SimState>('state')
 const KEY = 'ai-scada-sim-session'
 
 export type Operator = { id: string; name: string; role: string; actions: string[] }
-export type Outcome = { ok: boolean; text: string; at: Date }
+export type Outcome = { ok: boolean; uncertain?: boolean; text: string; at: Date }
 export type CommandDesk = { operator: Operator | null; busy: boolean; last: Outcome | null; signIn: { busy: boolean; error: string | null } }
 type Saved = Operator & { token: string }
 
@@ -304,14 +307,16 @@ export async function sendCommand(action: string, args: Record<string, string | 
   try {
     const response = await post('commands', { action, args }, true)
     const body: unknown = await response.json().catch(() => null)
-    outcome = { ok: response.ok, text: explain(response.status, body), at: new Date() }
+    const accepted = response.ok && (body as { result?: string } | null)?.result === 'ACCEPTED'
+    const uncertain = !accepted && (response.ok || response.status >= 500)
+    outcome = { ok: accepted, uncertain, text: uncertain ? 'Check the command log before trying again.' : explain(response.status, body), at: new Date() }
     if (response.status === 401) {
       update({ busy: false, last: outcome })
       signedOut(outcome.text)
       return false
     }
   } catch {
-    outcome = { ok: false, text: 'No answer from the simulator. The command may or may not have been carried out: check the command log.', at: new Date() }
+    outcome = { ok: false, uncertain: true, text: 'No answer from the simulator. The command may or may not have been carried out: check the command log.', at: new Date() }
   }
   update({ busy: false, last: outcome })
   refreshNow(`${simBase}/sim/`)
