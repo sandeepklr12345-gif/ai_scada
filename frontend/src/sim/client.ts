@@ -85,6 +85,7 @@ export type SimAdvice = {
   status: 'OPEN' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'REPLACED' | 'CLOSED'; decided_by: string | null; decided_s: number | null; closed: string | null
 }
 export type SimHealth = {
+  run?: string; data_mode?: string; clock_s?: number; state?: UnitState
   note: string; limits: { reading: string; proposal: string; reasons: string }; missing: string | null; blocked: string | null; read_at_s: number | null; faults_active: boolean
   wear_factor: number; speed: number; machines: SimHealthMachine[]; advice: SimAdvice[]
 }

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { useEffect, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import type { Group } from 'three'
 import { Box, Cylinder, InstancedCylinders, SharedGeometry } from './industrial'
@@ -35,13 +35,16 @@ const banks = {
 }
 function Section({ unit, open, still }: { unit: Unit; open: boolean; still: boolean }) {
   const shell = useRef<Group>(null)
-  useFrame(({ invalidate }, dt) => {
+  // Changing a ref-driven target alone does not wake a demand-rendered canvas.
+  const invalidate = useThree(state => state.invalidate)
+  useEffect(() => { invalidate() }, [open, still, invalidate])
+  useFrame((_, dt) => {
     if (!shell.current) return
     const p = shell.current.position
     const goal = open ? 2.7 : 0
     if (still || Math.abs(goal - p.y) < 0.005) p.y = goal
     else {
-      p.y += (goal - p.y) * (1 - Math.exp(-7 * dt))
+      p.y += (goal - p.y) * (1 - Math.exp(-7 * Math.min(dt, 0.1)))
       invalidate()
     }
   })

@@ -1,5 +1,6 @@
 import { Tour } from '../learn/Tour'
 import { activeNotice } from './alarmModel'
+import { plantEstimate } from './plantHealth'
 import { forecastEvidence } from './forecastEvidence'
 import { equipmentSignals, type Markers } from './equipmentSignals'
 import type { AlarmJump } from './alarmModel'
@@ -89,8 +90,8 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
   const { tags, machine: machineId } = READINGS[id]
   const forecast = tags.filter((tag) => ahead.tags.has(tag))
   const machine = data.machines.find((m) => m.id === machineId)
-  const estimate = health?.machines.find((m) => m.id === machineId)?.estimate
-  const why = health?.missing ?? health?.blocked ?? 'no estimate yet'
+  const estimate = plantEstimate(health, data, machineId)
+  const why = health?.missing ?? health?.blocked ?? 'no current estimate'
   return (
     <>
       <h2 className="dx-h3 vw-inspector-title">{EQUIPMENT[id].title}</h2>
@@ -313,8 +314,8 @@ export function PlantView({ overview = false, jump }: {
                   <Plant3D
                     thermal={data.running ? data.tags : undefined}
                     risks={Object.fromEntries(EQUIPMENT_ORDER.map(id => {
-                      const estimate = health?.machines.find(m => m.id === READINGS[id].machine)?.estimate
-                      return [id, estimate && Number.isFinite(estimate.chance['720']) && !health?.blocked && !health?.missing ? chanceText(estimate.chance['720']) : null]
+                      const estimate = plantEstimate(health, data, READINGS[id].machine)
+                      return [id, estimate ? chanceText(estimate.chance['720']) : null]
                     }))}
                     markers={markers}
                     cameraHandle={setCamera}
