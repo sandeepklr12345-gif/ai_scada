@@ -1,3 +1,6 @@
+import { Resolution, type Quality } from './Resolution'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { PMREMGenerator } from 'three'
 import { memo, useEffect, useMemo, useRef } from 'react'
 import type { Ref, RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
@@ -21,7 +24,7 @@ import type { CameraHandle } from './focus'
 import { homePosition } from './focus'
 import type { LabelBox } from './labels'
 import { PLANT_LABELS, equipmentAt, fits } from './labels'
-import { SelectionBounds } from './industrial'
+import { SelectionBounds, SharedGeometry } from './industrial'
 import type { Markers } from '../../sim/equipmentSignals'
 import { PlantYard } from './PlantYard'
 import { tintFlows } from './materials'
@@ -164,7 +167,32 @@ function PlantModel({
   )
 }
 
+function Reflections() {
+  const get = useThree(state => state.get)
+  useEffect(() => {
+    const { gl, scene, invalidate } = get()
+    const room = new RoomEnvironment()
+    const pmrem = new PMREMGenerator(gl)
+    const target = pmrem.fromScene(room, 0.04)
+    const previous = scene.environment
+    const intensity = scene.environmentIntensity
+    scene.environment = target.texture
+    scene.environmentIntensity = 0.52
+    room.dispose()
+    pmrem.dispose()
+    invalidate()
+    return () => {
+      scene.environment = previous
+      scene.environmentIntensity = intensity
+      target.dispose()
+    }
+  }, [get])
+  return null
+}
+
 function ThermalPowerPlant({
+  quality = 'High',
+  showcase = false,
   markers = emptyMarkers,
   hover,
   onHover,
@@ -178,6 +206,8 @@ function ThermalPowerPlant({
   onFirstFrame,
   labels,
 }: {
+  quality?: Quality
+  showcase?: boolean
   markers?: Markers
   hover?: EquipmentId | null
   onHover?: Hover
@@ -213,13 +243,15 @@ function ThermalPowerPlant({
     >
       <PlantPaletteContext.Provider value={palette}>
         <color attach="background" args={[palette.background]} />
-        {/* No environment map: the usual presets are fetched from another site, and nothing here may be. */}
-        <ambientLight intensity={dark ? 0.7 : 1.05} />
+        <Resolution quality={quality} still={still} />
+        {quality !== 'Low' && <Reflections />}
+        {showcase && <fog attach="fog" args={[palette.background, 50, 135]} />}
+        <ambientLight intensity={dark ? 0.42 : 0.65} />
         <hemisphereLight args={['#E3E8E3', '#474C48', dark ? 0.7 : 0.95]} />
         <directionalLight
-          position={[16, 24, 18]}
+          color={showcase ? '#ffca92' : '#fff1da'} position={showcase ? [24, 14, 12] : [16, 24, 18]}
           intensity={dark ? 2.6 : 2.2}
-          castShadow
+          castShadow={quality !== 'Low'}
           shadow-mapSize={[2048, 2048]}
           shadow-camera-near={0.5}
           shadow-camera-far={90}
@@ -248,6 +280,7 @@ function ThermalPowerPlant({
           fadeStrength={1}
           infiniteGrid
         />
+        <SharedGeometry />
         <PlantYard />
         <MarkerContext.Provider value={markers}>
           <PlantModel selected={selection} setSelected={onSelectionChange} onHover={onHover} />

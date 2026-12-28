@@ -1,10 +1,12 @@
+import { Detailed } from '@react-three/drei'
+import { FlowingParticles } from './motion'
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { coolerFans, transformerReadings, transformerUpdates } from './drive'
-import { Box, Cylinder, Foundation, InstancedBoxes, Member, Pipe, SelectionBounds } from './industrial'
+import { Box, Cylinder, Foundation, InstancedBoxes, InstancedCylinders, Member, Pipe, SelectionBounds } from './industrial'
 import { metal } from './materials'
-import type { BoxPlacement, Vec3 } from './industrial'
+import type { BoxPlacement, CylinderPlacement, Vec3 } from './industrial'
 
 /* The generator step-up transformer (21/400 kV) beside the generator: tank, high- and low-voltage bushings, conservator,
    four forced-oil cooler groups (three duty, one standby), the isolated-phase bus duct from the generator and a stub of
@@ -124,18 +126,29 @@ function CoolerGroup({ group }: { group: number }) {
   )
 }
 
-function HighVoltageBushing({ x }: { x: number }) {
-  return (
-    <group position={[x, TOP, 0.4]}>
-      <Cylinder position={[0, 0.2, 0]} radius={0.2} length={0.4} material={metal.casingDark} radialSegments={14} />
-      <Cylinder position={[0, 1.45, 0]} radius={0.11} length={2.2} material={metal.casingLight} radialSegments={14} />
-      {Array.from({ length: 7 }, (_, i) => (
-        <Cylinder key={i} position={[0, 0.65 + i * 0.28, 0]} radius={0.22} length={0.04} material={metal.casingLight} radialSegments={16} />
-      ))}
-      <Cylinder position={[0, 2.62, 0]} radius={0.08} length={0.16} material={metal.frameDark} radialSegments={10} />
-    </group>
-  )
-}
+// The instrument tray follows the outside of the phase duct support frames.
+const tray: BoxPlacement[] = [0, 0.38].map(offset => ({
+  position: [14.65 + offset, 4.72, 5.2], size: [0.055, 0.12, 7.6],
+}))
+const rungs: BoxPlacement[] = Array.from({ length: 26 }, (_, i) => ({
+  position: [14.84, 4.69, 1.45 + i * 0.3], size: [0.38, 0.04, 0.045],
+}))
+const cables: CylinderPlacement[] = [0, 1, 2].map(i => ({
+  position: [14.73 + i * 0.105, 4.75, 5.2], radius: 0.035, length: 7.6, rotation: [Math.PI / 2, 0, 0],
+}))
+
+const skirts: CylinderPlacement[] = PHASES.flatMap(x =>
+  Array.from({ length: 7 }, (_, i): CylinderPlacement => ({
+    position: [x, TOP + 0.65 + i * 0.28, 0.4], radius: 0.22, length: 0.045,
+  })),
+)
+const stems: CylinderPlacement[] = PHASES.map(x => ({
+  position: [x, TOP + 1.45, 0.4], radius: 0.11, length: 2.2,
+}))
+const terminals: CylinderPlacement[] = PHASES.flatMap((x): CylinderPlacement[] => [
+  { position: [x, TOP + 0.2, 0.4], radius: 0.2, length: 0.4 },
+  { position: [x, TOP + 2.62, 0.4], radius: 0.08, length: 0.16 },
+])
 
 export default function StepUpTransformer({ selected, onSelect }: { selected: boolean; onSelect: () => void }) {
   return (
@@ -147,8 +160,18 @@ export default function StepUpTransformer({ selected, onSelect }: { selected: bo
       }}
     >
       <group name="IsolatedPhaseBusDuct">
+        <InstancedBoxes placements={tray} material={metal.rail} />
+        <InstancedCylinders placements={cables} material={metal.belt} radialSegments={8} />
+        <Detailed distances={[0, 37]} position={[14.84, 4.69, 5.2]}>
+          <group position={[-14.84, -4.69, -5.2]}><InstancedBoxes placements={rungs} material={metal.rail} /></group>
+          <group />
+        </Detailed>
         {BUS.map((points, i) => (
           <Pipe key={i} points={points} radius={0.17} material={metal.casingLight} segments={40} />
+        ))}
+        {BUS.map((points, index) => (
+          <FlowingParticles key={'energy-' + index} points={points} offset={[0, 0.2, 0]} drive="electrical"
+            color="#5be1c7" count={4} radius={0.095} speed={0.28} />
         ))}
         {[3, 6.2].map((z) => (
           <Member key={z} from={[AT[0] - 1.6, 0.3, z]} to={[AT[0] - 1.6, 5, z]} width={0.16} material={metal.frameDark} />
@@ -168,7 +191,9 @@ export default function StepUpTransformer({ selected, onSelect }: { selected: bo
         <Box position={[0, TANK.bottom + TANK.height / 2, 0]} size={[TANK.length, TANK.height, TANK.depth]} material={metal.generator} castShadow receiveShadow />
         <Box position={[0, TOP + 0.06, 0]} size={[TANK.length + 0.2, 0.12, TANK.depth + 0.2]} material={metal.casingDark} />
         <InstancedBoxes placements={tankRibs} material={metal.casing} />
-        {PHASES.map((x) => <HighVoltageBushing key={x} x={x} />)}
+        <InstancedCylinders placements={skirts} material={metal.ceramic} radialSegments={16} />
+        <InstancedCylinders placements={stems} material={metal.ceramic} radialSegments={14} />
+        <InstancedCylinders placements={terminals} material={metal.casingDark} radialSegments={14} />
         {PHASES.map((x) => (
           <group key={`lv-${x}`} position={[x, TOP, -0.6]}>
             <Cylinder position={[0, 0.25, 0]} radius={0.17} length={0.5} material={metal.casingLight} radialSegments={14} />

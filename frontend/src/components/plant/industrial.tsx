@@ -11,6 +11,27 @@ export type BoxPlacement = { position: Vec3; size: Vec3; rotation?: Vec3 }
 export type CylinderPlacement = { position: Vec3; radius: number; length: number; rotation?: Vec3 }
 export type MemberPlacement = { from: Vec3; to: Vec3; width?: number; depth?: number }
 
+// R3F does not own geometry supplied by prop. Share immutable primitives
+// across equipment and release their GPU allocations on final scene teardown.
+const cube = new THREE.BoxGeometry()
+const tubes = new Map<number, THREE.CylinderGeometry>()
+function tube(segments: number) {
+  if (!tubes.has(segments)) tubes.set(segments, new THREE.CylinderGeometry(1, 1, 1, segments))
+  return tubes.get(segments)!
+}
+let users = 0
+export function SharedGeometry() {
+  useLayoutEffect(() => {
+    users++
+    return () => {
+      if (--users) return
+      cube.dispose()
+      tubes.forEach(g => g.dispose())
+    }
+  }, [])
+  return null
+}
+
 function instanceShade(index: number) {
   return 0.94 + (Math.sin(index * 12.9898 + 78.233) * 0.5 + 0.5) * 0.12
 }
@@ -143,10 +164,11 @@ export function Box({
       position={position}
       rotation={rotation}
       material={material}
+      scale={size} geometry={cube}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
     >
-      <boxGeometry args={size} />
+
     </mesh>
   )
 }
@@ -167,8 +189,7 @@ export function Cylinder({
   radialSegments?: number
 }) {
   return (
-    <mesh position={position} rotation={rotation} material={material} castShadow receiveShadow>
-      <cylinderGeometry args={[radius, radius, length, radialSegments]} />
+    <mesh position={position} rotation={rotation} scale={[radius, length, radius]} geometry={tube(radialSegments)} material={material} castShadow receiveShadow>
     </mesh>
   )
 }
@@ -201,8 +222,7 @@ export function Member({
   }, [from, to])
 
   return (
-    <mesh position={position} quaternion={quaternion} material={material} castShadow receiveShadow>
-      <boxGeometry args={[width, length, depth]} />
+    <mesh position={position} quaternion={quaternion} scale={[width, length, depth]} geometry={cube} material={material} castShadow receiveShadow>
     </mesh>
   )
 }
