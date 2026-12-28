@@ -1,11 +1,12 @@
 import { Tour } from '../learn/Tour'
 import { activeNotice } from './alarmModel'
+import { plantEstimate } from './plantHealth'
 import { forecastEvidence } from './forecastEvidence'
 import { equipmentSignals, type Markers } from './equipmentSignals'
 import type { AlarmJump } from './alarmModel'
 import { meterIssue } from './telemetry'
 import { GroupRows, Measurement, Page, Reading } from '../design/Operator'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { POLL_SLOW_MS, dataOf } from '../api/client'
 import { useSceneDrive } from './useSceneDrive'
@@ -14,7 +15,7 @@ import { saveMode, savedMode, webglAvailable } from '../views/environment'
 import type { PlantMode } from '../views/environment'
 import type { CameraHandle } from '../components/plant/focus'
 import { PlantTools } from './PlantTools'
-import { Plant3D } from '../views/Plant3D'
+import { Plant3D, SceneBoundary } from '../views/Plant3D'
 import { PlantDrawing } from '../views/PlantDrawing'
 import type { Tap, Taps } from '../views/PlantDrawing'
 import { EQUIPMENT, EQUIPMENT_ORDER } from '../views/plantData'
@@ -66,16 +67,35 @@ const makeTaps = (data: SimState, units: Units): Taps => ({
   waterTemperature: tap(data, units, 'cw_out', 'Water out'),
 })
 
+const Cutaway = lazy(() => import('../components/plant/Cutaway'))
+
+function SectionPicker({ id }: { id: EquipmentId }) {
+  const [open, setOpen] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (id !== 'BoilerSystem' && id !== 'StepUpTransformer' && id !== 'TurbineSystem' &&
+      id !== 'Generator' && id !== 'CondenserSystem') return null
+  if (failed) return <p>Section unavailable on this device.</p>
+  return <>
+    <button type="button" className="dx-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? 'Hide section' : 'Explore internal parts'}
+    </button>
+    {open && <SceneBoundary onFail={() => setFailed(true)}>
+      <Suspense fallback={<p>Preparing section…</p>}><Cutaway unit={id} /></Suspense>
+    </SceneBoundary>}
+  </>
+}
+
 function Inspector(props: { id: EquipmentId; data: SimState; units: Units; health: SimHealth | null; ahead: Ahead; transformer: SimTransformer | null }) {
   const { id, data, units, health, ahead, transformer } = props
   const { tags, machine: machineId } = READINGS[id]
   const forecast = tags.filter((tag) => ahead.tags.has(tag))
   const machine = data.machines.find((m) => m.id === machineId)
-  const estimate = health?.machines.find((m) => m.id === machineId)?.estimate
-  const why = health?.missing ?? health?.blocked ?? 'no estimate yet'
+  const estimate = plantEstimate(health, data, machineId)
+  const why = health?.missing ?? health?.blocked ?? 'no current estimate'
   return (
     <>
       <h2 className="dx-h3 vw-inspector-title">{EQUIPMENT[id].title}</h2>
+      <p className="dx-small">Physics simulation · {simClock(data.clock_s)} {data.paused && "· Paused"}</p>
       <p className="overview-explain">{termFor(id).definition} <Info term={termFor(id)} /></p>
       <div className="learn-links">
         <LearnButton equipment={id} label="Why?" />
@@ -87,6 +107,7 @@ function Inspector(props: { id: EquipmentId; data: SimState; units: Units; healt
           const meta = units.get(tag)
           const issue = meterIssue(tag, data.tags)
           if (issue) return <Reading key={tag} label={meta?.title ?? tag} value={null} reason={issue} />
+          if (!Number.isFinite(data.tags[tag])) return <Reading key={tag} label={meta?.title ?? tag} value={null} reason="Unavailable" />
           return <Reading key={tag} label={meta?.title ?? tag} value={simValue(data.tags[tag], meta?.unit ?? '')} unit={meta?.unit} />
         })}
       </GroupRows>
@@ -232,6 +253,7 @@ export function PlantView({ overview = false, jump }: {
           {acknowledged !== undefined && (acknowledged ? ' · Acknowledged' : ' · Unacknowledged')}
         </p>
       ))}
+      {mode === '3d' && <SectionPicker key={selection.id} id={selection.id} />}
       <Inspector id={selection.id} data={data} units={units} health={health} ahead={ahead} transformer={transformer} />
     </>
   )
@@ -263,6 +285,7 @@ export function PlantView({ overview = false, jump }: {
                     </div>
                     {mode === '3d' && <>
                       <button type="button" className="dx-btn" aria-pressed={labels} onClick={() => setLabels(!labels)}>Labels</button>
+                      <button type="button" className="dx-btn" disabled={!camera} onClick={() => camera?.focus(null, true)}>Fit yard</button>
                       <button type="button" className="dx-btn" disabled={!camera} onClick={() => camera?.focus(null)}>Reset camera</button>
                     </>}
                     <PlantTools overview={overview} />
@@ -289,12 +312,17 @@ export function PlantView({ overview = false, jump }: {
                 ) : null}
                 {mode === '3d' ? (
                   <Plant3D
+                    thermal={data.running ? data.tags : undefined}
+                    risks={Object.fromEntries(EQUIPMENT_ORDER.map(id => {
+                      const estimate = plantEstimate(health, data, READINGS[id].machine)
+                      return [id, estimate ? chanceText(estimate.chance['720']) : null]
+                    }))}
                     markers={markers}
                     cameraHandle={setCamera}
                     grid={data.grid}
                     selection={selection}
                     onSelect={inspect}
-                    caption="Simulated flow"
+                    caption="Simulated flow · teal pulses show generator input to the transformer"
                     onFail={(message) => {
                       setSceneNote(message)
                       setMode('drawing')

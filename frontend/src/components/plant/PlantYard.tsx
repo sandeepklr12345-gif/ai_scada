@@ -51,7 +51,7 @@ export const PlantYard = memo(function PlantYard() {
   return (
     <group name="Plant yard">
       <Box position={[0, -0.08, 0]} size={[36, 0.36, 30]} material={metal.concrete} receiveShadow />
-      <Box position={[0, 0.12, 0]} size={[35.5, 0.08, 29.5]} material={metal.frameDark} />
+      <Box position={[0, 0.12, 0]} size={[35.5, 0.08, 29.5]} material={metal.asphalt} receiveShadow />
       <InstancedBoxes placements={paving} material={metal.rail} />
       <InstancedBoxes placements={curbs} material={metal.concrete} />
       <InstancedBoxes placements={fence} material={metal.boilerFrame} />

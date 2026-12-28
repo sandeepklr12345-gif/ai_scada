@@ -1,3 +1,6 @@
+import { readLayout } from '../app/layout'
+import type { Quality } from '../components/plant/Resolution'
+import { heat } from '../components/plant/layers'
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Markers } from '../sim/equipmentSignals'
 import type { GridState } from '../sim/client'
@@ -12,7 +15,7 @@ import './plant3d.css'
 const ThermalPowerPlant = lazy(() => import('../components/plant/ThermalPowerPlant'))
 
 /** A drawing error in the scene (no GPU, lost context, a failed chunk) must not blank the page: the parent falls back to the 2D drawing. */
-class SceneBoundary extends Component<{ onFail: (message: string) => void; children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ onFail: (message: string) => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
@@ -26,6 +29,8 @@ class SceneBoundary extends Component<{ onFail: (message: string) => void; child
 }
 
 type Props = {
+  thermal?: Record<string, number>
+  risks?: Partial<Record<EquipmentId, string | null>>
   markers?: Markers
   cameraHandle?: Ref<CameraHandle>
   grid?: GridState
@@ -36,8 +41,17 @@ type Props = {
   onFail: (message: string) => void
 }
 
-export function Plant3D({ markers, cameraHandle, grid, gridFocus, selection, onSelect, onFail,
+export function Plant3D({ thermal, risks, markers, cameraHandle, grid, gridFocus, selection, onSelect, onFail,
   caption = 'Animation is illustrative, not measured.' }: Props) {
+  const [quality, setQuality] = useState<Quality>('Auto')
+  const [showcase, setShowcase] = useState(false)
+  const [explorer, setExplorer] = useState(() => readLayout().mode === 'Explorer')
+  useEffect(() => {
+    const sync = (event: Event) => setExplorer((event as CustomEvent).detail === 'Explorer')
+    window.addEventListener('plant-layout', sync)
+    return () => window.removeEventListener('plant-layout', sync)
+  }, [])
+  const [layer, setLayer] = useState('Conditions')
   const still = useReducedMotion()
   const [hover, setHover] = useState<EquipmentId | null>(null)
   const labels = useRef<Array<HTMLElement | null>>([])
@@ -52,12 +66,28 @@ export function Plant3D({ markers, cameraHandle, grid, gridFocus, selection, onS
   }, [])
   return (
     <div className="p3">
+      {!gridFocus && <div className="p3-tools dx-small">
+        {risks && <>
+          <label>Overlay <select className="dx-btn" value={layer} onChange={event => setLayer(event.target.value)}>
+            <option>Conditions</option><option>Temperature</option><option>Health</option>
+          </select></label>
+          {layer === 'Temperature' && <span>Simulated probes · 0 <i className="p3-scale" /> 100 <i className="p3-scale hot" /> 600 °C · clipped at ends</span>}
+          {layer === 'Health' && <span>Estimated 30-day outage risk · — unavailable</span>}
+        </>}
+        <label>Quality <select className="dx-btn" value={quality} onChange={event => setQuality(event.target.value as Quality)}>
+          <option>Auto</option><option>Low</option><option>High</option>
+        </select></label>
+        {explorer && quality !== 'Low' && <button type="button" className="dx-btn" aria-pressed={showcase}
+          onClick={() => setShowcase(!showcase)}>{showcase ? 'Daylight' : 'Showcase'}</button>}
+      </div>}
       <div className="p3-stage" role="img" aria-label={gridFocus
         ? 'Transmission towers, substation and three feeder groups. Readings follow in the tables.'
         : 'Three-dimensional illustration of the plant. To pick equipment from the keyboard, switch to the List view.'}>
         <SceneBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <ThermalPowerPlant
+              quality={quality}
+              showcase={explorer && showcase && quality !== 'Low'}
               markers={markers}
               hover={hover}
               onHover={gridFocus ? undefined : setHover}
@@ -83,6 +113,11 @@ export function Plant3D({ markers, cameraHandle, grid, gridFocus, selection, onS
             <span key={id} className="p3-label t-chip" data-major={major} data-selected={selection.id === id}
               data-signal={markers?.[id]} data-hover={hover === id} ref={(node) => { labels.current[index] = node }}>
               {markers?.[id] && <strong>{markers[id]} · </strong>}{text}
+              {layer === 'Temperature' && (() => {
+                const probe = heat(id, thermal)
+                return probe ? <b style={{ borderBottom: '4px solid ' + probe.color }}> · {probe.value.toFixed(1)} °C</b> : ' · —'
+              })()}
+              {layer === 'Health' && ' · ' + (risks?.[id] ?? '—')}
             </span>
           ))}
         </div>

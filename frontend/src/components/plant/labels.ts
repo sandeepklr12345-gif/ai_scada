@@ -1,7 +1,7 @@
 import type { EquipmentId } from './equipment'
 
-/** System names pinned over the 3D scene, with the point each one is pinned to. Names only: the scene shows no values,
-    the numbers are in the inspector with their origin chips. Kept apart from the scene so the page can draw them without loading three.js. */
+/** System names pinned over the 3D scene, with the point each one is pinned to. The view adds readings
+    for the selected overlay without loading three.js here. */
 export const PLANT_LABELS: ReadonlyArray<{ id: EquipmentId; text: string; major?: boolean; position: readonly [number, number, number] }> = [
   { id: 'CoalHandlingSystem', text: 'Coal', position: [-15.2, 6.6, 0] },
   { id: 'CoalMill', text: 'Coal mill', position: [-10, 4.55, 0] },

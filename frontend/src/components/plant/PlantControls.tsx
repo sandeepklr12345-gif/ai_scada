@@ -17,7 +17,7 @@ export function PlantControls({ gridFocus, cameraHandle, still = false }: Camera
 
   // Only explicit button presses start camera travel. Telemetry changes never reapply a pose.
   useImperativeHandle(cameraHandle, () => ({
-    focus(selection) {
+    focus(selection, wide = false) {
       const orbit = controls.current
       if (!orbit) return
       const from = camera.position.clone()
@@ -26,6 +26,7 @@ export function PlantControls({ gridFocus, cameraHandle, still = false }: Camera
       const end = selection
         ? from.clone().sub(start).setLength(26).add(target)
         : new Vector3(...homePosition)
+      if (wide) end.sub(target).setLength(63).add(target)
       const began = performance.now()
       const move = (now: number) => {
         const t = progress(now - began, still)

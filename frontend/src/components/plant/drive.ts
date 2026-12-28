@@ -3,6 +3,7 @@
 // Unitless visual-only drives. They are animation multipliers, not plant readings. The historical replay uses these
 // fixed ones; the simulated plant sets its own through setPlantDrive, so that a stopped plant stands still.
 const VISUAL_ONLY_DRIVE = {
+  electrical: 0,
   boilerLoad: 0.55,
   steamFlow: 0.52,
   turbineSpeed: 0.7,

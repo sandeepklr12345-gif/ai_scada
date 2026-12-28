@@ -1,7 +1,7 @@
 import type { EquipmentId, EquipmentSelection } from './equipment'
 
 type Point = [number, number, number]
-export type CameraHandle = { focus: (selection: EquipmentSelection | null) => void }
+export type CameraHandle = { focus: (selection: EquipmentSelection | null, wide?: boolean) => void }
 export const homeTarget: Point = [0, 8.4, -0.8]
 export const homePosition: Point = [27, 26, 30]
 const centres: Record<EquipmentId, Point> = {

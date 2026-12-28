@@ -41,7 +41,7 @@ export function TopBar({ view, skipLabel, onSkip, status }: Props) {
   const replay = sourceOf(view) === 'replay'
   const lesson = sourceOf(view) === 'lesson'
 
-  useEffect(() => { saveLayout(layout) }, [layout])
+  useEffect(() => { saveLayout(layout); window.dispatchEvent(new CustomEvent("plant-layout", { detail: layout.mode })) }, [layout])
   useEffect(() => {
     const media = window.matchMedia?.(desktop)
     const close = () => setDrawer(false)

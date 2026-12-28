@@ -47,6 +47,8 @@ export function FlowingParticles({
     // The route speed remains a visual parameter. Keep a visible, steady transit
     // rate at the offline fallback so flow does not look frozen at low drive.
     const amount = Math.max(0, current[drive])
+    mesh.visible = amount > 0
+    if (!mesh.visible) return
     phase.current += Math.min(delta, MAX_DELTA) * speed * running(amount) * (0.85 + amount * 0.55)
     const time = phase.current
     for (let i = 0; i < count; i += 1) {
