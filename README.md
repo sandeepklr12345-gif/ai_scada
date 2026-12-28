@@ -41,6 +41,8 @@ Run `ai-scada-sim` in that terminal. Start the dashboard in a second terminal at
 
 Open **Home** to check generation, alarms and maintenance proposals. To send commands, [create an operator account](#operator-accounts) and sign in on **Controls**. The simulator runs without the historical workbook, GPU, MQTT broker or PostgreSQL. Research uses a [passcode](#research-passcode) and its database views require [PostgreSQL](#postgresql).
 
+<img src="https://raw.githubusercontent.com/sandeepklr12345-gif/sandeepklr12345-gif/58e17ee3f0b63732ab9feb02069dbad16c84ff58/metro/routes/grid.svg" width="100%" alt="" />
+
 ## Explore the simulator
 
 | Page | What to check |
