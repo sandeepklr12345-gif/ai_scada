@@ -43,6 +43,19 @@ Open **Home** to check generation, alarms and maintenance proposals. To send com
 
 <img src="https://raw.githubusercontent.com/sandeepklr12345-gif/sandeepklr12345-gif/58e17ee3f0b63732ab9feb02069dbad16c84ff58/metro/routes/grid.svg" width="100%" alt="" />
 
+## Inspect the 3D plant
+
+Open **Home → Explore the plant → 3D**. Drag to orbit, right-drag to pan, and use Ctrl or ⌘ with the wheel to zoom. **Fit yard** backs out to include the transformer. **Reset camera** restores the original composition. Select a machine to inspect the simulation clock, readings, alarms and available trend. The list and drawing remain available without WebGL.
+
+- **Conditions** retains alarm outlines and label priority. **Temperature** colours individual probe readings with separate 0–100 and 100–600 °C ramps. These cover boiler steam, turbine bearings, generator winding, transformer top oil, condenser water outlet and cooling water inlet. Only the colour is clipped. These samples do not describe continuous surface temperature or safe operating limits.
+- **Health** shows available 30-day outage estimates for the six wear models. A dash indicates unavailable data. Check the inspector for estimate basis, injected faults and active warnings. The marker logic still uses explicit simulator rules. No new anomaly detector runs in the browser.
+- **Explore internal parts** opens a rotatable section for the boiler, turbine, generator, condenser or transformer. Lift and close the schematic casing. These educational models simplify the internal geometry and flow paths. They have no manufacturer or dimensional validation.
+- **Auto** adjusts resolution in two-second windows. **Low** uses 0.75 pixel ratio and skips environment capture and directional shadows. **High** caps pixel ratio at 1.25. Explorer adds **Showcase** for warm light and distance fog. Reduced motion keeps on-demand rendering. The existing tour provides a guided walkthrough.
+
+The React Three Fiber scene uses shared unit primitives, instanced porcelain skirts and terminals, and a distance-switched cable tray. A local Three.js room feeds PMREM reflections. Procedural roughness maps distinguish casing, steel and concrete. No external HDR files are fetched. Existing instanced vapour and pipe trails remain illustrative. Cooling circulation follows valve opening as a proxy. Teal pulses follow the isolated phase ducts only with a closed breaker, an energised transformer and positive simulated input while time advances. Their speed is illustrative. Historical replay keeps its own animation source. These views have no physical connection or actuation.
+
+[Matched captures, performance and limitations](docs/twin-profile.md)
+
 ## Explore the simulator
 
 | Page | What to check |
