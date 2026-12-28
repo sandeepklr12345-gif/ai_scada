@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 346" width="1120" height="346" role="img" aria-labelledby="title desc">
+<title id="title">600 MW study, error by horizon</title>
+<desc id="desc">Persistence wins at two minutes, Ridge at ten and histogram gradient boosting at thirty. Each horizon uses its own zero-based scale.</desc>
+<rect x="0" y="0" width="1120" height="346" fill="#f6f9fb" rx="16"/>
+<text x="35" y="42" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#142331">Forecast error</text>
+<text x="1086" y="41" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="500" text-anchor="end" fill="#506477">Mean RMSE in MW   /   Lower is better</text>
+<text x="35" y="130" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#142331">Persistence</text>
+<text x="35" y="172" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="500" text-anchor="start" fill="#142331">Ridge</text>
+<text x="35" y="214" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="500" text-anchor="start" fill="#142331">LightGBM</text>
+<text x="35" y="256" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="500" text-anchor="start" fill="#142331">Hist. gradient boost</text>
+<text x="244" y="87" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142331">+2 min</text>
+<rect x="244" y="116" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="244" y="116" width="126.01909497989622" height="14" fill="#057264" rx="4"/>
+<text x="494" y="130" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="end" fill="#057264">3.54</text>
+<rect x="244" y="158" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="244" y="158" width="141.90451919318667" height="14" fill="#889dae" rx="4"/>
+<text x="494" y="172" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">3.99</text>
+<rect x="244" y="200" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="244" y="200" width="130.17070634730425" height="14" fill="#889dae" rx="4"/>
+<text x="494" y="214" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">3.66</text>
+<rect x="244" y="242" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="244" y="242" width="129.6042687442881" height="14" fill="#889dae" rx="4"/>
+<text x="494" y="256" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">3.64</text>
+<text x="537" y="87" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142331">+10 min</text>
+<rect x="537" y="116" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="537" y="116" width="129.98794583448455" height="14" fill="#889dae" rx="4"/>
+<text x="787" y="130" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">11.68</text>
+<rect x="537" y="158" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="537" y="158" width="120.41987365613927" height="14" fill="#057264" rx="4"/>
+<text x="787" y="172" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="end" fill="#057264">10.82</text>
+<rect x="537" y="200" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="537" y="200" width="154.76367043004134" height="14" fill="#889dae" rx="4"/>
+<text x="787" y="214" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">13.91</text>
+<rect x="537" y="242" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="537" y="242" width="157.65282618801018" height="14" fill="#889dae" rx="4"/>
+<text x="787" y="256" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">14.17</text>
+<text x="830" y="87" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142331">+30 min</text>
+<rect x="830" y="116" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="830" y="116" width="155.32236714941337" height="14" fill="#889dae" rx="4"/>
+<text x="1080" y="130" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">27.92</text>
+<rect x="830" y="158" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="830" y="158" width="156.71564226673718" height="14" fill="#889dae" rx="4"/>
+<text x="1080" y="172" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">28.17</text>
+<rect x="830" y="200" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="830" y="200" width="155.88785389156067" height="14" fill="#889dae" rx="4"/>
+<text x="1080" y="214" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#142331">28.02</text>
+<rect x="830" y="242" width="178" height="14" fill="#e3ebf0" rx="4"/>
+<rect x="830" y="242" width="153.9733627284664" height="14" fill="#057264" rx="4"/>
+<text x="1080" y="256" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="end" fill="#057264">27.68</text>
+<path d="M35 282H1085" stroke="#d6e0e7" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="35" y="305" width="17" height="17" fill="#057264" rx="4"/>
+<text x="64" y="320" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="500" text-anchor="start" fill="#506477">Lowest mean error per horizon</text>
+<text x="1086" y="320" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="500" text-anchor="end" fill="#506477">Three chronological folds   /   Independent scales</text>
+</svg>
